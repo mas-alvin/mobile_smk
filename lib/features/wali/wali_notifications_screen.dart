@@ -2,14 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
-import 'package:mobile_smk/core/widgets/notification_stripe_card.dart';
+import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/notification_card.dart';
+import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
-import 'package:mobile_smk/core/widgets/stripe_card.dart';
-import 'package:mobile_smk/features/chat/live_chat_inbox_view.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// WL-NTF-01 & WL-NTF-02: Kotak Masuk Notifikasi Real-Time, Detail Panggilan BK, + Live Chat.
+/// Halaman Amt Agent: kotak masuk resmi pesan sistem absensi sekolah
+/// (Hadir Tepat Waktu, Terlambat, Tidak Hadir, Perizinan) serta tanya-jawab cepat seputar siswa.
 class WaliNotificationsScreen extends StatefulWidget {
   const WaliNotificationsScreen({super.key, required this.state});
 
@@ -22,66 +23,100 @@ class WaliNotificationsScreen extends StatefulWidget {
 
 class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
   NotificationCategory _filter = NotificationCategory.semua;
+  final TextEditingController _queryController = TextEditingController();
+
+  @override
+  void dispose() {
+    _queryController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final subTab = widget.state.notificationsSubTab;
+    final subTab = widget.state.agentSubTab;
 
     return Column(
       children: [
-        Container(
-          width: double.infinity,
-          color: AppColors.brandPrimary,
-          padding: EdgeInsets.only(
-            top: MediaQuery.of(context).padding.top + AppSpacing.md,
-            left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            bottom: AppSpacing.md,
-          ),
+        SmkRoundedHeader(
+          bottomRadius: 24,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Notifikasi & Live Chat',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    padding: const EdgeInsets.all(AppSpacing.s4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceCard,
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusButton),
+                    ),
+                    child: Image.asset(
+                      'assets/images/logo_al_mujtama.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Amt Agent',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          'Pesan Sistem Sekolah & Info Siswa',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.caption.copyWith(
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (subTab == 0)
                     TextButton(
                       onPressed: widget.state.markAllNotificationsRead,
-                      child: const Text(
-                        'Tandai Semua Dibaca',
-                        style: TextStyle(
-                          color: AppColors.brandAccentLime,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s8,
                         ),
+                        minimumSize: const Size(48, 40),
+                      ),
+                      child: const Text(
+                        'Tandai Dibaca',
+                        style: TextStyle(fontSize: 12),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.s12),
               PrecisionSegmentedControl(
+                darkSurface: true,
                 labels: [
-                  'Notifikasi (${widget.state.unreadNotificationsCount})',
-                  'Live Chat (${widget.state.unreadChatCount})',
+                  'Pesan Absen (${widget.state.unreadNotificationsCount})',
+                  'Tanya Amt Agent',
                 ],
                 selectedIndex: subTab,
-                onChanged: widget.state.setNotificationsSubTab,
+                onChanged: widget.state.setAgentSubTab,
               ),
             ],
           ),
         ),
         Expanded(
           child: subTab == 1
-              ? LiveChatInboxView(state: widget.state)
+              ? _buildAgentAssistantView(context)
               : _buildNotificationsFeed(context),
         ),
       ],
@@ -95,7 +130,7 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -107,216 +142,226 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                 onTap: () =>
                     setState(() => _filter = NotificationCategory.semua),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s8),
               _FilterChip(
-                label: 'Tap Gerbang',
-                selected: _filter == NotificationCategory.tapGerbang,
+                label: 'Tepat Waktu',
+                selected: _filter == NotificationCategory.tepatWaktu,
                 onTap: () =>
-                    setState(() => _filter = NotificationCategory.tapGerbang),
+                    setState(() => _filter = NotificationCategory.tepatWaktu),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s8),
               _FilterChip(
-                label: 'Terlambat/Alpa',
-                selected: _filter == NotificationCategory.terlambatAlpa,
-                onTap: () => setState(
-                  () => _filter = NotificationCategory.terlambatAlpa,
-                ),
+                label: 'Terlambat',
+                selected: _filter == NotificationCategory.terlambat,
+                onTap: () =>
+                    setState(() => _filter = NotificationCategory.terlambat),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpacing.s8),
+              _FilterChip(
+                label: 'Tidak Hadir',
+                selected: _filter == NotificationCategory.tidakHadir,
+                onTap: () =>
+                    setState(() => _filter = NotificationCategory.tidakHadir),
+              ),
+              const SizedBox(width: AppSpacing.s8),
               _FilterChip(
                 label: 'Perizinan',
                 selected: _filter == NotificationCategory.perizinan,
                 onTap: () =>
                     setState(() => _filter = NotificationCategory.perizinan),
               ),
-              const SizedBox(width: 6),
-              _FilterChip(
-                label: 'Panggilan BK',
-                selected: _filter == NotificationCategory.panggilanBk,
-                onTap: () =>
-                    setState(() => _filter = NotificationCategory.panggilanBk),
-              ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        for (final item in items) ...[
-          if (item.category == NotificationCategory.panggilanBk)
-            _BkCallDetailCard(
-              notification: item,
-              onConfirm: () => _showBkDetailSheet(context, item),
-            )
-          else
-            NotificationStripeCard(
-              title: item.title,
-              body: item.body,
-              categoryLabel: item.categoryLabel,
-              timestampWib: item.timestampWib,
-              stripeColor: item.stripeColor,
-              icon: item.icon,
-              isUnread: item.isUnread,
-              onTap: () => widget.state.markNotificationRead(item.id),
+        const SizedBox(height: AppSpacing.s16),
+        if (items.isEmpty)
+          EmptyStateCard(
+            title: 'Belum Ada Pesan',
+            description:
+                'Pesan kehadiran tepat waktu, keterlambatan, tidak hadir, dan izin akan tampil di sini.',
+            icon: Icons.notifications_none_rounded,
+            actionLabel: 'Lihat Semua Kategori',
+            onActionTap: () =>
+                setState(() => _filter = NotificationCategory.semua),
+          )
+        else
+          SmoothEntrance(
+            child: Column(
+              children: [
+                for (final item in items) ...[
+                  NotificationCard(
+                    title: item.title,
+                    description: item.body,
+                    categoryLabel: item.categoryLabel,
+                    timestamp: item.timestampWib,
+                    tone: item.category == NotificationCategory.tidakHadir
+                        ? NotificationTone.critical
+                        : (item.category == NotificationCategory.terlambat
+                            ? NotificationTone.warning
+                            : NotificationTone.info),
+                    icon: item.icon,
+                    isUnread: item.isUnread,
+                    actionLabel: item.counselorName != null
+                        ? (item.isBkConfirmed
+                            ? 'Konfirmasi Diterima'
+                            : 'Konfirmasi ke Wali / BK')
+                        : null,
+                    actionContextHint: item.counselorName != null
+                        ? '${item.counselorName} • ${item.meetingSchedule ?? ""}'
+                        : null,
+                    onActionTap: item.counselorName != null
+                        ? () {
+                            widget.state.confirmBkNotification(item.id);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Konfirmasi wali telah dicatat ke sistem sekolah.',
+                                ),
+                              ),
+                            );
+                          }
+                        : null,
+                    onTap: () => widget.state.markNotificationRead(item.id),
+                  ),
+                  const SizedBox(height: AppSpacing.s12),
+                ],
+              ],
             ),
-          const SizedBox(height: AppSpacing.sm + 2),
-        ],
+          ),
       ],
     );
   }
 
-  void _showBkDetailSheet(BuildContext context, SchoolNotification item) {
-    widget.state.markNotificationRead(item.id);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surfaceCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppSpacing.radiusSheet),
+  Widget _buildAgentAssistantView(BuildContext context) {
+    final quickPrompts = [
+      'Status absen hari ini',
+      'Nilai rapor sementara',
+      'Jadwal mapel hari ini',
+      'Cara ajukan izin sakit',
+    ];
+
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            children: [
+              for (final msg in widget.state.agentMessages) ...[
+                Align(
+                  alignment: msg.isFromUser
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    padding: const EdgeInsets.all(AppSpacing.s12),
+                    decoration: BoxDecoration(
+                      color: msg.isFromUser
+                          ? AppColors.brandPrimary
+                          : AppColors.surfaceCard,
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusCard),
+                      border: msg.isFromUser
+                          ? null
+                          : Border.all(color: AppColors.hairline),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          msg.text,
+                          style: AppTypography.body.copyWith(
+                            color: msg.isFromUser
+                                ? Colors.white
+                                : AppColors.neutral900,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s4),
+                        Text(
+                          msg.timestampWib,
+                          style: AppTypography.minLabel.copyWith(
+                            color: msg.isFromUser
+                                ? Colors.white.withValues(alpha: 0.78)
+                                : AppColors.neutral500,
+                            letterSpacing: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s12),
+              ],
+            ],
+          ),
         ),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+        Container(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s8,
+            AppSpacing.s16,
+            AppSpacing.s12,
+          ),
+          decoration: const BoxDecoration(
+            color: AppColors.surfaceCard,
+            border: Border(top: BorderSide(color: AppColors.hairline)),
+          ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const StatusBadge(
-                label: 'WL-NTF-02 • DETAIL PANGGILAN BK',
-                textColor: AppColors.stripeRose,
-                backgroundColor: AppColors.semanticAbsentBg,
-                isMono: true,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(item.title, style: AppTypography.h2),
-              const SizedBox(height: 6),
-              Text(item.body, style: AppTypography.body),
-              const SizedBox(height: AppSpacing.md),
-              StripeCard(
-                stripeColor: AppColors.stripeRose,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
                   children: [
-                    Text(
-                      'Konselor: ${item.counselorName ?? "Siti Aminah, S.Pd"}',
-                      style: AppTypography.title,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Jadwal: ${item.meetingSchedule ?? "Kamis, 04 Des 2026 • 09:00 WIB"}',
-                      style: AppTypography.mono,
-                    ),
+                    for (final prompt in quickPrompts) ...[
+                      ActionChip(
+                        label: Text(
+                          prompt,
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.brandPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        backgroundColor: AppColors.brandSoft,
+                        side: const BorderSide(color: AppColors.brandSoftBorder),
+                        onPressed: () => widget.state.askAmtAgent(prompt),
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: item.isBkConfirmed
-                      ? null
-                      : () {
-                          widget.state.confirmBkMeeting(item.id);
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Konfirmasi hadir terkirim ke Guru BK.',
-                              ),
-                            ),
-                          );
-                        },
-                  child: Text(
-                    item.isBkConfirmed
-                        ? 'Kehadiran Sudah Dikonfirmasi'
-                        : 'Konfirmasi Hadir',
+              const SizedBox(height: AppSpacing.s8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _queryController,
+                      onSubmitted: (val) {
+                        widget.state.askAmtAgent(val);
+                        _queryController.clear();
+                      },
+                      decoration: const InputDecoration(
+                        hintText: 'Tanya info absen, jadwal, atau rapor...',
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: AppSpacing.s8),
+                  SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        widget.state.askAmtAgent(_queryController.text);
+                        _queryController.clear();
+                      },
+                      child: const Icon(Icons.send_rounded, size: 18),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        );
-      },
-    );
-  }
-}
-
-class _BkCallDetailCard extends StatelessWidget {
-  const _BkCallDetailCard({
-    required this.notification,
-    required this.onConfirm,
-  });
-
-  final SchoolNotification notification;
-  final VoidCallback onConfirm;
-
-  @override
-  Widget build(BuildContext context) {
-    return StripeCard(
-      stripeColor: AppColors.stripeRose,
-      onTap: onConfirm,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: StatusBadge(
-                  label: notification.categoryLabel,
-                  textColor: AppColors.stripeRose,
-                  backgroundColor: AppColors.semanticAbsentBg,
-                  icon: Icons.warning_amber_rounded,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                notification.timestampWib,
-                style: AppTypography.mono.copyWith(fontSize: 11),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(notification.title, style: AppTypography.title),
-          const SizedBox(height: 4),
-          Text(notification.body, style: AppTypography.body),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceCanvas,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.person_outline_rounded,
-                  size: 16,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '${notification.counselorName ?? "Guru BK"} • ${notification.meetingSchedule ?? ""}',
-                    style: AppTypography.caption,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: onConfirm,
-              child: Text(
-                notification.isBkConfirmed
-                    ? 'Kehadiran Dikonfirmasi ✓'
-                    : 'Konfirmasi Hadir',
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -337,20 +382,25 @@ class _FilterChip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s8,
+        ),
         decoration: BoxDecoration(
           color: selected ? AppColors.brandPrimary : AppColors.surfaceCard,
           borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           border: Border.all(
-            color: selected ? AppColors.brandPrimary : AppColors.borderSubtle,
+            color: selected ? AppColors.brandPrimary : AppColors.hairline,
           ),
         ),
         child: Text(
           label,
-          style: AppTypography.caption.copyWith(
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textBody,
+          style: AppTypography.label.copyWith(
+            fontSize: 12,
+            color: selected ? Colors.white : AppColors.neutral700,
           ),
         ),
       ),

@@ -1,62 +1,82 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 
-enum AppWorkspaceMode { waliMurid, guru }
-
-enum GuruSubRole { guruMapel, waliKelas, guruBk }
-
 enum AttendanceStatus { hadir, terlambat, izin, sakit, alpa }
 
 enum NotificationCategory {
   semua,
-  tapGerbang,
-  terlambatAlpa,
+  tepatWaktu,
+  terlambat,
+  tidakHadir,
   perizinan,
-  panggilanBk,
 }
-
-enum ChatFilter { semua, guruBk, waliKelas, belumDibaca }
 
 class StudentProfile {
   const StudentProfile({
     required this.nisn,
     required this.name,
+    required this.shortName,
     required this.rombel,
     required this.unitLabel,
     required this.jurusan,
+    required this.jurusanCode,
+    required this.rfidUid,
+    required this.academicYear,
+    required this.semester,
     required this.todayStatus,
     required this.todayTimeWib,
     required this.gateName,
     required this.homeroomTeacher,
     required this.bkCounselor,
     required this.attendancePercent,
+    required this.presentDaysCount,
+    required this.effectiveDaysCount,
     required this.lateCount,
+    required this.absentCount,
     required this.achievementPoints,
     required this.violationPoints,
     required this.gpa,
     required this.competencyPredicate,
     required this.isPresentToday,
+    this.birthPlaceDate = 'Pamekasan, 12 Mei 2008',
+    this.berlakuSd = '06/2027',
+    this.institutionName = 'SMK Al-Mujtama\'',
+    this.institutionAddress = 'Pamekasan, Jawa Timur',
+    this.photoAsset = 'assets/images/santri_abdullah.jpg',
   });
 
   final String nisn;
   final String name;
+  final String shortName;
   final String rombel;
   final String unitLabel;
   final String jurusan;
+  final String jurusanCode;
+  final String rfidUid;
+  final String academicYear;
+  final String semester;
   final String todayStatus;
   final String todayTimeWib;
   final String gateName;
   final String homeroomTeacher;
   final String bkCounselor;
   final String attendancePercent;
+  final int presentDaysCount;
+  final int effectiveDaysCount;
   final int lateCount;
+  final int absentCount;
   final int achievementPoints;
   final int violationPoints;
   final String gpa;
   final String competencyPredicate;
   final bool isPresentToday;
+  final String birthPlaceDate;
+  final String berlakuSd;
+  final String institutionName;
+  final String institutionAddress;
+  final String photoAsset;
 
-  String get switcherLabel => '$name • $rombel $unitLabel';
+  String get classAndUnitLabel => '$rombel • Unit $unitLabel';
 }
 
 class SchoolNotification {
@@ -69,6 +89,7 @@ class SchoolNotification {
     required this.timestampWib,
     required this.stripeColor,
     required this.icon,
+    this.senderSystem = 'Sistem Presensi SMK Al-Mujtama\'',
     this.isUnread = true,
     this.counselorName,
     this.meetingSchedule,
@@ -83,57 +104,25 @@ class SchoolNotification {
   final String timestampWib;
   final Color stripeColor;
   final IconData icon;
+  final String senderSystem;
   bool isUnread;
   final String? counselorName;
   final String? meetingSchedule;
   bool isBkConfirmed;
 }
 
-class ChatMessage {
-  ChatMessage({
+class AgentMessage {
+  AgentMessage({
     required this.id,
-    required this.senderId,
-    required this.senderName,
     required this.text,
     required this.timestampWib,
-    required this.isFromMe,
-    this.isRead = false,
-    this.isAutoIncoming = false,
+    required this.isFromUser,
   });
 
   final String id;
-  final String senderId;
-  final String senderName;
   final String text;
   final String timestampWib;
-  final bool isFromMe;
-  bool isRead;
-  final bool isAutoIncoming;
-}
-
-class ChatThread {
-  ChatThread({
-    required this.id,
-    required this.name,
-    required this.roleLabel,
-    required this.initials,
-    required this.filterGroup,
-    required this.isOnline,
-    required this.messages,
-  });
-
-  final String id;
-  final String name;
-  final String roleLabel;
-  final String initials;
-  final ChatFilter filterGroup;
-  final bool isOnline;
-  final List<ChatMessage> messages;
-
-  ChatMessage? get lastMessage => messages.isEmpty ? null : messages.last;
-
-  int get unreadCount =>
-      messages.where((m) => !m.isFromMe && !m.isRead).length;
+  final bool isFromUser;
 }
 
 class GateAttendanceLog {
@@ -174,16 +163,91 @@ class SubjectAttendanceLog {
   final String topic;
 }
 
+class SubjectGrade {
+  const SubjectGrade({
+    required this.subjectCode,
+    required this.subject,
+    required this.category,
+    required this.teacher,
+    required this.formatif,
+    required this.praktik,
+    required this.uts,
+    required this.uas,
+    required this.semesterLabel,
+  });
+
+  final String subjectCode;
+  final String subject;
+  final String category;
+  final String teacher;
+  final int formatif;
+  final int praktik;
+  final int uts;
+  final int uas;
+  final String semesterLabel;
+
+  double get finalScore =>
+      (formatif * 0.25) + (praktik * 0.30) + (uts * 0.20) + (uas * 0.25);
+
+  String get predicate {
+    final s = finalScore;
+    if (s >= 90) return 'A';
+    if (s >= 82) return 'A-';
+    if (s >= 75) return 'B';
+    return 'C';
+  }
+}
+
+class LessonScheduleItem {
+  const LessonScheduleItem({
+    required this.day,
+    required this.jpSlot,
+    required this.timeRange,
+    required this.subjectCode,
+    required this.subject,
+    required this.teacher,
+    required this.room,
+    this.isBreak = false,
+  });
+
+  final String day;
+  final String jpSlot;
+  final String timeRange;
+  final String subjectCode;
+  final String subject;
+  final String teacher;
+  final String room;
+  final bool isBreak;
+}
+
+class AcademicCalendarEvent {
+  const AcademicCalendarEvent({
+    required this.title,
+    required this.dateRange,
+    required this.startDay,
+    required this.endDay,
+    required this.category,
+    required this.location,
+  });
+
+  final String title;
+  final String dateRange;
+  final int startDay;
+  final int endDay;
+  final String category; // PKL | Ujian | Kegiatan | Libur
+  final String location;
+}
+
 class PermissionRequest {
-  PermissionRequest({
+  const PermissionRequest({
     required this.id,
     required this.type,
     required this.dateRange,
     required this.reason,
     required this.attachmentName,
-    required this.statusStep,
     required this.statusLabel,
-    required this.submittedAtWib,
+    required this.currentStep,
+    required this.submittedAt,
   });
 
   final String id;
@@ -191,129 +255,33 @@ class PermissionRequest {
   final String dateRange;
   final String reason;
   final String attachmentName;
-  final int statusStep; // 0: Dikirim, 1: Ditinjau Wali Kelas, 2: Disetujui
   final String statusLabel;
-  final String submittedAtWib;
+  final int currentStep; // 0: Diajukan, 1: Wali Kelas, 2: Disetujui BK
+  final String submittedAt;
 }
 
-class SubjectGrade {
-  const SubjectGrade({
-    required this.subject,
-    required this.teacher,
-    required this.formatif,
-    required this.praktik,
-    required this.uts,
-    required this.uas,
-    required this.finalScore,
-    required this.predicate,
-  });
-
-  final String subject;
-  final String teacher;
-  final int formatif;
-  final int praktik;
-  final int uts;
-  final int uas;
-  final double finalScore;
-  final String predicate;
-}
-
-class ScheduleItem {
-  const ScheduleItem({
-    required this.day,
-    required this.timeRange,
-    required this.subject,
-    required this.room,
-    required this.teacher,
-  });
-
-  final String day;
-  final String timeRange;
-  final String subject;
-  final String room;
-  final String teacher;
-}
-
-class AcademicEvent {
-  const AcademicEvent({
-    required this.title,
-    required this.dateRange,
-    required this.category,
-    required this.location,
-  });
-
-  final String title;
-  final String dateRange;
-  final String category;
-  final String location;
-}
-
-class BkStudentRisk {
-  BkStudentRisk({
-    required this.nisn,
-    required this.name,
-    required this.rombel,
-    required this.unitGroup,
-    required this.hCount,
-    required this.tCount,
-    required this.iCount,
-    required this.sCount,
-    required this.aCount,
-    required this.consecutiveAlphaDays,
-    required this.isCritical,
-    this.followedUp = false,
-  });
-
-  final String nisn;
-  final String name;
-  final String rombel;
-  final String unitGroup; // PPLG Putra, PPLG Putri, TBS Putri
-  final int hCount;
-  final int tCount;
-  final int iCount;
-  final int sCount;
-  final int aCount;
-  final int consecutiveAlphaDays;
-  final bool isCritical;
-  bool followedUp;
-}
-
-class JournalStudentEntry {
-  JournalStudentEntry({
-    required this.nisn,
-    required this.name,
-    required this.gateStatus,
-    required this.meetingStatus,
-  });
-
-  final String nisn;
-  final String name;
-  final String gateStatus;
-  String meetingStatus; // H, I, S, A
-}
-
-extension AttendanceStatusStyle on AttendanceStatus {
+extension AttendanceStatusX on AttendanceStatus {
   String get label => switch (this) {
-        AttendanceStatus.hadir => 'Hadir',
+        AttendanceStatus.hadir => 'Hadir Tepat Waktu',
         AttendanceStatus.terlambat => 'Terlambat',
         AttendanceStatus.izin => 'Izin',
         AttendanceStatus.sakit => 'Sakit',
-        AttendanceStatus.alpa => 'Alpa',
+        AttendanceStatus.alpa => 'Tidak Hadir',
       };
 
   Color get color => switch (this) {
-        AttendanceStatus.hadir => AppColors.stripeEmerald,
-        AttendanceStatus.terlambat => AppColors.stripeAmber,
-        AttendanceStatus.izin => AppColors.stripeBlue,
-        AttendanceStatus.sakit => AppColors.stripeBlue,
-        AttendanceStatus.alpa => AppColors.stripeRose,
+        AttendanceStatus.hadir => AppColors.success,
+        AttendanceStatus.terlambat => AppColors.warning,
+        AttendanceStatus.izin => AppColors.info,
+        AttendanceStatus.sakit => AppColors.info,
+        AttendanceStatus.alpa => AppColors.danger,
       };
 
   Color get background => switch (this) {
-        AttendanceStatus.hadir => AppColors.semanticPresentBg,
-        AttendanceStatus.terlambat => AppColors.semanticLateBg,
-        AttendanceStatus.izin => AppColors.semanticInfoBg,
-        AttendanceStatus.sakit => AppColors.semanticInfoBg,
-        AttendanceStatus.alpa => AppColors.semanticAbsentBg,
+        AttendanceStatus.hadir => AppColors.successBg,
+        AttendanceStatus.terlambat => AppColors.warningBg,
+        AttendanceStatus.izin => AppColors.infoBg,
+        AttendanceStatus.sakit => AppColors.infoBg,
+        AttendanceStatus.alpa => AppColors.dangerBg,
       };
 }

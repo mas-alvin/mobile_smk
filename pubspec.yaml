@@ -58,6 +58,11 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/images/logo_al_mujtama.png
+    - assets/images/santri_abdullah.jpg
+    - assets/images/ahlan_banner_mascots.jpg
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

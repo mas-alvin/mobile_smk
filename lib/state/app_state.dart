@@ -1,617 +1,553 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/models/school_models.dart';
 
-/// State utama aplikasi E-SMK AMT Mobile termasuk engine Live Chat pesan masuk otomatis.
+/// State utama Portal Wali Siswa SMK Al-Mujtama' (sinkron dengan skema data smk-pro).
 class AppState extends ChangeNotifier {
-  AppState({bool enableAutoStream = true}) {
+  AppState({bool initialAuthenticated = false})
+      : _isAuthenticated = initialAuthenticated {
     _seedData();
-    if (enableAutoStream) {
-      startAutoChatStream();
-    }
   }
 
-  AppWorkspaceMode _workspaceMode = AppWorkspaceMode.waliMurid;
-  GuruSubRole _guruSubRole = GuruSubRole.guruBk;
+  bool _isAuthenticated;
+  bool _isSigningIn = false;
   int _waliTabIndex = 0;
-  int _notificationsSubTab = 0; // 0: Notifikasi, 1: Live Chat
-  int _selectedStudentIndex = 0;
+  int _agentSubTab = 0; // 0: Pesan Absen, 1: Amt Agent
+  int _academicSubTab = 0; // 0: Nilai Rapor, 1: Jadwal, 2: Kalender
 
-  bool _autoChatEnabled = true;
-  Timer? _autoChatTimer;
-  Timer? _initialBurstTimer;
-  int _autoMessageCursor = 0;
-  ChatMessage? _latestIncomingBanner;
-  String? _latestIncomingThreadId;
+  bool _isLoading = false;
+  bool _isOffline = false;
+  String _lastSyncedAt = '08:14 WIB';
 
-  bool _gatePulledForJournal = false;
-  bool _journalFinalized = false;
+  // Preferensi pesan sistem sekolah
+  bool _notifyOnTime = true;
+  bool _notifyLate = true;
+  bool _notifyAbsent = true;
+  bool _notifyPermission = true;
 
-  final List<StudentProfile> students = [
-    const StudentProfile(
-      nisn: '0081234567',
-      name: 'Randi Pangalila',
-      rombel: 'XII PPLG 1',
-      unitLabel: 'Putra',
-      jurusan: 'PPLG',
-      todayStatus: 'Hadir Tepat Waktu',
-      todayTimeWib: '06:34:12 WIB',
-      gateName: 'Gate Utama Putra #01',
-      homeroomTeacher: 'Budi Santoso, S.Kom',
-      bkCounselor: 'Siti Aminah, S.Pd',
-      attendancePercent: '96.8%',
-      lateCount: 1,
-      achievementPoints: 80,
-      violationPoints: 0,
-      gpa: '89.4',
-      competencyPredicate: 'Kompeten Sangat Baik — PPLG',
-      isPresentToday: true,
-    ),
-    const StudentProfile(
-      nisn: '0098765432',
-      name: 'Siti Aisyah',
-      rombel: 'X TBS 1',
-      unitLabel: 'Putri',
-      jurusan: 'TBS',
-      todayStatus: 'Terlambat +12 Menit',
-      todayTimeWib: '07:12:08 WIB',
-      gateName: 'Gate Utama Putri #02',
-      homeroomTeacher: 'Rahma Hidayati, S.Pd',
-      bkCounselor: 'Nurul Hikmah, S.Pd',
-      attendancePercent: '91.4%',
-      lateCount: 3,
-      achievementPoints: 65,
-      violationPoints: 5,
-      gpa: '86.8',
-      competencyPredicate: 'Kompeten Baik — TBS',
-      isPresentToday: false,
-    ),
-  ];
+  // Data siswa aktif sesuai CleanMasterSeeder smk-pro
+  final StudentProfile student = const StudentProfile(
+    nisn: '0081234567',
+    name: 'Ahmad Raziqin',
+    shortName: 'Raziqin',
+    rombel: 'XII RPL A',
+    unitLabel: 'Putra',
+    jurusan: 'Pengembangan Perangkat Lunak & Gim',
+    jurusanCode: 'PPLG',
+    rfidUid: 'RFID-SMK-001',
+    academicYear: '2026/2027',
+    semester: 'Ganjil',
+    todayStatus: 'Hadir Tepat Waktu',
+    todayTimeWib: '06:34:12 WIB',
+    gateName: 'Gerbang Utama Putra #01',
+    homeroomTeacher: 'Ahmad Fauzi, S.Kom., M.T.',
+    bkCounselor: 'Siti Aminah, S.Pd.',
+    attendancePercent: '96.8%',
+    presentDaysCount: 20,
+    effectiveDaysCount: 21,
+    lateCount: 1,
+    absentCount: 0,
+    achievementPoints: 50,
+    violationPoints: 0,
+    gpa: '89.4',
+    competencyPredicate: 'Kompeten Sangat Baik — PPLG',
+    isPresentToday: true,
+    birthPlaceDate: 'Pamekasan, 12 Mei 2008',
+    berlakuSd: '06/2027',
+    institutionName: 'SMK Al-Mujtama\'',
+    institutionAddress: 'Pamekasan, Jawa Timur',
+    photoAsset: 'assets/images/santri_abdullah.jpg',
+  );
 
   late final List<SchoolNotification> notifications;
-  late final List<ChatThread> chatThreads;
+  late final List<AgentMessage> agentMessages;
   late final List<PermissionRequest> permissions;
-  late final List<BkStudentRisk> bkRisks;
-  late final List<JournalStudentEntry> journalEntries;
 
+  // Status kehadiran Desember 2026 untuk kalender presensi (libur Jumat di smk-pro)
   final Map<int, AttendanceStatus> decemberCalendarStatuses = {
     1: AttendanceStatus.hadir,
     2: AttendanceStatus.hadir,
     3: AttendanceStatus.hadir,
-    4: AttendanceStatus.terlambat,
-    5: AttendanceStatus.hadir,
+    5: AttendanceStatus.terlambat,
+    6: AttendanceStatus.hadir,
     7: AttendanceStatus.hadir,
     8: AttendanceStatus.hadir,
     9: AttendanceStatus.izin,
     10: AttendanceStatus.hadir,
-    11: AttendanceStatus.hadir,
     12: AttendanceStatus.hadir,
+    13: AttendanceStatus.hadir,
     14: AttendanceStatus.hadir,
     15: AttendanceStatus.hadir,
     16: AttendanceStatus.hadir,
     17: AttendanceStatus.hadir,
-    18: AttendanceStatus.alpa,
-    19: AttendanceStatus.hadir,
-    21: AttendanceStatus.hadir,
-    22: AttendanceStatus.hadir,
-    23: AttendanceStatus.hadir,
   };
 
+  // Log tap gerbang RFID (mengacu aturan AttendanceRule smk-pro 06:30-07:00 tepat waktu)
   final List<GateAttendanceLog> gateLogs = const [
     GateAttendanceLog(
-      dateLabel: 'Selasa, 02 Des 2026',
-      dayNumber: 2,
+      dateLabel: 'Kamis, 17 Des 2026',
+      dayNumber: 17,
       status: AttendanceStatus.hadir,
       tapInWib: '06:34:12 WIB',
       tapOutWib: '15:12:04 WIB',
-      gateName: 'Gate Utama Putra #01',
-      note: 'Tepat waktu sebelum bel masuk 06:45 WIB',
+      gateName: 'Gerbang Utama Putra #01',
+      note: 'Tepat waktu sebelum batas 07:00 WIB',
     ),
     GateAttendanceLog(
-      dateLabel: 'Senin, 01 Des 2026',
-      dayNumber: 1,
+      dateLabel: 'Rabu, 16 Des 2026',
+      dayNumber: 16,
       status: AttendanceStatus.hadir,
-      tapInWib: '06:38:45 WIB',
-      tapOutWib: '15:15:19 WIB',
-      gateName: 'Gate Utama Putra #01',
-      note: 'Tepat waktu • Pembiasaan Pagi',
+      tapInWib: '06:41:08 WIB',
+      tapOutWib: '15:10:22 WIB',
+      gateName: 'Gerbang Utama Putra #01',
+      note: 'Tepat waktu sebelum batas 07:00 WIB',
     ),
     GateAttendanceLog(
-      dateLabel: 'Jumat, 28 Nov 2026',
-      dayNumber: 28,
+      dateLabel: 'Sabtu, 05 Des 2026',
+      dayNumber: 5,
       status: AttendanceStatus.terlambat,
       tapInWib: '07:12:08 WIB',
-      tapOutWib: '11:35:00 WIB',
-      gateName: 'Gate Utama Putra #01',
-      note: 'Terlambat +12 Menit • Tercatat piket gerbang',
+      tapOutWib: '15:08:00 WIB',
+      gateName: 'Gerbang Utama Putra #01',
+      note: 'Terlambat +12 menit melewati batas 07:00 WIB',
     ),
     GateAttendanceLog(
-      dateLabel: 'Kamis, 27 Nov 2026',
-      dayNumber: 27,
-      status: AttendanceStatus.hadir,
-      tapInWib: '06:31:50 WIB',
-      tapOutWib: '15:10:42 WIB',
-      gateName: 'Gate Utama Putra #01',
-      note: 'Tepat waktu • Praktik Lab PPLG',
+      dateLabel: 'Rabu, 09 Des 2026',
+      dayNumber: 9,
+      status: AttendanceStatus.izin,
+      tapInWib: '-',
+      tapOutWib: '-',
+      gateName: 'Perizinan Disetujui BK',
+      note: 'Izin sakit 1 hari dengan surat keterangan dokter',
     ),
   ];
 
+  // Log kehadiran per mata pelajaran dari Jurnal Mapel smk-pro
   final List<SubjectAttendanceLog> subjectLogs = const [
     SubjectAttendanceLog(
-      subject: 'Pemrograman Web & Mobile',
-      teacher: 'Budi Santoso, S.Kom',
+      subject: 'Pemrograman Web & API',
+      teacher: 'Ahmad Fauzi, S.Kom., M.T.',
       meetingCode: 'P12 / P16',
-      timeRangeWib: '07:00 - 09:30 WIB',
+      timeRangeWib: '07:30 - 08:40 WIB',
       status: AttendanceStatus.hadir,
-      topic: 'REST API Laravel & State Management Flutter',
+      topic: 'Integrasi REST API & Autentikasi Token',
     ),
     SubjectAttendanceLog(
-      subject: 'Basis Data & Gim 2D',
-      teacher: 'Hendra Wijaya, S.T',
+      subject: 'Basis Data & SQL',
+      teacher: 'Hendra Wijaya, S.T.',
       meetingCode: 'P11 / P16',
-      timeRangeWib: '09:45 - 12:00 WIB',
+      timeRangeWib: '08:40 - 09:50 WIB',
       status: AttendanceStatus.hadir,
-      topic: 'Relasi Tabel Akademik & Normalisasi 3NF',
+      topic: 'Relasi Tabel Akademik & Indeks PostgreSQL',
     ),
     SubjectAttendanceLog(
-      subject: 'Matematika Terapan',
-      teacher: 'Ahmad Fauzi, S.Pd',
+      subject: 'Pengembangan Gim & Mobile',
+      teacher: 'Budi Santoso, S.Kom.',
       meetingCode: 'P12 / P16',
-      timeRangeWib: '13:00 - 14:30 WIB',
+      timeRangeWib: '10:10 - 11:15 WIB',
       status: AttendanceStatus.hadir,
-      topic: 'Matriks Transformasi 2D untuk Kejuruan PPLG',
+      topic: 'State Management & Desain UI Mobile',
     ),
   ];
 
-  final List<SubjectGrade> pplgGrades = const [
+  // Daftar Nilai Rapor sesuai Subject CleanMasterSeeder smk-pro
+  final List<SubjectGrade> reportGrades = const [
     SubjectGrade(
-      subject: 'Pemrograman Web & Mobile',
-      teacher: 'Budi Santoso, S.Kom',
+      subjectCode: 'PPLG-WEB',
+      subject: 'Pemrograman Web & API',
+      category: 'Kejuruan',
+      teacher: 'Ahmad Fauzi, S.Kom., M.T.',
       formatif: 90,
       praktik: 94,
       uts: 88,
       uas: 91,
-      finalScore: 91.2,
-      predicate: 'A',
+      semesterLabel: '2026/2027 Ganjil',
     ),
     SubjectGrade(
-      subject: 'Basis Data & Gim 2D',
-      teacher: 'Hendra Wijaya, S.T',
+      subjectCode: 'PPLG-PBO',
+      subject: 'Pemrograman Berorientasi Objek',
+      category: 'Kejuruan',
+      teacher: 'Rizky Pratama, S.Kom.',
       formatif: 87,
-      praktik: 91,
+      praktik: 90,
+      uts: 85,
+      uas: 88,
+      semesterLabel: '2026/2027 Ganjil',
+    ),
+    SubjectGrade(
+      subjectCode: 'PPLG-DB',
+      subject: 'Basis Data & SQL',
+      category: 'Kejuruan',
+      teacher: 'Hendra Wijaya, S.T.',
+      formatif: 88,
+      praktik: 92,
       uts: 86,
       uas: 89,
-      finalScore: 88.6,
-      predicate: 'A',
+      semesterLabel: '2026/2027 Ganjil',
     ),
     SubjectGrade(
+      subjectCode: 'PPLG-GIM',
+      subject: 'Pengembangan Gim & Mobile',
+      category: 'Kejuruan',
+      teacher: 'Budi Santoso, S.Kom.',
+      formatif: 91,
+      praktik: 93,
+      uts: 89,
+      uas: 92,
+      semesterLabel: '2026/2027 Ganjil',
+    ),
+    SubjectGrade(
+      subjectCode: 'UMM-MTK',
       subject: 'Matematika Terapan',
-      teacher: 'Ahmad Fauzi, S.Pd',
-      formatif: 85,
-      praktik: 86,
-      uts: 84,
-      uas: 88,
-      finalScore: 86.0,
-      predicate: 'B+',
-    ),
-  ];
-
-  final List<SubjectGrade> tbsGrades = const [
-    SubjectGrade(
-      subject: 'Desain Busana Digital',
-      teacher: 'Rahma Hidayati, S.Pd',
-      formatif: 89,
-      praktik: 92,
-      uts: 87,
-      uas: 90,
-      finalScore: 89.8,
-      predicate: 'A',
-    ),
-    SubjectGrade(
-      subject: 'Pembuatan Pola & Jahit',
-      teacher: 'Dewi Sartika, S.Pd',
-      formatif: 86,
-      praktik: 88,
-      uts: 84,
-      uas: 86,
-      finalScore: 86.2,
-      predicate: 'B+',
-    ),
-    SubjectGrade(
-      subject: 'Kewirausahaan TBS',
-      teacher: 'Nurul Hikmah, S.Pd',
+      category: 'Umum',
+      teacher: 'Siti Aminah, S.Pd.',
       formatif: 84,
       praktik: 85,
       uts: 82,
-      uas: 85,
-      finalScore: 84.3,
-      predicate: 'B+',
+      uas: 86,
+      semesterLabel: '2026/2027 Ganjil',
+    ),
+    SubjectGrade(
+      subjectCode: 'UMM-PAI',
+      subject: 'Pendidikan Agama & Budi Pekerti',
+      category: 'Umum',
+      teacher: 'Ust. Abdullah Hanif, S.Pd.I.',
+      formatif: 92,
+      praktik: 94,
+      uts: 90,
+      uas: 93,
+      semesterLabel: '2026/2027 Ganjil',
+    ),
+    SubjectGrade(
+      subjectCode: 'PPLG-UIUX',
+      subject: 'Desain Antarmuka UI/UX',
+      category: 'Kejuruan',
+      teacher: 'Dewi Sartika, S.Sn.',
+      formatif: 88,
+      praktik: 90,
+      uts: 86,
+      uas: 89,
+      semesterLabel: '2025/2026 Genap',
+    ),
+    SubjectGrade(
+      subjectCode: 'UMM-BING',
+      subject: 'Bahasa Inggris',
+      category: 'Umum',
+      teacher: 'Nurul Hidayati, S.Pd.',
+      formatif: 85,
+      praktik: 86,
+      uts: 84,
+      uas: 87,
+      semesterLabel: '2025/2026 Genap',
     ),
   ];
 
-  final List<ScheduleItem> weeklySchedule = const [
-    ScheduleItem(
-      day: 'Selasa',
-      timeRange: '07:00 - 09:30 WIB',
-      subject: 'Pemrograman Web & Mobile',
-      room: 'Lab PPLG 01 • Gedung Putra',
-      teacher: 'Budi Santoso, S.Kom',
+  // Jadwal KBM 6 hari aktif (Sabtu-Kamis, Jumat libur default smk-pro)
+  final List<LessonScheduleItem> weeklySchedule = const [
+    LessonScheduleItem(
+      day: 'Sabtu',
+      jpSlot: 'JP 1',
+      timeRange: '07:30 - 08:40',
+      subjectCode: 'PPLG-WEB',
+      subject: 'Pemrograman Web & API',
+      teacher: 'Ahmad Fauzi, S.Kom., M.T.',
+      room: 'Lab PPLG 01',
     ),
-    ScheduleItem(
-      day: 'Selasa',
-      timeRange: '09:45 - 12:00 WIB',
-      subject: 'Basis Data & Gim 2D',
-      room: 'Lab Gim & RDBMS • Lt. 2',
-      teacher: 'Hendra Wijaya, S.T',
+    LessonScheduleItem(
+      day: 'Sabtu',
+      jpSlot: 'JP 2',
+      timeRange: '08:40 - 09:50',
+      subjectCode: 'PPLG-DB',
+      subject: 'Basis Data & SQL',
+      teacher: 'Hendra Wijaya, S.T.',
+      room: 'Lab PPLG 01',
     ),
-    ScheduleItem(
+    LessonScheduleItem(
+      day: 'Sabtu',
+      jpSlot: 'JP 3',
+      timeRange: '10:10 - 11:15',
+      subjectCode: 'UMM-PAI',
+      subject: 'Pendidikan Agama & Budi Pekerti',
+      teacher: 'Ust. Abdullah Hanif, S.Pd.I.',
+      room: 'Ruang XII RPL A',
+    ),
+    LessonScheduleItem(
+      day: 'Ahad',
+      jpSlot: 'JP 1',
+      timeRange: '07:30 - 08:40',
+      subjectCode: 'UMM-MTK',
+      subject: 'Matematika Terapan',
+      teacher: 'Siti Aminah, S.Pd.',
+      room: 'Ruang XII RPL A',
+    ),
+    LessonScheduleItem(
+      day: 'Ahad',
+      jpSlot: 'JP 2',
+      timeRange: '08:40 - 09:50',
+      subjectCode: 'PPLG-PBO',
+      subject: 'Pemrograman Berorientasi Objek',
+      teacher: 'Rizky Pratama, S.Kom.',
+      room: 'Lab PPLG 02',
+    ),
+    LessonScheduleItem(
+      day: 'Senin',
+      jpSlot: 'JP 1',
+      timeRange: '07:30 - 08:40',
+      subjectCode: 'PPLG-GIM',
+      subject: 'Pengembangan Gim & Mobile',
+      teacher: 'Budi Santoso, S.Kom.',
+      room: 'Lab Mobile PPLG',
+    ),
+    LessonScheduleItem(
+      day: 'Senin',
+      jpSlot: 'JP 2',
+      timeRange: '08:40 - 09:50',
+      subjectCode: 'UMM-BING',
+      subject: 'Bahasa Inggris',
+      teacher: 'Nurul Hidayati, S.Pd.',
+      room: 'Ruang XII RPL A',
+    ),
+    LessonScheduleItem(
+      day: 'Selasa',
+      jpSlot: 'JP 1',
+      timeRange: '07:30 - 08:40',
+      subjectCode: 'PPLG-UIUX',
+      subject: 'Desain Antarmuka UI/UX',
+      teacher: 'Dewi Sartika, S.Sn.',
+      room: 'Lab Multimedia',
+    ),
+    LessonScheduleItem(
+      day: 'Selasa',
+      jpSlot: 'JP 2',
+      timeRange: '08:40 - 09:50',
+      subjectCode: 'UMM-BIND',
+      subject: 'Bahasa Indonesia',
+      teacher: 'Rahma Hidayati, S.Pd.',
+      room: 'Ruang XII RPL A',
+    ),
+    LessonScheduleItem(
       day: 'Rabu',
-      timeRange: '07:00 - 09:15 WIB',
-      subject: 'Bahasa Inggris Kejuruan',
-      room: 'Ruang XII PPLG 1',
-      teacher: 'Laila Sari, M.Pd',
+      jpSlot: 'JP 1',
+      timeRange: '07:30 - 08:40',
+      subjectCode: 'PPLG-CLD',
+      subject: 'Infrastruktur Cloud & DevOps',
+      teacher: 'Ahmad Fauzi, S.Kom., M.T.',
+      room: 'Lab Server',
     ),
-    ScheduleItem(
-      day: 'Kamis',
-      timeRange: '08:00 - 11:30 WIB',
+    LessonScheduleItem(
+      day: 'Rabu',
+      jpSlot: 'JP 2',
+      timeRange: '08:40 - 09:50',
+      subjectCode: 'UMM-PKK',
       subject: 'Projek Kreatif & Kewirausahaan',
-      room: 'Teaching Factory PPLG',
-      teacher: 'Budi Santoso, S.Kom',
+      teacher: 'Fajar Nugroho, S.E.',
+      room: 'Workshop Bisnis',
+    ),
+    LessonScheduleItem(
+      day: 'Kamis',
+      jpSlot: 'JP 1',
+      timeRange: '07:30 - 08:40',
+      subjectCode: 'UMM-PJOK',
+      subject: 'Pendidikan Jasmani & Olahraga',
+      teacher: 'Darmawan, S.Pd.',
+      room: 'Lapangan Putra',
+    ),
+    LessonScheduleItem(
+      day: 'Kamis',
+      jpSlot: 'JP 2',
+      timeRange: '08:40 - 09:50',
+      subjectCode: 'PPLG-WEB',
+      subject: 'Pemrograman Web & API',
+      teacher: 'Ahmad Fauzi, S.Kom., M.T.',
+      room: 'Lab PPLG 01',
     ),
   ];
 
-  final List<AcademicEvent> academicEvents = const [
-    AcademicEvent(
+  // Agenda Kalender Akademik Desember 2026 (selaras kategori PKL, Ujian, Kegiatan, Libur di smk-pro)
+  final List<AcademicCalendarEvent> academicEvents = const [
+    AcademicCalendarEvent(
       title: 'Penilaian Akhir Semester (PAS) Ganjil',
-      dateRange: '08 - 16 Desember 2026',
-      category: 'Ujian Sekolah',
-      location: 'Unit SMK Putra & Putri',
+      dateRange: '7 - 12 Des 2026',
+      startDay: 7,
+      endDay: 12,
+      category: 'Ujian',
+      location: 'Seluruh Ruang Teori & Lab',
     ),
-    AcademicEvent(
-      title: 'Pembekalan PKL Industri PPLG & Magang TBS',
-      dateRange: '18 Desember 2026 • 08:30 WIB',
-      category: 'Agenda PKL',
-      location: 'Aula Utama SMK Al-Mujtama\'',
+    AcademicCalendarEvent(
+      title: 'Uji Kompetensi & Pameran Karya PPLG',
+      dateRange: '15 - 16 Des 2026',
+      startDay: 15,
+      endDay: 16,
+      category: 'Kegiatan',
+      location: 'Aula SMK Al-Mujtama\'',
     ),
-    AcademicEvent(
-      title: 'Pembagian Rapor Semester Ganjil T.A. 2026/2027',
-      dateRange: '22 Desember 2026 • 09:00 WIB',
-      category: 'Akademik',
-      location: 'Kelas Masing-masing',
+    AcademicCalendarEvent(
+      title: 'Pembagian Rapor Semester Ganjil',
+      dateRange: '19 Des 2026',
+      startDay: 19,
+      endDay: 19,
+      category: 'Kegiatan',
+      location: 'Ruang Kelas XII RPL A',
     ),
-  ];
-
-  static const List<({String threadId, String text})> _autoIncomingScript = [
-    (
-      threadId: 'chat-bk',
-      text:
-          'Assalamu\'alaikum Bapak/Ibu wali murid. Laporan harian BK hari ini: ananda dalam pemantauan tertib gerbang & siap mengikuti PAS Desember 2026.',
+    AcademicCalendarEvent(
+      title: 'Libur Akhir Semester Ganjil',
+      dateRange: '21 - 31 Des 2026',
+      startDay: 21,
+      endDay: 31,
+      category: 'Libur',
+      location: 'Libur Akademik Sekolah',
     ),
-    (
-      threadId: 'chat-rfid',
-      text:
-          '[Otomatis Sistem Gerbang] Randi Pangalila (NISN 0081234567) terdeteksi presensi Lab PPLG 01 sesi siang dalam status HADIR.',
-    ),
-    (
-      threadId: 'chat-wali',
-      text:
-          'Mohon perhatian Bapak/Ibu, tugas proyek Flutter E-SMK AMT dikumpulkan sebelum Jumat 15:00 WIB di portal kelas XII PPLG 1.',
-    ),
-    (
-      threadId: 'chat-kaprodi',
-      text:
-          'Info Jurusan PPLG: daftar penempatan PKL Industri Gelombang I sudah dirilis, silakan cek tab Akademik > Kalender PKL/Ujian.',
+    AcademicCalendarEvent(
+      title: 'Persiapan PKL Industri Batch I',
+      dateRange: '4 Jan - 31 Mar 2027',
+      startDay: 20,
+      endDay: 20,
+      category: 'PKL',
+      location: 'Mitra Industri DUDI Jatim',
     ),
   ];
 
   void _seedData() {
     notifications = [
       SchoolNotification(
-        id: 'ntf-1',
-        category: NotificationCategory.panggilanBk,
-        categoryLabel: 'Panggilan Resmi Guru BK',
-        title: 'Panggilan Resmi Guru BK — Pantauan Alpa 3 Hari Berturut',
+        id: 'ntf_1',
+        category: NotificationCategory.tepatWaktu,
+        categoryLabel: 'Hadir Tepat Waktu',
+        title: 'Ahmad Raziqin hadir tepat waktu di sekolah',
         body:
-            'Dimohon kehadiran wali murid untuk konsultasi pembinaan kedisiplinan siswa di Ruang BK Unit Putra.',
-        timestampWib: '09:15 WIB',
-        stripeColor: AppColors.stripeRose,
-        icon: Icons.warning_amber_rounded,
-        isUnread: true,
-        counselorName: 'Siti Aminah, S.Pd (Guru BK)',
-        meetingSchedule: 'Kamis, 04 Des 2026 • 09:00 WIB',
-      ),
-      SchoolNotification(
-        id: 'ntf-2',
-        category: NotificationCategory.terlambatAlpa,
-        categoryLabel: 'Terlambat Tap Gerbang',
-        title: 'Terlambat Tap Gerbang (+12 Menit • 07:12:08 WIB)',
-        body:
-            'Siti Aisyah (X TBS 1 Putri) melakukan tap di Gate Utama Putri #02 melewati batas pukul 07:00 WIB.',
-        timestampWib: '07:12 WIB',
-        stripeColor: AppColors.stripeAmber,
-        icon: Icons.schedule_rounded,
-        isUnread: true,
-      ),
-      SchoolNotification(
-        id: 'ntf-3',
-        category: NotificationCategory.perizinan,
-        categoryLabel: 'Perizinan Siswa',
-        title: 'Izin Sakit Disetujui Wali Kelas',
-        body:
-            'Pengajuan izin tanggal 09 Des 2026 telah disetujui Budi Santoso, S.Kom & tersinkron ke status gerbang.',
-        timestampWib: 'Kemarin',
-        stripeColor: AppColors.stripeBlue,
+            'Tercatat tap kartu RFID pada 06:34:12 WIB di Gerbang Utama Putra #01 sebelum batas 07:00 WIB.',
+        timestampWib: 'Hari ini • 06:34 WIB',
+        stripeColor: AppColors.success,
         icon: Icons.verified_outlined,
         isUnread: true,
       ),
       SchoolNotification(
-        id: 'ntf-4',
-        category: NotificationCategory.tapGerbang,
-        categoryLabel: 'Tap Gerbang RFID',
-        title: 'Tap Masuk Tepat Waktu • 06:34:12 WIB',
+        id: 'ntf_2',
+        category: NotificationCategory.perizinan,
+        categoryLabel: 'Perizinan Disetujui',
+        title: 'Pengajuan Izin Sakit telah disetujui Guru BK',
         body:
-            'Randi Pangalila (NISN 0081234567) tap masuk di Gate Utama Putra #01.',
-        timestampWib: '06:34 WIB',
-        stripeColor: AppColors.stripeEmerald,
-        icon: Icons.nfc_rounded,
+            'Izin sakit tanggal 09 Des 2026 diverifikasi Wali Kelas dan disetujui Siti Aminah, S.Pd. status kehadiran tercatat Izin.',
+        timestampWib: '09 Des 2026 • 08:15 WIB',
+        stripeColor: AppColors.info,
+        icon: Icons.assignment_turned_in_outlined,
+        isUnread: true,
+      ),
+      SchoolNotification(
+        id: 'ntf_3',
+        category: NotificationCategory.terlambat,
+        categoryLabel: 'Terlambat',
+        title: 'Keterlambatan masuk gerbang (+12 menit)',
+        body:
+            'Ahmad Raziqin tap masuk pada 07:12:08 WIB (batas tepat waktu 07:00 WIB). Harap perhatikan jam keberangkatan.',
+        timestampWib: '05 Des 2026 • 07:12 WIB',
+        stripeColor: AppColors.warning,
+        icon: Icons.schedule_rounded,
         isUnread: false,
+      ),
+      SchoolNotification(
+        id: 'ntf_4',
+        category: NotificationCategory.tidakHadir,
+        categoryLabel: 'Tidak Hadir',
+        title: 'Peringatan siswa belum tap masuk (Jam 08:00 WIB)',
+        body:
+            'Pada 18 Nov 2026 siswa tercatat belum melakukan tap gerbang hingga batas akhir 07:30 WIB. Segera ajukan izin jika berhalangan.',
+        timestampWib: '18 Nov 2026 • 08:00 WIB',
+        stripeColor: AppColors.danger,
+        icon: Icons.error_outline_rounded,
+        isUnread: false,
+        counselorName: 'Siti Aminah, S.Pd.',
+        meetingSchedule: 'Konfirmasi via Wali Kelas / BK',
       ),
     ];
 
-    chatThreads = [
-      ChatThread(
-        id: 'chat-bk',
-        name: 'Ibu Siti Aminah, S.Pd',
-        roleLabel: 'Guru BK • Unit SMK Putra & Putri',
-        initials: 'SA',
-        filterGroup: ChatFilter.guruBk,
-        isOnline: true,
-        messages: [
-          ChatMessage(
-            id: 'm1',
-            senderId: 'chat-bk',
-            senderName: 'Ibu Siti Aminah, S.Pd',
-            text:
-                'Assalamu\'alaikum Wali dari Randi Pangalila. Kami memantau kehadiran ananda pekan ini sangat baik di XII PPLG 1.',
-            timestampWib: '08:40 WIB',
-            isFromMe: false,
-            isRead: false,
-            isAutoIncoming: true,
-          ),
-          ChatMessage(
-            id: 'm2',
-            senderId: 'chat-bk',
-            senderName: 'Ibu Siti Aminah, S.Pd',
-            text:
-                'Jika ada kendala transportasi atau izin sakit mendadak, silakan langsung kirim pesan di Live Chat ini atau ajukan izin online.',
-            timestampWib: '08:41 WIB',
-            isFromMe: false,
-            isRead: false,
-            isAutoIncoming: true,
-          ),
-        ],
+    agentMessages = [
+      AgentMessage(
+        id: 'ag_1',
+        text:
+            'Assalamualaikum Bapak/Ibu Wali dari Ahmad Raziqin. Hari ini siswa tercatat Hadir Tepat Waktu pukul 06:34:12 WIB di Gerbang Utama Putra #01.',
+        timestampWib: '06:35 WIB',
+        isFromUser: false,
       ),
-      ChatThread(
-        id: 'chat-wali',
-        name: 'Pak Budi Santoso, S.Kom',
-        roleLabel: 'Wali Kelas XII PPLG 1 Putra',
-        initials: 'BS',
-        filterGroup: ChatFilter.waliKelas,
-        isOnline: true,
-        messages: [
-          ChatMessage(
-            id: 'm3',
-            senderId: 'chat-wali',
-            senderName: 'Pak Budi Santoso, S.Kom',
-            text:
-                'Selamat pagi Bapak/Ibu, hari ini jadwal praktikum Lab PPLG 01 berjalan sesuai jadwal sampai 15:10 WIB.',
-            timestampWib: '07:55 WIB',
-            isFromMe: false,
-            isRead: true,
-            isAutoIncoming: true,
-          ),
-        ],
-      ),
-      ChatThread(
-        id: 'chat-rfid',
-        name: 'Sistem Gerbang RFID Otomatis',
-        roleLabel: 'Notifikasi Otomatis • E-SMK AMT',
-        initials: 'RF',
-        filterGroup: ChatFilter.guruBk,
-        isOnline: true,
-        messages: [
-          ChatMessage(
-            id: 'm4',
-            senderId: 'chat-rfid',
-            senderName: 'Sistem Gerbang RFID Otomatis',
-            text:
-                '[Tap Masuk] Randi Pangalila (NISN 0081234567) tap di Gate Utama Putra #01 pukul 06:34:12 WIB. Status: Tepat Waktu.',
-            timestampWib: '06:34 WIB',
-            isFromMe: false,
-            isRead: false,
-            isAutoIncoming: true,
-          ),
-        ],
-      ),
-      ChatThread(
-        id: 'chat-kaprodi',
-        name: 'Ustadz Hendra Wijaya, S.T',
-        roleLabel: 'Kaprodi PPLG • Pengampu Basis Data',
-        initials: 'HW',
-        filterGroup: ChatFilter.guruBk,
-        isOnline: true,
-        messages: [
-          ChatMessage(
-            id: 'm5',
-            senderId: 'chat-kaprodi',
-            senderName: 'Ustadz Hendra Wijaya, S.T',
-            text:
-                'Persiapan uji kompetensi praktik PPLG dilaksanakan pekan depan sebelum pembekalan PKL.',
-            timestampWib: 'Kemarin',
-            isFromMe: false,
-            isRead: true,
-          ),
-        ],
-      ),
-      ChatThread(
-        id: 'chat-tbs',
-        name: 'Ibu Rahma Hidayati, S.Pd',
-        roleLabel: 'Wali Kelas X TBS 1 Putri',
-        initials: 'RH',
-        filterGroup: ChatFilter.waliKelas,
-        isOnline: false,
-        messages: [
-          ChatMessage(
-            id: 'm6',
-            senderId: 'chat-tbs',
-            senderName: 'Ibu Rahma Hidayati, S.Pd',
-            text:
-                'Ananda Siti Aisyah sudah masuk studio jahit TBS untuk praktik pola dasar hari ini.',
-            timestampWib: 'Kemarin',
-            isFromMe: false,
-            isRead: true,
-          ),
-        ],
+      AgentMessage(
+        id: 'ag_2',
+        text:
+            'Anda dapat menanyakan status kehadiran, jadwal pelajaran hari ini, nilai rapor sementara, atau panduan pengajuan izin/sakit.',
+        timestampWib: '06:35 WIB',
+        isFromUser: false,
       ),
     ];
 
     permissions = [
-      PermissionRequest(
-        id: 'prm-1',
+      const PermissionRequest(
+        id: 'PRM-2026-091',
         type: 'Izin Sakit',
-        dateRange: '09 Des 2026 (1 Hari)',
-        reason: 'Demam tinggi dan pemeriksaan dokter klinik.',
-        attachmentName: 'surat_dokter_randi.jpg',
-        statusStep: 2,
-        statusLabel: 'Disetujui & Sinkron Gerbang',
-        submittedAtWib: '08 Des 2026 • 06:45 WIB',
+        dateRange: '09 Des 2026',
+        reason: 'Demam dan istirahat atas anjuran dokter klinik.',
+        attachmentName: 'surat_dokter_raziqin.jpg',
+        statusLabel: 'Disetujui Guru BK',
+        currentStep: 2,
+        submittedAt: '09 Des 2026 • 06:45 WIB',
       ),
-      PermissionRequest(
-        id: 'prm-2',
-        type: 'Izin Keluarga',
-        dateRange: '24 Nov 2026 (1 Hari)',
-        reason: 'Menghadiri acara keluarga inti di luar kota.',
-        attachmentName: 'surat_wali_murid.png',
-        statusStep: 1,
-        statusLabel: 'Ditinjau Wali Kelas',
-        submittedAtWib: '23 Nov 2026 • 19:20 WIB',
-      ),
-    ];
-
-    bkRisks = [
-      BkStudentRisk(
-        nisn: '0082231109',
-        name: 'Ahmad Fathoni',
-        rombel: 'XII PPLG 1',
-        unitGroup: 'PPLG Putra',
-        hCount: 16,
-        tCount: 2,
-        iCount: 0,
-        sCount: 1,
-        aCount: 3,
-        consecutiveAlphaDays: 3,
-        isCritical: true,
-      ),
-      BkStudentRisk(
-        nisn: '0091145520',
-        name: 'Nadia Kartika',
-        rombel: 'XI TBS 2',
-        unitGroup: 'TBS Putri',
-        hCount: 15,
-        tCount: 1,
-        iCount: 1,
-        sCount: 1,
-        aCount: 4,
-        consecutiveAlphaDays: 3,
-        isCritical: true,
-      ),
-      BkStudentRisk(
-        nisn: '0089982210',
-        name: 'Faris Al-Ghifari',
-        rombel: 'XI PPLG 2',
-        unitGroup: 'PPLG Putra',
-        hCount: 17,
-        tCount: 5,
-        iCount: 0,
-        sCount: 0,
-        aCount: 0,
-        consecutiveAlphaDays: 0,
-        isCritical: false,
-      ),
-      BkStudentRisk(
-        nisn: '0095510042',
-        name: 'Zahra Maulida',
-        rombel: 'X PPLG 1',
-        unitGroup: 'PPLG Putri',
-        hCount: 16,
-        tCount: 6,
-        iCount: 0,
-        sCount: 0,
-        aCount: 0,
-        consecutiveAlphaDays: 0,
-        isCritical: false,
-      ),
-    ];
-
-    journalEntries = [
-      JournalStudentEntry(
-        nisn: '0081234567',
-        name: 'Randi Pangalila',
-        gateStatus: 'Tap 06:34:12 WIB',
-        meetingStatus: 'H',
-      ),
-      JournalStudentEntry(
-        nisn: '0082231109',
-        name: 'Ahmad Fathoni',
-        gateStatus: 'Belum Tap (>08:30)',
-        meetingStatus: 'H',
-      ),
-      JournalStudentEntry(
-        nisn: '0084412290',
-        name: 'Bagas Prakoso',
-        gateStatus: 'Izin Disetujui',
-        meetingStatus: 'H',
-      ),
-      JournalStudentEntry(
-        nisn: '0087731002',
-        name: 'Dimas Pratama',
-        gateStatus: 'Tap 06:41:05 WIB',
-        meetingStatus: 'H',
+      const PermissionRequest(
+        id: 'PRM-2026-074',
+        type: 'Dispensasi Lomba / Dinas',
+        dateRange: '24 Nov 2026',
+        reason: 'Mengikuti seleksi LKS Web Technology tingkat Kabupaten Pamekasan.',
+        attachmentName: 'surat_tugas_lks.pdf',
+        statusLabel: 'Disetujui Guru BK',
+        currentStep: 2,
+        submittedAt: '23 Nov 2026 • 14:20 WIB',
       ),
     ];
   }
 
-  AppWorkspaceMode get workspaceMode => _workspaceMode;
-  GuruSubRole get guruSubRole => _guruSubRole;
+  bool get isAuthenticated => _isAuthenticated;
+  bool get isSigningIn => _isSigningIn;
   int get waliTabIndex => _waliTabIndex;
-  int get notificationsSubTab => _notificationsSubTab;
-  int get selectedStudentIndex => _selectedStudentIndex;
-  StudentProfile get activeStudent => students[_selectedStudentIndex];
-  bool get autoChatEnabled => _autoChatEnabled;
-  ChatMessage? get latestIncomingBanner => _latestIncomingBanner;
-  String? get latestIncomingThreadId => _latestIncomingThreadId;
-  bool get gatePulledForJournal => _gatePulledForJournal;
-  bool get journalFinalized => _journalFinalized;
+  int get agentSubTab => _agentSubTab;
+  int get academicSubTab => _academicSubTab;
+  bool get isLoading => _isLoading;
+  bool get isOffline => _isOffline;
+  String get lastSyncedAt => _lastSyncedAt;
+
+  bool get notifyOnTime => _notifyOnTime;
+  bool get notifyLate => _notifyLate;
+  bool get notifyAbsent => _notifyAbsent;
+  bool get notifyPermission => _notifyPermission;
+
+  StudentProfile get activeStudent => student;
 
   int get unreadNotificationsCount =>
       notifications.where((n) => n.isUnread).length;
 
-  int get unreadChatCount =>
-      chatThreads.fold<int>(0, (sum, thread) => sum + thread.unreadCount);
+  Future<String?> signInWithStudentAccount({
+    required String nisnOrUsername,
+    required String password,
+  }) async {
+    final cleanId = nisnOrUsername.trim();
+    final cleanPw = password.trim();
 
-  int get totalInboxUnreadCount => unreadNotificationsCount + unreadChatCount;
+    if (cleanId.isEmpty) {
+      return 'NISN atau username siswa wajib diisi.';
+    }
+    if (cleanPw.length < 4) {
+      return 'Kata sandi minimal 4 karakter.';
+    }
 
-  void setWorkspaceMode(AppWorkspaceMode mode) {
-    if (_workspaceMode == mode) return;
-    _workspaceMode = mode;
+    _isSigningIn = true;
     notifyListeners();
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    _isSigningIn = false;
+    _isAuthenticated = true;
+    _waliTabIndex = 0;
+    notifyListeners();
+    return null;
   }
 
-  void setGuruSubRole(GuruSubRole role) {
-    if (_guruSubRole == role) return;
-    _guruSubRole = role;
+  void signOut() {
+    _isAuthenticated = false;
+    _waliTabIndex = 0;
     notifyListeners();
   }
 
@@ -620,22 +556,49 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void openLiveChatTab() {
-    _workspaceMode = AppWorkspaceMode.waliMurid;
+  void setAgentSubTab(int index) {
+    _agentSubTab = index;
+    notifyListeners();
+  }
+
+  void openAmtAgent({int subTab = 0}) {
+    _agentSubTab = subTab;
     _waliTabIndex = 2;
-    _notificationsSubTab = 1;
     notifyListeners();
   }
 
-  void setNotificationsSubTab(int index) {
-    _notificationsSubTab = index;
+  void openAcademicSubTab(int subTab) {
+    _academicSubTab = subTab;
+    _waliTabIndex = 3;
     notifyListeners();
   }
 
-  void selectStudent(int index) {
-    if (index < 0 || index >= students.length) return;
-    _selectedStudentIndex = index;
+  void setAcademicSubTab(int subTab) {
+    _academicSubTab = subTab;
     notifyListeners();
+  }
+
+  void setOffline(bool value, {String? lastSynced}) {
+    _isOffline = value;
+    if (lastSynced != null) _lastSyncedAt = lastSynced;
+    notifyListeners();
+  }
+
+  void triggerBriefSync() {
+    _isLoading = true;
+    notifyListeners();
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      _isLoading = false;
+      notifyListeners();
+    });
+  }
+
+  void markNotificationRead(String id) {
+    final idx = notifications.indexWhere((n) => n.id == id);
+    if (idx != -1) {
+      notifications[idx].isUnread = false;
+      notifyListeners();
+    }
   }
 
   void markAllNotificationsRead() {
@@ -645,24 +608,55 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void markNotificationRead(String id) {
-    for (final n in notifications) {
-      if (n.id == id) {
-        n.isUnread = false;
-        break;
-      }
+  void confirmBkNotification(String id) {
+    final idx = notifications.indexWhere((n) => n.id == id);
+    if (idx != -1) {
+      notifications[idx].isBkConfirmed = true;
+      notifications[idx].isUnread = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
-  void confirmBkMeeting(String notificationId) {
-    for (final n in notifications) {
-      if (n.id == notificationId) {
-        n.isBkConfirmed = true;
-        n.isUnread = false;
-        break;
-      }
+  void askAmtAgent(String rawQuery) {
+    final q = rawQuery.trim();
+    if (q.isEmpty) return;
+
+    agentMessages.add(
+      AgentMessage(
+        id: 'u_${DateTime.now().microsecondsSinceEpoch}',
+        text: q,
+        timestampWib: 'Baru saja',
+        isFromUser: true,
+      ),
+    );
+
+    final lower = q.toLowerCase();
+    String answer;
+    if (lower.contains('absen') || lower.contains('hadir') || lower.contains('gerbang')) {
+      answer =
+          'Status ${student.name} hari ini: ${student.todayStatus} pukul ${student.todayTimeWib} di ${student.gateName}. Aturan gerbang siswa: mulai 06:30 WIB, tepat waktu hingga 07:00 WIB, toleransi 07:15 WIB.';
+    } else if (lower.contains('nilai') || lower.contains('rapor')) {
+      answer =
+          'Rata-rata nilai sementara semester ${student.semester} ${student.academicYear} adalah ${student.gpa} (${student.competencyPredicate}), dengan +${student.achievementPoints} poin prestasi.';
+    } else if (lower.contains('jadwal') || lower.contains('mapel')) {
+      answer =
+          'Jadwal kelas ${student.rombel} hari ini mencakup Pemrograman Web & API (07:30-08:40) dan Basis Data & SQL (08:40-09:50). Buka tab Akademik -> Jadwal untuk detail 6 hari aktif.';
+    } else if (lower.contains('izin') || lower.contains('sakit')) {
+      answer =
+          'Untuk mengajukan izin atau sakit, buka menu Beranda atau tab Presensi lalu ketuk Ajukan Izin. Pengajuan akan diteruskan ke Wali Kelas (${student.homeroomTeacher}) dan Guru BK (${student.bkCounselor}).';
+    } else {
+      answer =
+          'Informasi untuk ${student.name} (${student.rombel}): kehadiran bulan ini ${student.attendancePercent} (${student.presentDaysCount}/${student.effectiveDaysCount} hari) dan rata-rata rapor ${student.gpa}.';
     }
+
+    agentMessages.add(
+      AgentMessage(
+        id: 'a_${DateTime.now().microsecondsSinceEpoch}',
+        text: answer,
+        timestampWib: 'Baru saja',
+        isFromUser: false,
+      ),
+    );
     notifyListeners();
   }
 
@@ -672,218 +666,49 @@ class AppState extends ChangeNotifier {
     required String reason,
     required String attachmentName,
   }) {
+    final nextNum = 92 + permissions.length;
     permissions.insert(
       0,
       PermissionRequest(
-        id: 'prm-${DateTime.now().millisecondsSinceEpoch}',
+        id: 'PRM-2026-0$nextNum',
         type: type,
         dateRange: dateRange,
         reason: reason,
         attachmentName: attachmentName,
-        statusStep: 0,
-        statusLabel: 'Dikirim ke Wali Kelas',
-        submittedAtWib: 'Baru saja • ${_formattedNowWib()}',
+        statusLabel: 'Diajukan ke Wali Kelas',
+        currentStep: 0,
+        submittedAt: 'Baru saja',
       ),
     );
-    notifyListeners();
-  }
-
-  void startAutoChatStream() {
-    _autoChatEnabled = true;
-    _initialBurstTimer?.cancel();
-    _autoChatTimer?.cancel();
-
-    // Pesan masuk otomatis pertama tiba setelah 5 detik agar user langsung melihat Live Chat bekerja.
-    _initialBurstTimer = Timer(const Duration(seconds: 5), () {
-      if (_autoChatEnabled) {
-        triggerIncomingAutoMessage();
-      }
-    });
-
-    _autoChatTimer = Timer.periodic(const Duration(seconds: 18), (_) {
-      if (_autoChatEnabled) {
-        triggerIncomingAutoMessage();
-      }
-    });
-    notifyListeners();
-  }
-
-  void toggleAutoChat(bool enabled) {
-    _autoChatEnabled = enabled;
-    if (enabled) {
-      startAutoChatStream();
-    } else {
-      _initialBurstTimer?.cancel();
-      _autoChatTimer?.cancel();
-      notifyListeners();
-    }
-  }
-
-  /// Menerima pesan otomatis dari orang lain (Guru BK / Wali Kelas / Sistem Gerbang).
-  void triggerIncomingAutoMessage({String? customThreadId, String? customText}) {
-    final template =
-        _autoIncomingScript[_autoMessageCursor % _autoIncomingScript.length];
-    _autoMessageCursor++;
-
-    final targetId = customThreadId ?? template.threadId;
-    final threadIndex = chatThreads.indexWhere((t) => t.id == targetId);
-    if (threadIndex == -1) return;
-
-    final thread = chatThreads[threadIndex];
-    final incoming = ChatMessage(
-      id: 'auto-${DateTime.now().microsecondsSinceEpoch}',
-      senderId: thread.id,
-      senderName: thread.name,
-      text: customText ?? template.text,
-      timestampWib: _formattedNowWib(),
-      isFromMe: false,
-      isRead: false,
-      isAutoIncoming: true,
-    );
-
-    thread.messages.add(incoming);
-    // Pindahkan percakapan terbaru ke posisi paling atas daftar
-    chatThreads.removeAt(threadIndex);
-    chatThreads.insert(0, thread);
-
-    _latestIncomingBanner = incoming;
-    _latestIncomingThreadId = thread.id;
-    notifyListeners();
-  }
-
-  void dismissIncomingBanner() {
-    _latestIncomingBanner = null;
-    _latestIncomingThreadId = null;
-    notifyListeners();
-  }
-
-  void markThreadAsRead(String threadId) {
-    final idx = chatThreads.indexWhere((t) => t.id == threadId);
-    if (idx == -1) return;
-    var changed = false;
-    for (final msg in chatThreads[idx].messages) {
-      if (!msg.isFromMe && !msg.isRead) {
-        msg.isRead = true;
-        changed = true;
-      }
-    }
-    if (_latestIncomingThreadId == threadId) {
-      _latestIncomingBanner = null;
-      _latestIncomingThreadId = null;
-      changed = true;
-    }
-    if (changed) {
-      notifyListeners();
-    }
-  }
-
-  void sendChatMessage(String threadId, String rawText) {
-    final text = rawText.trim();
-    if (text.isEmpty) return;
-
-    final idx = chatThreads.indexWhere((t) => t.id == threadId);
-    if (idx == -1) return;
-
-    final thread = chatThreads[idx];
-    thread.messages.add(
-      ChatMessage(
-        id: 'me-${DateTime.now().microsecondsSinceEpoch}',
-        senderId: 'wali-user',
-        senderName: 'Orang Tua / Wali Murid',
-        text: text,
-        timestampWib: _formattedNowWib(),
-        isFromMe: true,
-        isRead: true,
-      ),
-    );
-    notifyListeners();
-
-    // Simulasi balasan otomatis dari guru/sistem setelah wali mengirim pesan
-    Timer(const Duration(milliseconds: 1100), () {
-      final replyText =
-          'Terima kasih Bapak/Ibu, pesan "$text" telah kami terima dan tercatat di sistem ${thread.roleLabel}.';
-      triggerIncomingAutoMessage(
-        customThreadId: threadId,
-        customText: replyText,
-      );
-    });
-  }
-
-  void recordBkFollowUp(String nisn, String studentName) {
-    for (final r in bkRisks) {
-      if (r.nisn == nisn) {
-        r.followedUp = true;
-        break;
-      }
-    }
 
     notifications.insert(
       0,
       SchoolNotification(
-        id: 'bk-${DateTime.now().millisecondsSinceEpoch}',
-        category: NotificationCategory.panggilanBk,
-        categoryLabel: 'Tindak Lanjut BK',
-        title: 'Notifikasi Pembinaan BK — $studentName',
+        id: 'ntf_perm_${DateTime.now().microsecondsSinceEpoch}',
+        category: NotificationCategory.perizinan,
+        categoryLabel: 'Pengajuan Izin',
+        title: 'Pengajuan $type terkirim ke Wali Kelas',
         body:
-            'Guru BK telah mencatat tindak lanjut & mengirimkan panggilan resmi ke akun wali murid.',
-        timestampWib: _formattedNowWib(),
-        stripeColor: AppColors.stripeRose,
-        icon: Icons.support_agent_rounded,
+            'Permohonan $type ($dateRange) untuk ${student.name} sedang menunggu verifikasi Wali Kelas dan Guru BK.',
+        timestampWib: 'Baru saja',
+        stripeColor: AppColors.info,
+        icon: Icons.assignment_outlined,
         isUnread: true,
-        counselorName: 'Siti Aminah, S.Pd (Guru BK)',
-        meetingSchedule: 'Besok • 09:00 WIB',
       ),
     );
-
-    triggerIncomingAutoMessage(
-      customThreadId: 'chat-bk',
-      customText:
-          '[Tindak Lanjut BK] Catatan pembinaan untuk $studentName (NISN $nisn) telah dikirim ke portal wali.',
-    );
-  }
-
-  void pullGateStatusesToJournal() {
-    for (final entry in journalEntries) {
-      if (entry.gateStatus.startsWith('Belum Tap')) {
-        entry.meetingStatus = 'A';
-      } else if (entry.gateStatus.startsWith('Izin')) {
-        entry.meetingStatus = 'I';
-      } else {
-        entry.meetingStatus = 'H';
-      }
-    }
-    _gatePulledForJournal = true;
-    _journalFinalized = false;
     notifyListeners();
   }
 
-  void updateJournalStatus(String nisn, String status) {
-    for (final entry in journalEntries) {
-      if (entry.nisn == nisn) {
-        entry.meetingStatus = status;
-        break;
-      }
-    }
+  void setNotificationPreference({
+    bool? onTime,
+    bool? late,
+    bool? absent,
+    bool? permission,
+  }) {
+    if (onTime != null) _notifyOnTime = onTime;
+    if (late != null) _notifyLate = late;
+    if (absent != null) _notifyAbsent = absent;
+    if (permission != null) _notifyPermission = permission;
     notifyListeners();
-  }
-
-  void finalizeJournal() {
-    _journalFinalized = true;
-    notifyListeners();
-  }
-
-  String _formattedNowWib() {
-    final now = DateTime.now();
-    final hh = now.hour.toString().padLeft(2, '0');
-    final mm = now.minute.toString().padLeft(2, '0');
-    final ss = now.second.toString().padLeft(2, '0');
-    return '$hh:$mm:$ss WIB';
-  }
-
-  @override
-  void dispose() {
-    _initialBurstTimer?.cancel();
-    _autoChatTimer?.cancel();
-    super.dispose();
   }
 }

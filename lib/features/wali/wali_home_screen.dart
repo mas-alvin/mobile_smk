@@ -1,614 +1,1178 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
-import 'package:mobile_smk/core/widgets/notification_stripe_card.dart';
-import 'package:mobile_smk/core/widgets/stat_stripe_card.dart';
+import 'package:mobile_smk/core/widgets/attendance_status_card.dart';
+import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/notification_card.dart';
+import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
-import 'package:mobile_smk/core/widgets/stripe_card.dart';
 import 'package:mobile_smk/features/wali/wali_attendance_screen.dart';
+import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// WL-HOME-01: Beranda Wali Murid (mengikuti komposisi referensi visual & design.md).
-class WaliHomeScreen extends StatelessWidget {
+/// Beranda Wali Siswa SMK Al-Mujtama':
+/// header hijau membulat dengan logo sekolah (tanpa hamburger menu), kartu status absen / kartu pelajar,
+/// akses cepat ke Izin/Sakit, Rapor, Jadwal, Kalender, ringkasan kehadiran, dan pesan sistem terbaru.
+class WaliHomeScreen extends StatefulWidget {
   const WaliHomeScreen({super.key, required this.state});
 
   final AppState state;
 
   @override
-  Widget build(BuildContext context) {
-    final student = state.activeStudent;
-    final latestNotifications = state.notifications.take(3).toList();
+  State<WaliHomeScreen> createState() => _WaliHomeScreenState();
+}
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        // Header App Bar #044735 + Child Switcher Pill + Live Chat & Bell Badge
-        Container(
-          color: AppColors.brandPrimary,
-          padding: EdgeInsets.only(
-            top: MediaQuery.of(context).padding.top + AppSpacing.md,
-            left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            bottom: AppSpacing.lg,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+class _WaliHomeScreenState extends State<WaliHomeScreen> {
+  int _cardMode = 0; // 0: Status Hari Ini, 1: Kartu Pelajar
+  int _monthIndex = 1; // 1: Des 2026 (Bulan ini)
+
+  static const List<({String month, String fullMonth, String sub})> _months = [
+    (month: 'Nov 2026', fullMonth: 'November 2026', sub: 'Bulan lalu'),
+    (month: 'Des 2026', fullMonth: 'Desember 2026', sub: 'Bulan ini'),
+    (month: 'Jan 2027', fullMonth: 'Januari 2027', sub: 'Bulan depan'),
+  ];
+
+  static const List<({String label, double ratio, bool isCurrent})>
+      _sixMonthTrend = [
+    (label: 'Jul', ratio: 0.90, isCurrent: false),
+    (label: 'Agt', ratio: 0.92, isCurrent: false),
+    (label: 'Sep', ratio: 0.88, isCurrent: false),
+    (label: 'Okt', ratio: 0.94, isCurrent: false),
+    (label: 'Nov', ratio: 0.95, isCurrent: false),
+    (label: 'Des', ratio: 0.968, isCurrent: true),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final student = widget.state.activeStudent;
+    final activeMonth = _months[_monthIndex];
+    final topPad = MediaQuery.of(context).padding.top;
+    final latestMessages = widget.state.notifications.take(2).toList();
+
+    return ColoredBox(
+      color: AppColors.canvasMobile,
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // Header hijau membulat (pojok kiri bawah & kanan bawah rounded) + kartu tumpang tindih
+          Stack(
             children: [
-              Row(
+              Container(
+                height: topPad + 168,
+                decoration: const BoxDecoration(
+                  color: AppColors.brandPrimary,
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(24),
+                  ),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => _showChildSwitcher(context),
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusCard),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandPrimaryHover,
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusCard),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.18),
+                  // Header tanpa hamburger menu: Logo SMK + Identitas Sekolah + Lonceng Pesan
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: topPad + AppSpacing.s12,
+                      left: AppSpacing.s16,
+                      right: AppSpacing.s12,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          padding: const EdgeInsets.all(AppSpacing.s4),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceCard,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusCard,
+                            ),
+                          ),
+                          child: Image.asset(
+                            'assets/images/logo_al_mujtama.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Stack(
-                              children: [
-                                CircleAvatar(
-                                  radius: 15,
-                                  backgroundColor: AppColors.ctaPrimary,
-                                  child: Text(
-                                    student.name.substring(0, 1),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                  ),
+                        const SizedBox(width: AppSpacing.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${student.institutionName} • ${student.rombel}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.88),
                                 ),
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: Container(
-                                    width: 9,
-                                    height: 9,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.onlineIndicator,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: AppColors.brandPrimaryHover,
-                                        width: 1.5,
+                              ),
+                              Text(
+                                student.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Buka Amt Agent & Pesan Sekolah',
+                          onPressed: () => widget.state.openAmtAgent(subTab: 0),
+                          icon: Badge(
+                            isLabelVisible:
+                                widget.state.unreadNotificationsCount > 0,
+                            label: Text('${widget.state.unreadNotificationsCount}'),
+                            backgroundColor: AppColors.danger,
+                            child: const Icon(
+                              Icons.notifications_none_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s12),
+
+                  // Kontrol Status Hari Ini | Kartu Pelajar & Pemilih Bulan
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          flex: 5,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusCard,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _ModeTabButton(
+                                    label: 'Status Hari Ini',
+                                    active: _cardMode == 0,
+                                    onTap: () => setState(() => _cardMode = 0),
+                                  ),
+                                  _ModeTabButton(
+                                    label: 'Kartu Pelajar',
+                                    active: _cardMode == 1,
+                                    onTap: () => setState(() => _cardMode = 1),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s8),
+                        Flexible(
+                          flex: 4,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.s4,
+                                vertical: AppSpacing.s4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusCard,
+                                ),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.24),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    onTap: _monthIndex > 0
+                                        ? () => setState(() => _monthIndex--)
+                                        : null,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusButton,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: Icon(
+                                        Icons.chevron_left_rounded,
+                                        size: 16,
+                                        color: _monthIndex > 0
+                                            ? Colors.white
+                                            : Colors.white54,
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    student.switcherLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.s4,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          activeMonth.month,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                        Text(
+                                          activeMonth.sub,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.85,
+                                            ),
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w400,
+                                            height: 1.2,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  Text(
-                                    'NISN ${student.nisn} • E-SMK AMT',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.mono.copyWith(
-                                      color: AppColors.brandAccentLime,
-                                      fontSize: 10.5,
+                                  InkWell(
+                                    onTap: _monthIndex < _months.length - 1
+                                        ? () => setState(() => _monthIndex++)
+                                        : null,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusButton,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 16,
+                                        color: _monthIndex < _months.length - 1
+                                            ? Colors.white
+                                            : Colors.white54,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: AppColors.brandAccentLime,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  _HeaderIconButton(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    badgeCount: state.unreadChatCount,
-                    tooltip: 'Live Chat Guru & BK',
-                    onTap: state.openLiveChatTab,
-                  ),
-                  const SizedBox(width: AppSpacing.xs + 2),
-                  _HeaderIconButton(
-                    icon: Icons.notifications_none_rounded,
-                    badgeCount: state.unreadNotificationsCount,
-                    tooltip: 'Kotak Masuk Notifikasi',
-                    onTap: () {
-                      state.setNotificationsSubTab(0);
-                      state.setWaliTabIndex(2);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-
-              // Hero Card Kehadiran Hari Ini
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md + 2),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: StatusBadge(
-                            label: student.todayStatus,
-                            textColor: student.isPresentToday
-                                ? AppColors.semanticPresentText
-                                : AppColors.stripeAmber,
-                            backgroundColor: student.isPresentToday
-                                ? AppColors.semanticPresentBg
-                                : AppColors.semanticLateBg,
-                            icon: student.isPresentToday
-                                ? Icons.check_circle_outline_rounded
-                                : Icons.schedule_rounded,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          student.todayTimeWib,
-                          style: AppTypography.mono.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandPrimary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.sm + 2),
-                    Text(
-                      'Status Gerbang Hari Ini — ${student.gateName}',
-                      style: AppTypography.title.copyWith(fontSize: 14.5),
+                  ),
+                  const SizedBox(height: AppSpacing.s16),
+
+                  // Kartu Utama: Status Presensi Hari Ini atau Kartu Pelajar SMK
+                  if (widget.state.isLoading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                      child: SkeletonListView(itemCount: 2),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s16,
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeOutCubic,
+                        child: _cardMode == 0
+                            ? AttendanceStatusCard(
+                                key: const ValueKey<String>('status_card'),
+                                variant: student.isPresentToday
+                                    ? AttendanceDayVariant.hadir
+                                    : AttendanceDayVariant.terlambat,
+                                statusTitle: student.todayStatus,
+                                timeText: student.todayTimeWib,
+                                gateName: student.gateName,
+                                subtitle:
+                                    'Wali Kelas: ${student.homeroomTeacher} • BK: ${student.bkCounselor}',
+                                primaryLabel: 'Ajukan Izin / Sakit',
+                                secondaryLabel: 'Riwayat Scan',
+                                onPrimaryTap: () =>
+                                    showAjukanIzinSheet(context, widget.state),
+                                onSecondaryTap: () =>
+                                    widget.state.setWaliTabIndex(1),
+                              )
+                            : _SmkStudentIdCard(
+                                key: const ValueKey<String>('id_card'),
+                                student: student,
+                              ),
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Wali Kelas: ${student.homeroomTeacher} • BK: ${student.bkCounselor}',
-                      style: AppTypography.caption,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () =>
-                                showAjukanIzinSheet(context, state),
-                            icon: const Icon(Icons.note_add_outlined, size: 16),
-                            label: const Text('Ajukan Izin Online'),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        OutlinedButton(
-                          onPressed: () => state.setWaliTabIndex(1),
-                          child: const Text('Log Tap'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                ],
               ),
             ],
           ),
-        ),
 
-        // Body Canvas #F8FAFC
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 4 Quick Action Buttons (sesuai pola Quick Access pada gambar referensi)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'AKSES CEPAT WALI MURID',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.sectionLabel,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () => state.setWaliTabIndex(3),
-                    child: Text(
-                      'Semua menu',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.ctaPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm + 2),
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickActionTile(
-                      icon: Icons.assignment_turned_in_outlined,
-                      label: 'Ajukan Izin',
-                      accentColor: AppColors.stripeBlue,
-                      onTap: () => showAjukanIzinSheet(context, state),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _QuickActionTile(
-                      icon: Icons.calendar_today_outlined,
-                      label: 'Jadwal KBM',
-                      accentColor: AppColors.stripeEmerald,
-                      onTap: () => state.setWaliTabIndex(3),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _QuickActionTile(
-                      icon: Icons.school_outlined,
-                      label: 'Lihat Nilai',
-                      accentColor: AppColors.stripeAmber,
-                      onTap: () => state.setWaliTabIndex(3),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _QuickActionTile(
-                      icon: Icons.forum_outlined,
-                      label: 'Live Chat',
-                      accentColor: AppColors.brandPrimary,
-                      badgeCount: state.unreadChatCount,
-                      onTap: state.openLiveChatTab,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.s24),
 
-              // Grid 2x2 StatCard dengan 3px left-stripe
-              Text(
-                'RINGKASAN KEHADIRAN & POIN',
-                style: AppTypography.sectionLabel,
-              ),
-              const SizedBox(height: AppSpacing.sm + 2),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: AppSpacing.sm + 2,
-                crossAxisSpacing: AppSpacing.sm + 2,
-                childAspectRatio: 1.48,
-                children: [
-                  StatStripeCard(
-                    label: 'Kehadiran',
-                    value: student.attendancePercent,
-                    subtitle: 'Semester Ganjil 2026',
-                    stripeColor: AppColors.stripeEmerald,
-                    icon: Icons.verified_user_outlined,
-                    onTap: () => state.setWaliTabIndex(1),
-                  ),
-                  StatStripeCard(
-                    label: 'Terlambat',
-                    value: '${student.lateCount}x',
-                    subtitle: 'Batas masuk 06:45 WIB',
-                    stripeColor: AppColors.stripeAmber,
-                    icon: Icons.access_time_rounded,
-                    onTap: () => state.setWaliTabIndex(1),
-                  ),
-                  StatStripeCard(
-                    label: 'Poin Prestasi',
-                    value: '+${student.achievementPoints}',
-                    subtitle: 'Keaktifan & Lomba',
-                    stripeColor: AppColors.stripeBlue,
-                    icon: Icons.emoji_events_outlined,
-                    onTap: () => state.setWaliTabIndex(3),
-                  ),
-                  StatStripeCard(
-                    label: 'Pelanggaran',
-                    value: '${student.violationPoints}',
-                    subtitle: student.violationPoints == 0
-                        ? 'Catatan bersih'
-                        : 'Pantauan Wali Kelas',
-                    stripeColor: AppColors.stripeRose,
-                    icon: Icons.gpp_maybe_outlined,
-                    onTap: () => state.setWaliTabIndex(2),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              // 3 Notifikasi Terbaru
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'NOTIFIKASI TERBARU',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.sectionLabel,
+          // Akses Cepat ke 4 fitur utama Wali Siswa
+          SmoothEntrance(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Text(
+                    'Akses Cepat',
+                    style: TextStyle(
+                      color: AppColors.neutral900,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () {
-                      state.setNotificationsSubTab(0);
-                      state.setWaliTabIndex(2);
-                    },
-                    child: Text(
-                      'Lihat semua',
-                      style: AppTypography.caption.copyWith(
-                        color: AppColors.ctaPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm + 2),
-              for (final item in latestNotifications) ...[
-                NotificationStripeCard(
-                  title: item.title,
-                  body: item.body,
-                  categoryLabel: item.categoryLabel,
-                  timestampWib: item.timestampWib,
-                  stripeColor: item.stripeColor,
-                  icon: item.icon,
-                  isUnread: item.isUnread,
-                  onTap: () {
-                    state.markNotificationRead(item.id);
-                    state.setNotificationsSubTab(0);
-                    state.setWaliTabIndex(2);
-                  },
                 ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _showChildSwitcher(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surfaceCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppSpacing.radiusSheet),
-        ),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Pilih Profil Anak (Multi-Unit SMK)', style: AppTypography.h2),
-              const SizedBox(height: 4),
-              Text(
-                'Pantau kehadiran & nilai siswa Putra (PPLG) maupun Putri (TBS) dalam satu akun wali.',
-                style: AppTypography.caption,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              for (var i = 0; i < state.students.length; i++) ...[
-                StripeCard(
-                  stripeColor: i == state.selectedStudentIndex
-                      ? AppColors.ctaPrimary
-                      : AppColors.borderSubtle,
-                  onTap: () {
-                    state.selectStudent(i);
-                    Navigator.pop(ctx);
-                  },
+                const SizedBox(height: AppSpacing.s12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s16,
+                  ),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: AppColors.brandPrimary,
-                        child: Text(
-                          state.students[i].name.substring(0, 1),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              state.students[i].switcherLabel,
-                              style: AppTypography.title,
-                            ),
-                            Text(
-                              'NISN ${state.students[i].nisn} • ${state.students[i].gateName}',
-                              style: AppTypography.mono.copyWith(fontSize: 11.5),
-                            ),
-                          ],
+                        child: _QuickMenuTile(
+                          icon: Icons.assignment_outlined,
+                          label: 'Ajukan Izin',
+                          onTap: () =>
+                              showAjukanIzinSheet(context, widget.state),
                         ),
                       ),
-                      if (i == state.selectedStudentIndex)
-                        const Icon(
-                          Icons.check_circle_rounded,
-                          color: AppColors.ctaPrimary,
+                      const SizedBox(width: AppSpacing.s8),
+                      Expanded(
+                        child: _QuickMenuTile(
+                          icon: Icons.school_outlined,
+                          label: 'Nilai Rapor',
+                          onTap: () => widget.state.openAcademicSubTab(0),
                         ),
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                      Expanded(
+                        child: _QuickMenuTile(
+                          icon: Icons.schedule_outlined,
+                          label: 'Jadwal',
+                          onTap: () => widget.state.openAcademicSubTab(1),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                      Expanded(
+                        child: _QuickMenuTile(
+                          icon: Icons.calendar_month_outlined,
+                          label: 'Kalender',
+                          onTap: () => widget.state.openAcademicSubTab(2),
+                        ),
+                      ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.icon,
-    required this.badgeCount,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final int badgeCount;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppColors.brandPrimaryHover,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(icon, color: Colors.white, size: 20),
-              if (badgeCount > 0)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: AppColors.stripeRose,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '$badgeCount',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickActionTile extends StatelessWidget {
-  const _QuickActionTile({
-    required this.icon,
-    required this.label,
-    required this.accentColor,
-    required this.onTap,
-    this.badgeCount = 0,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color accentColor;
-  final VoidCallback onTap;
-  final int badgeCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          border: Border.all(color: AppColors.borderSubtle),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.1),
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusButton),
-                  ),
-                  child: Icon(icon, size: 18, color: accentColor),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
             ),
-            if (badgeCount > 0)
-              Positioned(
-                top: 0,
-                right: 4,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.stripeRose,
-                    shape: BoxShape.circle,
+          ),
+
+          const SizedBox(height: AppSpacing.s24),
+
+          // Seksi Ringkasan Kehadiran Bulanan + Tren 6 Bulan
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.verified_outlined,
+                  color: AppColors.neutral700,
+                  size: 18,
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Expanded(
+                  child: Text(
+                    'Kehadiran ${activeMonth.fullMonth}',
+                    style: const TextStyle(
+                      color: AppColors.neutral900,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+
+          _AttendanceMonthlyCard(
+            student: student,
+            trendItems: _sixMonthTrend,
+            onTapGate: () => widget.state.setWaliTabIndex(1),
+          ),
+
+          const SizedBox(height: AppSpacing.s24),
+
+          // Seksi Pesan Sistem Sekolah Terbaru (hadir tepat waktu, terlambat, izin, tidak hadir)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.notifications_none_rounded,
+                  color: AppColors.neutral700,
+                  size: 18,
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                const Expanded(
+                  child: Text(
+                    'Pesan Sistem Sekolah',
+                    style: TextStyle(
+                      color: AppColors.neutral900,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => widget.state.openAmtAgent(subTab: 0),
+                  child: const Text('Semua Pesan'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: Column(
+              children: [
+                for (final item in latestMessages) ...[
+                  NotificationCard(
+                    title: item.title,
+                    description: item.body,
+                    categoryLabel: item.categoryLabel,
+                    timestamp: item.timestampWib,
+                    tone: item.category == NotificationCategory.tidakHadir
+                        ? NotificationTone.critical
+                        : (item.category == NotificationCategory.terlambat
+                            ? NotificationTone.warning
+                            : NotificationTone.info),
+                    icon: item.icon,
+                    isUnread: item.isUnread,
+                    onTap: () {
+                      widget.state.markNotificationRead(item.id);
+                      widget.state.openAmtAgent(subTab: 0);
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.s12),
+                ],
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.s24),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeTabButton extends StatelessWidget {
+  const _ModeTabButton({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: active ? AppColors.surfaceCard : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          boxShadow: active ? AppSpacing.elevation1 : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active ? AppColors.brandPrimary : Colors.white,
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickMenuTile extends StatelessWidget {
+  const _QuickMenuTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TactilePress(
+      onTap: onTap,
+      borderRadius: AppSpacing.radiusCard,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.s12,
+          horizontal: AppSpacing.s4,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          border: Border.all(color: AppColors.hairline),
+          boxShadow: AppSpacing.elevation1,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.brandSoftAccent,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
               ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: AppColors.brandPrimary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.neutral900,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+class _SmkStudentIdCard extends StatelessWidget {
+  const _SmkStudentIdCard({super.key, required this.student});
+
+  final StudentProfile student;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppSpacing.elevation2,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.cardNavyDark,
+                  AppColors.cardNavyLight,
+                ],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                        color: AppColors.surfaceCard,
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo_al_mujtama.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            student.institutionName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'Kartu Pelajar Digital',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.78),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    StatusBadge(
+                      label: student.jurusanCode,
+                      textColor: AppColors.cardNavyDark,
+                      backgroundColor: AppColors.surfaceCard,
+                      isMono: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 84,
+                      height: 108,
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusButton),
+                        child: Image.asset(
+                          student.photoAsset,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            student.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            student.jurusan,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.82),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s12),
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 6,
+                                child: _IdSpecField(
+                                  label: 'NISN',
+                                  value: student.nisn,
+                                ),
+                              ),
+                              Expanded(
+                                flex: 4,
+                                child: _IdSpecField(
+                                  label: 'Kelas',
+                                  value: student.rombel,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.s8),
+                          Row(
+                            children: [
+                              Expanded(
+                                flex: 6,
+                                child: _IdSpecField(
+                                  label: 'UID RFID',
+                                  value: student.rfidUid,
+                                ),
+                              ),
+                              Expanded(
+                                flex: 4,
+                                child: _IdSpecField(
+                                  label: 'Berlaku s/d',
+                                  value: student.berlakuSd,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Container(
+            color: AppColors.surfaceCard,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s16,
+              vertical: AppSpacing.s12,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        student.institutionName,
+                        style: const TextStyle(
+                          color: AppColors.neutral900,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        '${student.institutionAddress} • Unit ${student.unitLabel}',
+                        style: const TextStyle(
+                          color: AppColors.neutral500,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.verified_outlined,
+                  size: 18,
+                  color: AppColors.brandPrimary,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IdSpecField extends StatelessWidget {
+  const _IdSpecField({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.72),
+            fontSize: 11,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AttendanceMonthlyCard extends StatelessWidget {
+  const _AttendanceMonthlyCard({
+    required this.student,
+    required this.trendItems,
+    required this.onTapGate,
+  });
+
+  final StudentProfile student;
+  final List<({String label, double ratio, bool isCurrent})> trendItems;
+  final VoidCallback onTapGate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppSpacing.elevation1,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: onTapGate,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.s16),
+              child: Row(
+                children: [
+                  _AttendanceRing(
+                    progress: student.presentDaysCount /
+                        math.max(1, student.effectiveDaysCount),
+                    centerText: student.attendancePercent,
+                  ),
+                  const SizedBox(width: AppSpacing.s16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.qr_code_scanner_rounded,
+                              size: 16,
+                              color: AppColors.neutral700,
+                            ),
+                            SizedBox(width: AppSpacing.s8),
+                            Expanded(
+                              child: Text(
+                                'Gerbang Sekolah RFID',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.neutral900,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.s4),
+                        Text(
+                          '${student.presentDaysCount} hadir dari ${student.effectiveDaysCount} hari efektif • Terlambat ${student.lateCount}x',
+                          style: const TextStyle(
+                            color: AppColors.neutral700,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppColors.neutral500,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceSubtle,
+              border: Border.symmetric(
+                horizontal: BorderSide(color: AppColors.hairline),
+              ),
+            ),
+            child: const Row(
+              children: [
+                _AttendanceRing(progress: 1.0, centerText: '100%'),
+                SizedBox(width: AppSpacing.s16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.assignment_turned_in_outlined,
+                            size: 16,
+                            color: AppColors.neutral700,
+                          ),
+                          SizedBox(width: AppSpacing.s8),
+                          Expanded(
+                            child: Text(
+                              'Jurnal Kelas KBM',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.neutral900,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: AppSpacing.s4),
+                      Text(
+                        '39 hadir dari 39 sesi pelajaran',
+                        style: TextStyle(
+                          color: AppColors.neutral700,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.bar_chart_rounded,
+                      size: 16,
+                      color: AppColors.neutral500,
+                    ),
+                    SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      child: Text(
+                        'Tren 6 bulan • Kehadiran',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.neutral700,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: trendItems.map((item) {
+                    return Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 16,
+                            child: item.isCurrent
+                                ? Text(
+                                    student.attendancePercent,
+                                    style: const TextStyle(
+                                      color: AppColors.brandPrimary,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                          const SizedBox(height: AppSpacing.s4),
+                          Container(
+                            width: 28,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radiusBadge,
+                              ),
+                              border: Border.all(color: AppColors.hairline),
+                            ),
+                            alignment: Alignment.bottomCenter,
+                            clipBehavior: Clip.antiAlias,
+                            child: FractionallySizedBox(
+                              heightFactor: item.ratio,
+                              widthFactor: 1.0,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: item.isCurrent
+                                      ? AppColors.brandPrimary
+                                      : AppColors.neutral400,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s8),
+                          Text(
+                            item.label,
+                            style: TextStyle(
+                              color: item.isCurrent
+                                  ? AppColors.brandPrimary
+                                  : AppColors.neutral500,
+                              fontSize: 11,
+                              fontWeight: item.isCurrent
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AttendanceRing extends StatelessWidget {
+  const _AttendanceRing({required this.progress, required this.centerText});
+
+  final double progress;
+  final String centerText;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: CustomPaint(
+        painter: _RingPainter(
+          progress: progress,
+          trackColor: AppColors.neutral200,
+          activeColor: AppColors.brandPrimary,
+        ),
+        child: Center(
+          child: Text(
+            centerText,
+            style: const TextStyle(
+              color: AppColors.neutral900,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.activeColor,
+  });
+
+  final double progress;
+  final Color trackColor;
+  final Color activeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 4.0;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    final activePaint = Paint()
+      ..color = activeColor
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = strokeWidth;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.0, 1.0),
+      false,
+      activePaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.activeColor != activeColor;
 }

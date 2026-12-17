@@ -3,21 +3,21 @@ import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 
-/// Konfigurasi ThemeData E-SMK AMT Mobile tanpa shadow berat maupun radius berlebihan.
+/// Konfigurasi ThemeData E-Al-Mujtama' Pro Mobile.
 abstract final class AppTheme {
   static ThemeData get light {
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: AppTypography.sansFamily,
-      scaffoldBackgroundColor: AppColors.surfaceCanvas,
+      scaffoldBackgroundColor: AppColors.canvasMobile,
       colorScheme: const ColorScheme.light(
-        primary: AppColors.ctaPrimary,
+        primary: AppColors.brandPrimary,
         onPrimary: Colors.white,
-        secondary: AppColors.brandPrimary,
+        secondary: AppColors.success,
         onSecondary: Colors.white,
         surface: AppColors.surfaceCard,
-        onSurface: AppColors.textPrimary,
-        error: AppColors.stripeRose,
+        onSurface: AppColors.neutral900,
+        error: AppColors.danger,
         onError: Colors.white,
       ),
     );
@@ -36,13 +36,14 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          side: const BorderSide(color: AppColors.borderSubtle, width: 1),
+          side: const BorderSide(color: AppColors.neutral200, width: 1),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.ctaPrimary,
+          backgroundColor: AppColors.brandPrimary,
           foregroundColor: Colors.white,
+          minimumSize: const Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
@@ -50,45 +51,50 @@ abstract final class AppTheme {
           ),
           textStyle: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textBody,
-          side: const BorderSide(color: AppColors.borderSubtle),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          foregroundColor: AppColors.neutral900,
+          backgroundColor: AppColors.surfaceCard,
+          minimumSize: const Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
+          side: const BorderSide(color: AppColors.neutral200),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           ),
           textStyle: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceCard,
+        fillColor: AppColors.neutral50,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          borderSide: const BorderSide(color: AppColors.borderSubtle),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderSide: const BorderSide(color: AppColors.neutral200),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          borderSide: const BorderSide(color: AppColors.borderSubtle),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderSide: const BorderSide(color: AppColors.neutral200),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          borderSide: const BorderSide(color: AppColors.ctaPrimary, width: 1.5),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderSide: const BorderSide(color: AppColors.brandPrimary, width: 1.5),
         ),
-        hintStyle: AppTypography.body.copyWith(color: AppColors.textSecondary),
+        hintStyle: AppTypography.body.copyWith(
+          fontSize: 14,
+          color: AppColors.neutral500,
+        ),
       ),
       dividerTheme: const DividerThemeData(
-        color: AppColors.borderSubtle,
+        color: AppColors.neutral200,
         thickness: 1,
         space: 1,
       ),

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Direktori Santri — E-Al-Mujtama' Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand-primary: #1B5E37;
+      --brand-primary-hover: #154B2B;
+      --brand-soft: #E8F5EE;
+      --sidebar-bg: #0F2D1E;
+      --canvas-web: #F9FAFB;
+      --surface-card: #FFFFFF;
+      --success: #2E7D52;
+      --success-bg: #F0FAF4;
+      --warning: #B45309;
+      --warning-bg: #FFFBEB;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --info: #1D4ED8;
+      --info-bg: #EFF6FF;
+      --gray-900: #111827;
+      --gray-700: #374151;
+      --gray-500: #6B7280;
+      --gray-400: #9CA3AF;
+      --gray-200: #E5E7EB;
+      --gray-50: #F9FAFB;
+      --shadow-1: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-2: 0 4px 12px rgba(0,0,0,0.10);
+      --shadow-3: 0 8px 24px rgba(0,0,0,0.12);
+      --radius-card: 12px;
+      --radius-btn: 8px;
+      --radius-chip: 20px;
+      --radius-modal: 16px;
+      --radius-badge: 4px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      background: var(--canvas-web);
+      color: var(--gray-700);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); border: 0;
+    }
+
+    /* Layout Shell */
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar (#0F2D1E) */
+    .sidebar {
+      width: 240px;
+      background: var(--sidebar-bg);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 160ms ease, transform 180ms ease;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 40;
+    }
+    .sidebar.collapsed { width: 64px; }
+    .sidebar.collapsed .sb-hide { display: none; }
+    .sidebar-brand {
+      height: 56px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .sb-logo {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--brand-primary);
+      display: grid; place-items: center; font-weight: 700; color: #FFFFFF; flex-shrink: 0;
+    }
+    .sb-nav { flex: 1; padding: 12px 8px; overflow-y: auto; }
+    .sb-group-label {
+      padding: 12px 12px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-400);
+    }
+    .sb-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: #D1D5DB;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      position: relative;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+    }
+    .sb-item:hover { background: rgba(232,245,238,0.08); color: #FFFFFF; }
+    .sb-item.active {
+      background: rgba(232,245,238,0.14);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .sb-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 6px; bottom: 6px; width: 3px;
+      background: var(--brand-soft);
+      border-radius: 2px;
+    }
+    .sb-sub { padding-left: 34px; font-size: 13px; }
+    .sb-footer {
+      padding: 12px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Main Column */
+    .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    /* Global Top Bar (56px fixed) */
+    .topbar {
+      height: 56px;
+      background: var(--surface-card);
+      border-bottom: 1px solid var(--gray-200);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex: 1; }
+    .global-search {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-btn);
+      padding: 0 12px;
+      height: 36px;
+      min-width: 280px;
+      max-width: 380px;
+    }
+    .global-search input {
+      border: none; background: transparent; outline: none;
+      width: 100%; font-size: 13px; color: var(--gray-900);
+    }
+    .kbd-hint {
+      font-size: 11px; color: var(--gray-500);
+      border: 1px solid var(--gray-200); border-radius: 4px; padding: 1px 5px;
+      background: #FFFFFF;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+    /* Content Container */
+    .content-wrap {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Buttons & Focus */
+    button, a, input, select { font-family: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--brand-primary);
+      outline-offset: 2px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 38px; padding: 0 14px;
+      border-radius: var(--radius-btn);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; border: 1px solid transparent;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--brand-primary); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--brand-primary-hover); }
+    .btn-secondary { background: #FFFFFF; color: var(--gray-700); border-color: var(--gray-200); }
+    .btn-secondary:hover { background: var(--gray-50); }
+    .btn-danger { background: var(--danger); color: #FFFFFF; }
+    .btn-icon {
+      width: 36px; height: 36px; padding: 0;
+      background: #FFFFFF; border: 1px solid var(--gray-200);
+      border-radius: var(--radius-btn); color: var(--gray-700);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .btn-icon:hover { background: var(--gray-50); }
+
+    /* PageHeader */
+    .page-header { margin-bottom: 20px; }
+    .breadcrumb {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+      font-size: 13px; color: var(--gray-500); margin-bottom: 8px;
+    }
+    .breadcrumb a { color: var(--gray-500); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--brand-primary); }
+    .breadcrumb .current { color: var(--gray-900); font-weight: 500; }
+    .ph-title-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap;
+    }
+    .ph-title-left { display: flex; align-items: center; gap: 10px; }
+    .ph-title-left h1 {
+      margin: 0; font-size: 24px; font-weight: 600; color: var(--gray-900); line-height: 1.25;
+    }
+    .ph-eyebrow {
+      font-size: 12px; font-weight: 500; color: var(--gray-500); display: block; margin-bottom: 2px;
+    }
+    .ph-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ph-desc {
+      margin: 6px 0 0; font-size: 14px; color: var(--gray-500); max-width: 720px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface-card);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-card);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: var(--radius-badge);
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+    }
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-info { background: var(--info-bg); color: var(--info); }
+    .badge-neutral { background: var(--gray-50); color: var(--gray-700); border: 1px solid var(--gray-200); }
+
+    /* Filter Toolbar */
+    .toolbar-card { padding: 16px; margin-bottom: 16px; }
+    .toolbar-row {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .search-box {
+      flex: 1.4; min-width: 220px; position: relative;
+    }
+    .search-box input {
+      width: 100%; height: 38px; padding: 0 12px 0 34px;
+      border: 1px solid var(--gray-200); border-radius: var(--radius-btn);
+      font-size: 13px; color: var(--gray-900);
+    }
+    .search-box svg { position: absolute; left: 10px; top: 11px; color: var(--gray-400); }
+    .filter-select {
+      flex: 1; min-width: 135px; height: 38px; padding: 0 10px;
+      border: 1px solid var(--gray-200); border-radius: var(--radius-btn);
+      font-size: 13px; color: var(--gray-700); background: #FFFFFF;
+    }
+    .toolbar-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-top: 12px; flex-wrap: wrap;
+    }
+    .chips-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: var(--radius-chip);
+      background: var(--brand-soft); color: var(--brand-primary);
+      font-size: 12px; font-weight: 500;
+    }
+    .chip button {
+      border: none; background: transparent; color: var(--brand-primary);
+      cursor: pointer; padding: 0; font-weight: 700; line-height: 1;
+    }
+
+    /* Bulk Action Bar */
+    .bulk-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 16px; margin-bottom: 12px;
+      background: var(--brand-soft); border: 1px solid rgba(27,94,55,0.25);
+      border-radius: var(--radius-btn); color: var(--brand-primary);
+      font-weight: 500; font-size: 13px; flex-wrap: wrap;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-card); }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; }
+    thead th {
+      position: sticky; top: 0; z-index: 5;
+      background: var(--gray-50);
+      border-bottom: 1px solid var(--gray-200);
+      padding: 12px 14px;
+      text-align: left; font-size: 12px; font-weight: 600; color: var(--gray-500);
+      user-select: none; white-space: nowrap;
+    }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--gray-900); }
+    tbody tr {
+      height: 60px; /* Tinggi baris konsisten mencegah overlap terbawah */
+      border-bottom: 1px solid var(--gray-200);
+      background: #FFFFFF;
+      cursor: pointer;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--brand-soft); }
+    tbody td { padding: 10px 14px; vertical-align: middle; font-size: 13.5px; color: var(--gray-700); }
+    .sticky-col-1 { position: sticky; left: 0; background: inherit; z-index: 3; }
+    .sticky-col-2 { position: sticky; left: 42px; background: inherit; z-index: 3; box-shadow: 2px 0 4px rgba(0,0,0,0.03); }
+    thead .sticky-col-1, thead .sticky-col-2 { z-index: 6; background: var(--gray-50); }
+
+    .avatar-circle {
+      width: 36px; height: 36px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #FFFFFF; font-weight: 600; font-size: 13px; flex-shrink: 0;
+    }
+
+    /* Detail Layout */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .tabs-bar {
+      display: flex; gap: 4px; border-bottom: 1px solid var(--gray-200); margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 10px 16px; border: none; background: transparent;
+      font-size: 13px; font-weight: 500; color: var(--gray-500);
+      border-bottom: 2px solid transparent; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--brand-primary); border-bottom-color: var(--brand-primary); font-weight: 600; }
+
+    .activity-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;
+    }
+    .activity-card {
+      padding: 14px; border-radius: var(--radius-card);
+      border: 1px solid var(--gray-200); background: #FFFFFF;
+      text-align: left; cursor: pointer;
+    }
+    .activity-card:hover { border-color: var(--brand-primary); }
+    .panel-card { padding: 18px; margin-bottom: 16px; }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--gray-200);
+    }
+    .panel-head h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--gray-900); }
+    .kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 20px; }
+    .kv-label { font-size: 12px; color: var(--gray-500); margin-bottom: 2px; }
+    .kv-val { font-size: 14px; color: var(--gray-900); font-weight: 500; }
+
+    /* States: Skeleton, Empty, Error, Offline */
+    .skeleton-line {
+      height: 14px; border-radius: 4px; background: var(--gray-200);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .state-box { padding: 40px 24px; text-align: center; }
+
+    /* Demo state switcher bar (hanya untuk review referensi HTML) */
+    .preview-bar {
+      background: #FFFBEB; border-bottom: 1px solid var(--gray-200);
+      padding: 8px 24px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; font-size: 12px;
+    }
+
+    @media (max-width: 1279px) {
+      .sidebar { width: 64px; }
+      .sidebar .sb-hide { display: none; }
+      .global-search { min-width: 40px; width: 180px; }
+      .detail-grid { grid-template-columns: 280px 1fr; }
+    }
+    @media (max-width: 1023px) {
+      .sidebar {
+        position: fixed; left: 0; transform: translateX(-100%); width: 240px;
+      }
+      .sidebar.drawer-open { transform: translateX(0); }
+      .sidebar.drawer-open .sb-hide { display: initial; }
+      .content-wrap { padding: 16px; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .activity-grid { grid-template-columns: repeat(2, 1fr); }
+      .kv-grid { grid-template-columns: 1fr; }
+      .global-search { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Toolbar simulasi state khusus halaman referensi -->
+  <div class="preview-bar" role="region" aria-label="Pengalih State Referensi">
+    <span><strong>Mode Pratinjau State Referensi:</strong></span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-secondary" style="height:28px;font-size:12px" onclick="setTableState('ready')">Normal</button>
+      <button class="btn btn-secondary" style="height:28px;font-size:12px" onclick="setTableState('loading')">Loading Skeleton</button>
+      <button class="btn btn-secondary" style="height:28px;font-size:12px" onclick="setTableState('empty')">Kosong</button>
+      <button class="btn btn-secondary" style="height:28px;font-size:12px" onclick="setTableState('error')">Error</button>
+      <button class="btn btn-secondary" style="height:28px;font-size:12px" onclick="toggleApiWarning()">Simulasi Gangguan API</button>
+      <button class="btn btn-secondary" style="height:28px;font-size:12px" onclick="toggleRoleAccess()">Toggle Role Akses NIK</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama Web">
+      <div class="sidebar-brand">
+        <div class="sb-logo">A</div>
+        <div class="sb-hide">
+          <div style="font-size:14px;font-weight:600;line-height:1.2">E-Al-Mujtama' Pro</div>
+          <div style="font-size:11px;color:#9CA3AF">Smart Pesantren</div>
+        </div>
+      </div>
+
+      <nav class="sb-nav">
+        <div class="sb-group-label sb-hide">Kesiswaan &amp; Santri</div>
+        <button class="sb-item active" onclick="showList()">
+          <span>&#9679;</span>
+          <span class="sb-hide">Direktori Santri</span>
+        </button>
+        <div class="sb-group-label sb-hide">Akademik</div>
+        <button class="sb-item" type="button">
+          <span>&#9634;</span>
+          <span class="sb-hide">Jadwal Pelajaran Mingguan</span>
+        </button>
+        <div class="sb-group-label sb-hide">Presensi &amp; Gerbang</div>
+        <button class="sb-item" type="button">
+          <span>&#9634;</span>
+          <span class="sb-hide">Monitoring Presensi RFID Live</span>
+        </button>
+      </nav>
+
+      <div class="sb-footer">
+        <div class="avatar-circle" style="background:var(--brand-primary);width:32px;height:32px;font-size:12px">AD</div>
+        <div class="sb-hide" style="flex:1;min-width:0">
+          <div style="font-size:12.5px;font-weight:600;color:#FFF">Admin Pusat</div>
+          <div style="font-size:11px;color:#9CA3AF" id="role-badge-text">Wewenang: Super Admin</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Top Bar Global (56px) -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-icon" aria-label="Tutup atau buka sidebar" title="Toggle Sidebar" onclick="toggleSidebar()">&#9776;</button>
+          <div class="global-search" role="search">
+            <span style="color:var(--gray-400)">&#128269;</span>
+            <input id="global-search-input" type="search" placeholder="Cari cepat di sistem..." aria-label="Pencarian global" />
+            <span class="kbd-hint">Ctrl+K</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="api-status-alert" class="badge badge-danger" style="display:none" role="status" aria-live="polite">
+            Koneksi server terputus
+          </span>
+          <select class="filter-select" style="height:34px;min-width:155px" aria-label="Tahun Ajaran dan Semester">
+            <option>T.A. 2026/2027 • Ganjil</option>
+            <option>T.A. 2025/2026 • Genap</option>
+          </select>
+          <button class="btn-icon" aria-label="Notifikasi" title="Notifikasi">&#128276;</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- VIEW 1: DIREKTORI SANTRI (LIST) -->
+        <section id="view-list">
+          <div class="page-header">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <a href="#" onclick="return false">Kesiswaan &amp; Santri</a>
+              <span>&#8250;</span>
+              <span class="current">Direktori Santri</span>
+            </nav>
+            <div class="ph-title-row">
+              <div class="ph-title-left">
+                <h1>Direktori Santri</h1>
+              </div>
+              <div class="ph-actions">
+                <button class="btn btn-secondary" type="button" onclick="toggleTaColumn()">Kolom T.A.</button>
+                <button class="btn btn-primary" type="button" onclick="alert('Form Tambah Santri dibuka')">+ Tambah Santri</button>
+              </div>
+            </div>
+            <p class="ph-desc">Kelola data induk santri dan siswa seluruh unit, status mukim, serta kartu identitas RFID.</p>
+          </div>
+
+          <!-- FilterToolbar -->
+          <div class="card toolbar-card">
+            <div class="toolbar-row">
+              <div class="search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="filter-search" type="search" placeholder="Cari nama atau NIS..." aria-label="Cari nama atau NIS santri" oninput="renderTable()" />
+              </div>
+              <select id="filter-status" class="filter-select" aria-label="Filter Status Mukim" onchange="renderTable()">
+                <option value="">Semua Status</option>
+                <option value="Mukim">Mukim</option>
+                <option value="Non-Mukim">Non-Mukim</option>
+              </select>
+              <select id="filter-age" class="filter-select" aria-label="Filter Kelompok Usia" onchange="renderTable()">
+                <option value="">Kelompok Usia</option>
+                <option value="Remaja">Remaja</option>
+                <option value="Dewasa Muda">Dewasa Muda</option>
+              </select>
+              <select id="filter-program" class="filter-select" aria-label="Filter Program" onchange="renderTable()">
+                <option value="">Semua Program</option>
+                <option value="SMK PPLG">SMK PPLG</option>
+                <option value="SMK TBS">SMK TBS</option>
+                <option value="Pondok Tahfidz">Pondok Tahfidz</option>
+              </select>
+              <select id="filter-gender" class="filter-select" aria-label="Filter Gender" onchange="renderTable()">
+                <option value="">Semua Gender</option>
+                <option value="Putra">Putra</option>
+                <option value="Putri">Putri</option>
+              </select>
+            </div>
+            <div class="toolbar-meta">
+              <div id="active-chips" class="chips-wrap"></div>
+              <div id="result-count" style="font-size:13px;color:var(--gray-500);font-weight:500" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <!-- Bulk Action Bar -->
+          <div id="bulk-bar" class="bulk-bar" style="display:none">
+            <span id="bulk-count">0 dipilih</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary" style="height:32px" onclick="alert('Export data terpilih')">Export</button>
+              <button class="btn btn-secondary" style="height:32px" onclick="alert('Pindah kamar santri terpilih')">Pindah Kamar</button>
+              <button class="btn btn-secondary" style="height:32px" onclick="alert('Ubah status santri terpilih')">Ubah Status</button>
+            </div>
+          </div>
+
+          <!-- DataTable Container -->
+          <div class="card">
+            <div id="table-container" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: DETAIL DATA SANTRI -->
+        <section id="view-detail" style="display:none">
+          <div class="page-header">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <a href="#" onclick="showList();return false">Kesiswaan &amp; Santri</a>
+              <span>&#8250;</span>
+              <a href="#" onclick="showList();return false">Direktori Santri</a>
+              <span>&#8250;</span>
+              <span class="current" id="detail-bc-name">Nama Santri</span>
+            </nav>
+            <div class="ph-title-row">
+              <div class="ph-title-left">
+                <button class="btn-icon" onclick="showList()" aria-label="Kembali ke daftar" title="Kembali ke daftar">&#8592;</button>
+                <div>
+                  <span class="ph-eyebrow">Detail Data Santri</span>
+                  <h1 id="detail-name-h1">Nama Santri</h1>
+                </div>
+                <span id="detail-lifecycle-badge" class="badge badge-success">Aktif</span>
+              </div>
+              <div class="ph-actions">
+                <button class="btn btn-secondary" type="button" onclick="window.print()">Cetak Biodata</button>
+                <button class="btn btn-primary" type="button" onclick="alert('Mode Edit Data Santri')">Edit Data</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabs-bar" role="tablist">
+            <button class="tab-btn active" role="tab" aria-selected="true" onclick="switchDetailTab('biodata', this)">Biodata</button>
+            <button class="tab-btn" role="tab" aria-selected="false" onclick="switchDetailTab('riwayat', this)">Riwayat</button>
+            <button class="tab-btn" role="tab" aria-selected="false" onclick="switchDetailTab('kartu', this)">Kartu Identitas</button>
+          </div>
+
+          <div class="detail-grid">
+            <!-- Left Profile Column -->
+            <aside class="card panel-card">
+              <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px">
+                <div id="detail-avatar" class="avatar-circle" style="width:128px;height:128px;font-size:40px">S</div>
+                <div style="display:flex;gap:8px">
+                  <button class="btn btn-secondary" type="button" onclick="alert('Ubah Foto Profil')">Ubah Foto</button>
+                  <button class="btn-icon" type="button" aria-label="Menu foto lainnya" title="Upload, Ambil Gambar, Hapus">&#8942;</button>
+                </div>
+              </div>
+              <hr style="border:none;border-top:1px solid var(--gray-200);margin:16px 0" />
+              <div id="detail-left-summary" style="display:flex;flex-direction:column;gap:10px"></div>
+              <hr style="border:none;border-top:1px solid var(--gray-200);margin:16px 0" />
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+                  <span>Kelengkapan Data</span>
+                  <strong id="completeness-pct">85%</strong>
+                </div>
+                <div style="height:8px;background:var(--gray-200);border-radius:4px;overflow:hidden">
+                  <div id="completeness-bar" style="height:100%;width:85%;background:var(--brand-primary)"></div>
+                </div>
+                <div style="margin-top:8px;font-size:12px;color:var(--warning)">
+                  Belum lengkap: <a href="#" onclick="return false" style="color:var(--warning);font-weight:600">Golongan Darah</a>
+                </div>
+              </div>
+              <div id="audit-footer" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--gray-200);font-size:12px;color:var(--gray-500)"></div>
+            </aside>
+
+            <!-- Right Panels Column -->
+            <div>
+              <div class="activity-grid">
+                <button class="activity-card" type="button" onclick="switchDetailTab('riwayat', document.querySelectorAll('.tab-btn')[1])">
+                  <div class="kv-label">Pelanggaran &amp; Takzir</div>
+                  <div id="act-takzir" style="font-size:18px;font-weight:600;color:var(--gray-900)">0 Aktif</div>
+                </button>
+                <button class="activity-card" type="button" onclick="switchDetailTab('riwayat', document.querySelectorAll('.tab-btn')[1])">
+                  <div class="kv-label">Perizinan Terakhir</div>
+                  <div id="act-izin" style="font-size:15px;font-weight:600;color:var(--gray-900)">Izin Sakit (Disetujui)</div>
+                </button>
+                <button class="activity-card" type="button" onclick="switchDetailTab('riwayat', document.querySelectorAll('.tab-btn')[1])">
+                  <div class="kv-label">Kehadiran Bulan Ini</div>
+                  <div id="act-hadir" style="font-size:18px;font-weight:600;color:var(--success)">96.8%</div>
+                </button>
+                <button class="activity-card" type="button">
+                  <div class="kv-label">Status SPP</div>
+                  <div id="act-spp" style="font-size:15px;font-weight:600;color:var(--success)">Lunas Des 2026</div>
+                </button>
+              </div>
+
+              <div id="detail-tab-content"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // TODO: connect API — Ganti dummy data berikut dengan fetch ke endpoint Direktori Santri & Detail Santri.
+    const DUMMY_SANTRI = [
+      {
+        id: 's1', nis: '20260101', nisn: '0000000001', nama: 'Santri Contoh Pertama',
+        status: 'Mukim', lifecycle: 'Aktif', usia: 'Remaja', program: 'SMK PPLG',
+        gender: 'Putra', ta: '2026/2027', rfid: 'UID-0001-AA11', rfidActive: true,
+        ttl: '28 Februari 2007', nikMasked: '3528••••••••0001', nikFull: '3528012802070001',
+        kkMasked: '3528••••••••0100', kkFull: '3528011001050100',
+        asrama: 'Asrama Putra Al-Faruq • Kamar 04', musyrif: 'Ustadz Contoh A',
+        waliNama: 'Wali Contoh Pertama', waliHubungan: 'Ayah Kandung', waliTelp: '0800-0000-0001',
+        alergi: 'Tidak ada', golDarah: 'Belum diisi'
+      },
+      {
+        id: 's2', nis: '20260102', nisn: '0000000002', nama: 'Santri Contoh Kedua',
+        status: 'Non-Mukim', lifecycle: 'Aktif', usia: 'Remaja', program: 'SMK TBS',
+        gender: 'Putri', ta: '2026/2027', rfid: 'UID-0002-BB22', rfidActive: true,
+        ttl: '14 Mei 2008', nikMasked: '3528••••••••0002', nikFull: '3528025405080002',
+        kkMasked: '3528••••••••0200', kkFull: '3528021202060200',
+        asrama: null, musyrif: null,
+        waliNama: 'Wali Contoh Kedua', waliHubungan: 'Ibu Kandung', waliTelp: '0800-0000-0002',
+        alergi: 'Alergi kacang (Perlu perhatian)', golDarah: 'O'
+      },
+      {
+        id: 's3', nis: '20260103', nisn: '0000000003', nama: 'Santri Contoh Ketiga',
+        status: 'Mukim', lifecycle: 'Cuti', usia: 'Dewasa Muda', program: 'Pondok Tahfidz',
+        gender: 'Putra', ta: '2026/2027', rfid: 'UID-0003-CC33', rfidActive: false,
+        ttl: '03 Oktober 2006', nikMasked: '3528••••••••0003', nikFull: '3528030310060003',
+        kkMasked: '3528••••••••0300', kkFull: '3528031504040300',
+        asrama: 'Asrama Tahfidz • Kamar 02', musyrif: 'Ustadz Contoh B',
+        waliNama: 'Wali Contoh Ketiga', waliHubungan: 'Wali Resmi', waliTelp: '0800-0000-0003',
+        alergi: 'Tidak ada', golDarah: 'A'
+      }
+    ];
+
+    let tableState = 'ready';
+    let showTaCol = false;
+    let sortKey = 'nama';
+    let sortAsc = true;
+    let selectedIds = new Set();
+    let activeDetailId = null;
+    let activeDetailTab = 'biodata';
+    let canRevealPii = true;
+    let nikRevealed = false;
+    let piiAccessLogs = [];
+
+    function avatarColor(name) {
+      const colors = ['#1B5E37', '#1D4ED8', '#2E7D52', '#B45309'];
+      let sum = 0;
+      for (const ch of name) sum += ch.charCodeAt(0);
+      return colors[sum % colors.length];
+    }
+
+    function initials(name) {
+      return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      if (window.innerWidth < 1024) sb.classList.toggle('drawer-open');
+      else sb.classList.toggle('collapsed');
+    }
+
+    function toggleApiWarning() {
+      const el = document.getElementById('api-status-alert');
+      el.style.display = el.style.display === 'none' ? 'inline-flex' : 'none';
+    }
+
+    function toggleRoleAccess() {
+      canRevealPii = !canRevealPii;
+      nikRevealed = false;
+      document.getElementById('role-badge-text').textContent = canRevealPii
+        ? 'Wewenang: Super Admin'
+        : 'Wewenang: Staf Biasa';
+      if (activeDetailId) renderDetailContent();
+    }
+
+    function toggleTaColumn() {
+      showTaCol = !showTaCol;
+      renderTable();
+    }
+
+    function setTableState(state) {
+      tableState = state;
+      renderTable();
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-status').value = '';
+      document.getElementById('filter-age').value = '';
+      document.getElementById('filter-program').value = '';
+      document.getElementById('filter-gender').value = '';
+      renderTable();
+    }
+
+    function getFilteredRows() {
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const st = document.getElementById('filter-status').value;
+      const age = document.getElementById('filter-age').value;
+      const prog = document.getElementById('filter-program').value;
+      const gen = document.getElementById('filter-gender').value;
+
+      return DUMMY_SANTRI.filter(r => {
+        if (q && !r.nama.toLowerCase().includes(q) && !r.nis.includes(q)) return false;
+        if (st && r.status !== st) return false;
+        if (age && r.usia !== age) return false;
+        if (prog && r.program !== prog) return false;
+        if (gen && r.gender !== gen) return false;
+        return true;
+      }).sort((a, b) => {
+        const cmp = String(a[sortKey]).localeCompare(String(b[sortKey]));
+        return sortAsc ? cmp : -cmp;
+      });
+    }
+
+    function sortBy(key) {
+      if (sortKey === key) sortAsc = !sortAsc;
+      else { sortKey = key; sortAsc = true; }
+      renderTable();
+    }
+
+    function toggleRowSelect(id, ev) {
+      ev.stopPropagation();
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      updateBulkBar();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulk-bar');
+      if (selectedIds.size > 0) {
+        bar.style.display = 'flex';
+        document.getElementById('bulk-count').textContent = `${selectedIds.size} santri dipilih`;
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+
+    function renderChips() {
+      const fields = [
+        { id: 'filter-status', label: 'Status' },
+        { id: 'filter-age', label: 'Kelompok Usia' },
+        { id: 'filter-program', label: 'Program' },
+        { id: 'filter-gender', label: 'Gender' },
+      ];
+      const chipsEl = document.getElementById('active-chips');
+      const active = fields.filter(f => document.getElementById(f.id).value);
+      if (!active.length) {
+        chipsEl.innerHTML = '';
+        return;
+      }
+      chipsEl.innerHTML = active.map(f => {
+        const val = document.getElementById(f.id).value;
+        return `<span class="chip">${f.label}: ${val} <button aria-label="Hapus filter ${f.label}" onclick="document.getElementById('${f.id}').value='';renderTable()">&times;</button></span>`;
+      }).join('') + `<button class="btn btn-secondary" style="height:26px;font-size:12px" onclick="resetFilters()">Reset Semua</button>`;
+    }
+
+    function renderTable() {
+      renderChips();
+      const rows = getFilteredRows();
+      document.getElementById('result-count').textContent = `${rows.length} santri ditemukan`;
+      const container = document.getElementById('table-container');
+
+      if (tableState === 'loading') {
+        container.innerHTML = `<div style="padding:16px" aria-busy="true">${[1,2,3].map(() =>
+          `<div style="display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--gray-200)">
+            <div class="skeleton-line" style="width:36px;height:36px;border-radius:999px"></div>
+            <div class="skeleton-line" style="flex:1"></div>
+            <div class="skeleton-line" style="width:120px"></div>
+          </div>`).join('')}</div>`;
+        return;
+      }
+
+      if (tableState === 'error') {
+        container.innerHTML = `<div class="state-box">
+          <div style="color:var(--danger);font-weight:600;margin-bottom:6px">Gagal memuat direktori santri</div>
+          <div style="color:var(--gray-500);margin-bottom:14px">Layanan akademik tidak merespons. Periksa koneksi jaringan Anda lalu coba lagi.</div>
+          <button class="btn btn-primary" onclick="setTableState('ready')">Coba Lagi</button>
+        </div>`;
+        return;
+      }
+
+      if (tableState === 'empty' || rows.length === 0) {
+        container.innerHTML = `<div class="state-box">
+          <div style="color:var(--gray-900);font-weight:600;margin-bottom:6px">Belum ada santri yang sesuai filter</div>
+          <div style="color:var(--gray-500);margin-bottom:14px">Data akan tampil setelah kata kunci atau filter disesuaikan.</div>
+          <button class="btn btn-secondary" onclick="tableState='ready';resetFilters()">Reset Filter</button>
+        </div>`;
+        return;
+      }
+
+      const sortArrow = (k) => sortKey === k ? (sortAsc ? ' &#9650;' : ' &#9660;') : ' &#8693;';
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th class="sticky-col-1" style="width:42px"><input type="checkbox" aria-label="Pilih semua santri" onclick="toggleAll(this)" /></th>
+              <th class="sticky-col-2 sortable" onclick="sortBy('nama')">Nama${sortArrow('nama')}</th>
+              <th class="sortable" onclick="sortBy('nis')">NIS${sortArrow('nis')}</th>
+              <th class="sortable" onclick="sortBy('status')">Status${sortArrow('status')}</th>
+              <th class="sortable" onclick="sortBy('program')">Program${sortArrow('program')}</th>
+              <th>RFID</th>
+              ${showTaCol ? '<th>T.A.</th>' : ''}
+              <th style="text-align:right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr onclick="openDetail('${r.id}')">
+                <td class="sticky-col-1" onclick="event.stopPropagation()">
+                  <input type="checkbox" aria-label="Pilih ${r.nama}" ${selectedIds.has(r.id) ? 'checked' : ''} onchange="toggleRowSelect('${r.id}', event)" />
+                </td>
+                <td class="sticky-col-2">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <span class="avatar-circle" style="background:${avatarColor(r.nama)}">${initials(r.nama)}</span>
+                    <div>
+                      <div style="font-weight:600;color:var(--gray-900)">${r.nama}</div>
+                      <div style="font-size:12px;color:var(--gray-500)">${r.gender}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="mono">${r.nis}</td>
+                <td>
+                  <span class="badge ${r.status === 'Mukim' ? 'badge-success' : 'badge-info'}">${r.status}</span>
+                  <div style="font-size:12px;color:var(--gray-500);margin-top:2px">${r.usia}</div>
+                </td>
+                <td>${r.program}</td>
+                <td>
+                  <div class="mono" style="font-size:12px;color:var(--gray-900)">&#9645; ${r.rfid}</div>
+                  <div style="font-size:11.5px;color:${r.rfidActive ? 'var(--success)' : 'var(--warning)'}">
+                    ${r.rfidActive ? 'Aktif' : 'Nonaktif'}
+                  </div>
+                </td>
+                ${showTaCol ? `<td>${r.ta}</td>` : ''}
+                <td style="text-align:right" onclick="event.stopPropagation()">
+                  <button class="btn-icon" aria-label="Lihat detail ${r.nama}" title="Lihat Detail" onclick="openDetail('${r.id}')">&#128065;</button>
+                  <button class="btn-icon" aria-label="Menu aksi ${r.nama}" title="Aksi Lainnya" onclick="alert('Menu aksi untuk ${r.nama}')">&#8942;</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`;
+      updateBulkBar();
+    }
+
+    function toggleAll(cb) {
+      const rows = getFilteredRows();
+      if (cb.checked) rows.forEach(r => selectedIds.add(r.id));
+      else selectedIds.clear();
+      renderTable();
+    }
+
+    function showList() {
+      activeDetailId = null;
+      document.getElementById('view-detail').style.display = 'none';
+      document.getElementById('view-list').style.display = 'block';
+    }
+
+    function openDetail(id) {
+      activeDetailId = id;
+      nikRevealed = false;
+      const r = DUMMY_SANTRI.find(x => x.id === id);
+      document.getElementById('view-list').style.display = 'none';
+      document.getElementById('view-detail').style.display = 'block';
+      document.getElementById('detail-bc-name').textContent = r.nama;
+      document.getElementById('detail-name-h1').textContent = r.nama;
+      const badge = document.getElementById('detail-lifecycle-badge');
+      badge.textContent = r.lifecycle;
+      badge.className = 'badge ' + (r.lifecycle === 'Aktif' ? 'badge-success' : 'badge-warning');
+      const av = document.getElementById('detail-avatar');
+      av.textContent = initials(r.nama);
+      av.style.background = avatarColor(r.nama);
+      document.getElementById('detail-left-summary').innerHTML = `
+        <div style="display:flex;justify-content:space-between"><span class="kv-label">Status</span><strong>${r.status}</strong></div>
+        <div style="display:flex;justify-content:space-between"><span class="kv-label">Kelompok Usia</span><span>${r.usia}</span></div>
+        <div style="display:flex;justify-content:space-between"><span class="kv-label">T.A.</span><span>${r.ta}</span></div>
+        <div style="display:flex;justify-content:space-between"><span class="kv-label">RFID</span><span class="mono">${r.rfid}</span></div>
+      `;
+      document.getElementById('audit-footer').innerHTML =
+        `Terakhir diperbarui oleh Admin Pusat pada 06 Des 2026 08:14 WIB` +
+        (piiAccessLogs.length ? `<div style="margin-top:6px;color:var(--brand-primary)">${piiAccessLogs[0]}</div>` : '');
+      renderDetailContent();
+    }
+
+    function switchDetailTab(tab, btn) {
+      activeDetailTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      if (btn) {
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+      }
+      renderDetailContent();
+    }
+
+    function revealNik() {
+      if (!canRevealPii) return;
+      nikRevealed = !nikRevealed;
+      if (nikRevealed) {
+        const now = new Date().toLocaleTimeString('id-ID');
+        piiAccessLogs.unshift(`Log audit: NIK ditampilkan oleh Admin Pusat (${now})`);
+      }
+      openDetail(activeDetailId);
+    }
+
+    function renderDetailContent() {
+      const r = DUMMY_SANTRI.find(x => x.id === activeDetailId);
+      const container = document.getElementById('detail-tab-content');
+
+      if (activeDetailTab === 'riwayat') {
+        container.innerHTML = `<div class="card panel-card"><div class="panel-head"><h3>Riwayat Aktivitas &amp; Kehadiran</h3></div>
+          <p style="color:var(--gray-500)">Menampilkan ringkasan kehadiran, perizinan, dan catatan pembinaan santri (TODO: connect API).</p></div>`;
+        return;
+      }
+      if (activeDetailTab === 'kartu') {
+        container.innerHTML = `<div class="card panel-card"><div class="panel-head"><h3>Kartu Identitas RFID</h3></div>
+          <div class="kv-grid">
+            <div><div class="kv-label">UID Kartu</div><div class="kv-val mono">${r.rfid}</div></div>
+            <div><div class="kv-label">Status Kartu</div><div class="kv-val">${r.rfidActive ? 'Aktif' : 'Nonaktif'}</div></div>
+          </div></div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="card panel-card">
+          <div class="panel-head">
+            <h3>Data Pribadi</h3>
+            <button class="btn-icon" aria-label="Edit Data Pribadi" title="Edit bagian ini">&#9998;</button>
+          </div>
+          <div class="kv-grid">
+            <div><div class="kv-label">NIS</div><div class="kv-val mono">${r.nis}</div></div>
+            <div><div class="kv-label">Tanggal Lahir</div><div class="kv-val">${r.ttl}</div></div>
+            <div>
+              <div class="kv-label">NIK (Sensitif)</div>
+              <div class="kv-val mono" style="display:flex;align-items:center;gap:8px">
+                <span>${nikRevealed ? r.nikFull : r.nikMasked}</span>
+                ${canRevealPii
+                  ? `<button class="btn btn-secondary" style="height:26px;font-size:12px" aria-pressed="${nikRevealed}" onclick="revealNik()">${nikRevealed ? 'Sembunyikan' : 'Tampilkan'}</button>`
+                  : `<span style="font-size:11px;color:var(--gray-500)">Terbatas</span>`}
+              </div>
+            </div>
+            <div><div class="kv-label">Nomor KK</div><div class="kv-val mono">${r.kkMasked}</div></div>
+          </div>
+        </div>
+
+        <div class="card panel-card">
+          <div class="panel-head">
+            <h3>Data Pendidikan</h3>
+            <button class="btn-icon" aria-label="Edit Data Pendidikan" title="Edit bagian ini">&#9998;</button>
+          </div>
+          <div class="kv-grid">
+            <div><div class="kv-label">NISN</div><div class="kv-val mono">${r.nisn}</div></div>
+            <div><div class="kv-label">Program / Lembaga</div><div class="kv-val">${r.program}</div></div>
+          </div>
+        </div>
+
+        <div class="card panel-card">
+          <div class="panel-head">
+            <h3>Kepesantrenan &amp; Asrama</h3>
+            <button class="btn-icon" aria-label="Edit Data Asrama" title="Edit bagian ini">&#9998;</button>
+          </div>
+          ${r.status === 'Non-Mukim'
+            ? `<div style="padding:14px;background:var(--gray-50);border-radius:8px;color:var(--gray-500)">
+                Santri berstatus <strong>Non-Mukim</strong> (pulang pergi) sehingga tidak menempati kamar asrama.
+              </div>`
+            : `<div class="kv-grid">
+                <div><div class="kv-label">Gedung &amp; Kamar</div><div class="kv-val">${r.asrama}</div></div>
+                <div><div class="kv-label">Musyrif Pendamping</div><div class="kv-val">${r.musyrif}</div></div>
+              </div>`}
+        </div>
+
+        <div class="card panel-card">
+          <div class="panel-head">
+            <h3>Orang Tua / Wali</h3>
+            <button class="btn-icon" aria-label="Edit Data Wali" title="Edit bagian ini">&#9998;</button>
+          </div>
+          <div class="kv-grid">
+            <div><div class="kv-label">Nama Wali (${r.waliHubungan})</div><div class="kv-val">${r.waliNama}</div></div>
+            <div>
+              <div class="kv-label">Nomor Telepon</div>
+              <div class="kv-val" style="display:flex;align-items:center;gap:8px">
+                <span class="mono">${r.waliTelp}</span>
+                <button class="btn btn-secondary" style="height:28px;font-size:12px" onclick="alert('Membuka WhatsApp ke ${r.waliTelp}')">WhatsApp</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card panel-card">
+          <div class="panel-head">
+            <h3>Kontak Darurat &amp; Kesehatan</h3>
+            <button class="btn-icon" aria-label="Edit Kesehatan" title="Edit bagian ini">&#9998;</button>
+          </div>
+          <div class="kv-grid">
+            <div><div class="kv-label">Golongan Darah</div><div class="kv-val">${r.golDarah}</div></div>
+            <div><div class="kv-label">Alergi</div><div class="kv-val" style="color:${r.alergi.includes('Perlu') ? 'var(--danger)' : 'var(--gray-900)'}">${r.alergi}</div></div>
+          </div>
+        </div>`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('global-search-input').focus();
+      }
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>

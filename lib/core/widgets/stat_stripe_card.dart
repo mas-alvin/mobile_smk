@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/stripe_card.dart';
 
-/// Kartu KPI meniru pola StatCard web E-SMK AMT (3px solid left-stripe).
+/// Kartu KPI ringkasan E-Al-Mujtama' Pro (radius 12px, warna semantik terkontrol).
 class StatStripeCard extends StatelessWidget {
   const StatStripeCard({
     super.key,
@@ -13,6 +14,7 @@ class StatStripeCard extends StatelessWidget {
     required this.stripeColor,
     required this.icon,
     this.iconBackgroundColor,
+    this.iconColor,
     this.onTap,
     this.compact = false,
   });
@@ -23,14 +25,14 @@ class StatStripeCard extends StatelessWidget {
   final Color stripeColor;
   final IconData icon;
   final Color? iconBackgroundColor;
+  final Color? iconColor;
   final VoidCallback? onTap;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return StripeCard(
-      stripeColor: stripeColor,
-      padding: EdgeInsets.all(compact ? AppSpacing.sm + 2 : AppSpacing.md),
+      padding: EdgeInsets.all(compact ? AppSpacing.s12 : AppSpacing.s16),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,36 +42,36 @@ class StatStripeCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  label.toUpperCase(),
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.sectionLabel.copyWith(
-                    fontSize: compact ? 10 : 11,
+                  style: AppTypography.label.copyWith(
+                    fontSize: compact ? 11.5 : 13,
+                    color: AppColors.neutral500,
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.xs),
+              const SizedBox(width: AppSpacing.s4),
               Container(
-                width: compact ? 24 : 28,
-                height: compact ? 24 : 28,
+                width: compact ? 28 : 32,
+                height: compact ? 28 : 32,
                 decoration: BoxDecoration(
-                  color: iconBackgroundColor ??
-                      stripeColor.withValues(alpha: 0.12),
+                  color: iconBackgroundColor ?? AppColors.brandSoft,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
                 ),
                 child: Icon(
                   icon,
-                  size: compact ? 14 : 16,
-                  color: stripeColor,
+                  size: compact ? 16 : 18,
+                  color: iconColor ?? AppColors.brandPrimary,
                 ),
               ),
             ],
           ),
-          SizedBox(height: compact ? AppSpacing.xs : AppSpacing.sm),
+          SizedBox(height: compact ? AppSpacing.s4 : AppSpacing.s8),
           Text(
             value,
             style: compact
-                ? AppTypography.metricValue.copyWith(fontSize: 18)
+                ? AppTypography.metricValue.copyWith(fontSize: 20)
                 : AppTypography.metricValue,
           ),
           const SizedBox(height: 2),
@@ -79,6 +81,7 @@ class StatStripeCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: AppTypography.caption.copyWith(
               fontSize: compact ? 11 : 12,
+              color: AppColors.neutral500,
             ),
           ),
         ],

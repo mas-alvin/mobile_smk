@@ -1,97 +1,159 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_smk/app_shell.dart';
+import 'package:mobile_smk/core/theme/app_theme.dart';
+import 'package:mobile_smk/core/widgets/attendance_status_card.dart';
+import 'package:mobile_smk/core/widgets/notification_card.dart';
+import 'package:mobile_smk/core/widgets/score_chip.dart';
+import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/main.dart';
+import 'package:mobile_smk/state/app_state.dart';
 
 void main() {
-  testWidgets('Wali Home renders key E-SMK AMT content and 5 bottom tabs',
+  testWidgets(
+      'Splash logo SMK -> Login akun siswa -> Beranda Unslop tanpa hamburger menu (375px)',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ESmkAmtApp(enableAutoChatStream: false));
+    await tester.pumpWidget(const ESmkAmtApp());
+    // Splash tampil dengan logo & nama aplikasi
+    expect(find.text('e-SMK Al-Mujtama\''), findsOneWidget);
+    expect(find.text('Portal Wali Siswa'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Randi Pangalila • XII PPLG 1 Putra'), findsOneWidget);
-    expect(find.textContaining('0081234567'), findsWidgets);
-    expect(find.textContaining('Gate Utama Putra #01'), findsWidgets);
-    expect(find.text('96.8%'), findsOneWidget);
+    // Layar Login Akun Siswa
+    expect(find.text('Masuk Akun Siswa'), findsOneWidget);
+    expect(find.text('NISN atau Username Siswa'), findsOneWidget);
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    // Beranda Wali Siswa SMK Al-Mujtama'
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
+    expect(find.byType(AttendanceStatusCard), findsOneWidget);
+    expect(find.text('Ahmad Raziqin'), findsOneWidget);
+    expect(find.text('Akses Cepat'), findsOneWidget);
+    expect(find.text('Nilai Rapor'), findsOneWidget);
+    expect(find.text('Jadwal'), findsOneWidget);
+    expect(find.text('Kalender'), findsOneWidget);
+
+    // Bottom navigation 5 item
     expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Presensi'), findsOneWidget);
-    expect(find.text('Notifikasi'), findsOneWidget);
+    expect(find.text('Amt Agent'), findsOneWidget);
     expect(find.text('Akademik'), findsOneWidget);
-    expect(find.text('Profil'), findsOneWidget);
+    expect(find.text('Akun'), findsOneWidget);
+
+    // Pastikan sisa konten template lama sudah bersih
+    expect(find.textContaining('MA èMAS'), findsNothing);
+    expect(find.textContaining('An Nur Agent'), findsNothing);
+    expect(find.text('Masuk sebagai Guru'), findsNothing);
+
+    // Toggle Kartu Pelajar Digital
+    await tester.tap(find.text('Kartu Pelajar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kartu Pelajar Digital'), findsOneWidget);
+    expect(find.text('0081234567'), findsOneWidget);
+    expect(find.text('RFID-SMK-001'), findsOneWidget);
+
+    // Gulir ke bagian Kehadiran & Pesan Sistem Sekolah
+    await tester.drag(find.byType(ListView).first, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(find.text('Kehadiran Desember 2026'), findsOneWidget);
+    expect(find.text('Gerbang Sekolah RFID'), findsOneWidget);
+    expect(find.text('Pesan Sistem Sekolah'), findsOneWidget);
   });
 
-  testWidgets('Live Chat receives automated incoming message and marks as read',
+  testWidgets(
+      'Alur Presensi & Izin, Amt Agent, Akademik (Rapor/Jadwal/Kalender), dan Akun (360dp + dynamic type)',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ESmkAmtApp(enableAutoChatStream: false));
+    final state = AppState(initialAuthenticated: true);
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(1.2)),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: AppShell(state: state),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Tap quick action Live Chat
-    await tester.tap(find.text('Live Chat'));
+    // Banner offline
+    state.setOffline(true, lastSynced: '08:14 WIB');
     await tester.pumpAndSettle();
+    expect(find.byType(OfflineBanner), findsOneWidget);
 
-    expect(find.text('Live Chat Otomatis Aktif'), findsOneWidget);
-
-    // Trigger automated incoming message
-    await tester.tap(find.text('Tes Pesan'));
-    await tester.pumpAndSettle();
-
-    // Banner pesan masuk otomatis muncul
-    expect(find.text('Baca'), findsOneWidget);
-
-    // Buka thread via tombol Baca
-    await tester.tap(find.text('Baca'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Laporan harian BK hari ini'), findsOneWidget);
-    expect(find.text('Dibaca'), findsWidgets);
-  });
-
-  testWidgets('Presensi calendar, Akademik, and Guru/BK workspace work cleanly',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const ESmkAmtApp(enableAutoChatStream: false));
-    await tester.pumpAndSettle();
-
-    // Presensi & Kalender Desember 2026
+    // Tab Presensi & Form Ajukan Izin
     await tester.tap(find.text('Presensi'));
     await tester.pumpAndSettle();
-    expect(find.text('Desember 2026'), findsOneWidget);
+    expect(find.text('Scan Masuk'), findsOneWidget);
+    await tester.tap(find.text('Ajukan Izin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajukan Izin / Sakit'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Demam sejak malam dan perlu istirahat.',
+    );
+    await tester.ensureVisible(find.text('Kirim Pengajuan Izin'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kirim Pengajuan Izin'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
-    // Akademik & Nilai
+    // Tab Amt Agent: Pesan Absen & Tanya Amt Agent
+    await tester.tap(find.text('Amt Agent'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationCard), findsWidgets);
+    expect(find.text('Tepat Waktu'), findsWidgets);
+    expect(find.text('Terlambat'), findsWidgets);
+    expect(find.text('Tidak Hadir'), findsWidgets);
+
+    await tester.tap(find.text('Tanya Amt Agent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Status absen hari ini'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Gerbang Utama Putra #01'), findsWidgets);
+
+    // Tab Akademik: Nilai Rapor, Jadwal, Kalender
     await tester.tap(find.text('Akademik'));
     await tester.pumpAndSettle();
-    expect(find.text('89.4'), findsOneWidget);
-    expect(find.text('Pemrograman Web & Mobile'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScoreChip), findsWidgets);
 
-    // Switch ke Workspace Guru & BK via Profil
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.text('Jadwal'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Beralih ke Workspace Guru & BK'));
+    expect(find.text('Pemrograman Web & API'), findsWidgets);
+
+    await tester.tap(find.text('Kalender'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Beralih ke Workspace Guru & BK'));
+    expect(find.text('Desember 2026'), findsOneWidget);
+    expect(find.text('Penilaian Akhir Semester (PAS) Ganjil'), findsOneWidget);
+
+    // Tab Akun & Logout kembali ke LoginScreen
+    await tester.tap(find.text('Akun'));
+    await tester.pumpAndSettle();
+    expect(find.text('Data Akademik Siswa'), findsOneWidget);
+    await tester.ensureVisible(find.text('Keluar dari Akun Siswa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keluar dari Akun Siswa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Workspace Guru & BK'), findsOneWidget);
-    expect(find.text('Ahmad Fathoni'), findsOneWidget);
-
-    // Pindah ke tab Guru Mapel & uji Tarik Status Gerbang & Izin
-    await tester.tap(find.text('Guru Mapel'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tarik Status Gerbang & Izin'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tersinkron Gerbang'), findsOneWidget);
+    expect(find.text('Masuk Akun Siswa'), findsOneWidget);
   });
 }
