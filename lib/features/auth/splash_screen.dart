@@ -64,16 +64,11 @@ class _SplashScreenState extends State<SplashScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  GlassContainer(
-                    padding: const EdgeInsets.all(AppSpacing.s16),
-                    borderRadius: 24,
-                    fillColor: Colors.white.withValues(alpha: 0.80),
-                    child: Image.asset(
-                      'assets/images/logo_al_mujtama.png',
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.contain,
-                    ),
+                  Image.asset(
+                    'assets/images/logo_al_mujtama.png',
+                    width: 82,
+                    height: 82,
+                    fit: BoxFit.contain,
                   ),
                   const SizedBox(height: AppSpacing.s16),
                   Text(

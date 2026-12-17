@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/score_chip.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
@@ -250,16 +251,19 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                       ],
                     ] else ...[
                       _buildAcademicCalendarGrid(),
-                      const SizedBox(height: AppSpacing.s16),
-                      const SectionHeader(title: 'Agenda Kalender Sekolah'),
-                      const SizedBox(height: AppSpacing.s8),
-                      for (final ev in widget.state.academicEvents) ...[
-                        _CalendarEventCard(
-                          event: ev,
-                          highlighted: _selectedCalendarDay >= ev.startDay &&
-                              _selectedCalendarDay <= ev.endDay,
+                      const SizedBox(height: AppSpacing.s20),
+                      for (var idx = 0;
+                          idx < widget.state.academicEvents.length;
+                          idx++) ...[
+                        _CalendarTimelineEntry(
+                          event: widget.state.academicEvents[idx],
+                          isFirst: idx == 0,
+                          isLast: idx == widget.state.academicEvents.length - 1,
+                          highlighted: _selectedCalendarDay >=
+                                  widget.state.academicEvents[idx].startDay &&
+                              _selectedCalendarDay <=
+                                  widget.state.academicEvents[idx].endDay,
                         ),
-                        const SizedBox(height: AppSpacing.s12),
                       ],
                     ],
                   ],
@@ -324,9 +328,10 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
   }
 
   Widget _buildAcademicCalendarGrid() {
-    const daysHeader = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    // Desember 2026: tanggal 1 jatuh pada hari Selasa (offset = 2)
-    const leadingEmpty = 2;
+    const daysHeader = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
+    // Desember 2026: tgl 1 jatuh hari Selasa -> 2 hari Nov sebelumnya (29, 30) & 2 hari Jan berikutnya (1, 2)
+    const leadingPrevDays = [29, 30];
+    const trailingNextDays = [1, 2];
     const totalDays = 31;
 
     Color? colorForDay(int day) {
@@ -335,7 +340,7 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
           return switch (ev.category) {
             'Libur' => AppColors.danger,
             'Ujian' => AppColors.warning,
-            'PKL' => AppColors.brandPrimary,
+            'PKL' => AppColors.success,
             _ => AppColors.info,
           };
         }
@@ -344,7 +349,16 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
     }
 
     final cells = <Widget>[
-      for (var i = 0; i < leadingEmpty; i++) const SizedBox.shrink(),
+      for (final prevDay in leadingPrevDays)
+        Center(
+          child: Text(
+            '$prevDay',
+            style: AppTypography.mono.copyWith(
+              fontSize: 12,
+              color: AppColors.neutral400.withValues(alpha: 0.65),
+            ),
+          ),
+        ),
       for (var day = 1; day <= totalDays; day++)
         Builder(
           builder: (context) {
@@ -352,22 +366,22 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
             final selected = _selectedCalendarDay == day;
             return InkWell(
               onTap: () => setState(() => _selectedCalendarDay = day),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+              borderRadius: BorderRadius.circular(11),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
                 decoration: BoxDecoration(
+                  gradient: selected ? AppColors.headerEmeraldGradient : null,
                   color: selected
-                      ? AppColors.brandPrimary
-                      : (dotColor != null
-                          ? dotColor.withValues(alpha: 0.10)
-                          : AppColors.surfaceSubtle),
-                  borderRadius:
-                      BorderRadius.circular(AppSpacing.radiusButton),
+                      ? null
+                      : Colors.white.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(11),
                   border: Border.all(
                     color: selected
-                        ? AppColors.brandPrimary
-                        : AppColors.hairline,
+                        ? AppColors.brandAccentYellow.withValues(alpha: 0.72)
+                        : Colors.white.withValues(alpha: 0.90),
                   ),
+                  boxShadow: selected ? AppSpacing.elevation1 : null,
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -375,20 +389,22 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                     Text(
                       '$day',
                       style: AppTypography.mono.copyWith(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight:
                             selected ? FontWeight.w600 : FontWeight.w500,
                         color: selected ? Colors.white : AppColors.neutral900,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Container(
                       width: 5,
                       height: 5,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: selected
-                            ? Colors.white
+                            ? (dotColor != null
+                                ? AppColors.brandAccentYellow
+                                : Colors.white)
                             : (dotColor ?? Colors.transparent),
                       ),
                     ),
@@ -398,67 +414,98 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
             );
           },
         ),
+      for (final nextDay in trailingNextDays)
+        Center(
+          child: Text(
+            '$nextDay',
+            style: AppTypography.mono.copyWith(
+              fontSize: 12,
+              color: AppColors.neutral400.withValues(alpha: 0.65),
+            ),
+          ),
+        ),
     ];
 
-    return StripeCard(
-      child: Column(
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Bar Header Kalender atas (mengikuti layout Gambar 3)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: Text(
                   'Desember 2026',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.h2,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Flexible(
-                child: Text(
-                  'Tgl $_selectedCalendarDay dipilih',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          Row(
-            children: daysHeader
-                .map(
-                  (d) => Expanded(
-                    child: Center(
-                      child: Text(d, style: AppTypography.minLabel),
-                    ),
+                  style: TextStyle(
+                    color: AppColors.neutral900,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                   ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 6,
-            childAspectRatio: 1.0,
-            children: cells,
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          const Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            children: [
-              _LegendDot(color: AppColors.warning, label: 'Ujian'),
-              _LegendDot(color: AppColors.info, label: 'Kegiatan'),
-              _LegendDot(color: AppColors.brandPrimary, label: 'PKL'),
-              _LegendDot(color: AppColors.danger, label: 'Libur'),
+                ),
+              ),
+              Text(
+                '${widget.state.academicEvents.length} agenda • Tgl $_selectedCalendarDay',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.neutral700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        GlassContainer(
+          borderRadius: 22,
+          fillColor: Colors.white.withValues(alpha: 0.72),
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
+            children: [
+              Row(
+                children: daysHeader
+                    .map(
+                      (d) => Expanded(
+                        child: Center(
+                          child: Text(
+                            d,
+                            style: AppTypography.minLabel.copyWith(
+                              fontSize: 10,
+                              letterSpacing: 0.4,
+                              color: AppColors.neutral500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              GridView.count(
+                crossAxisCount: 7,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
+                childAspectRatio: 1.0,
+                children: cells,
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              const Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  _LegendDot(color: AppColors.warning, label: 'Ujian'),
+                  _LegendDot(color: AppColors.info, label: 'Kegiatan'),
+                  _LegendDot(color: AppColors.success, label: 'PKL'),
+                  _LegendDot(color: AppColors.danger, label: 'Libur'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -478,18 +525,18 @@ class _DayOrSemChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+      borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s12,
+          horizontal: AppSpacing.s16,
           vertical: AppSpacing.s8,
         ),
         decoration: BoxDecoration(
           gradient: selected ? AppColors.headerEmeraldGradient : null,
           color: selected ? null : Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected
                 ? AppColors.brandAccentYellow.withValues(alpha: 0.45)
@@ -578,51 +625,203 @@ class _GradeDetailCard extends StatelessWidget {
   }
 }
 
-class _CalendarEventCard extends StatelessWidget {
-  const _CalendarEventCard({
+class _CalendarTimelineEntry extends StatelessWidget {
+  const _CalendarTimelineEntry({
     required this.event,
+    required this.isFirst,
+    required this.isLast,
     this.highlighted = false,
   });
 
   final AcademicCalendarEvent event;
+  final bool isFirst;
+  final bool isLast;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final colors = switch (event.category) {
-      'Libur' => (fg: AppColors.danger, bg: AppColors.dangerBg),
-      'Ujian' => (fg: AppColors.warning, bg: AppColors.warningBg),
-      'PKL' => (fg: AppColors.success, bg: AppColors.successBg),
-      _ => (fg: AppColors.info, bg: AppColors.infoBg),
+    final semantic = switch (event.category) {
+      'Libur' => (
+          fg: AppColors.danger,
+          bg: AppColors.dangerBg,
+          icon: Icons.error_outline_rounded,
+          toneLabel: 'Libur',
+        ),
+      'Ujian' => (
+          fg: AppColors.warning,
+          bg: AppColors.warningBg,
+          icon: Icons.warning_amber_rounded,
+          toneLabel: 'Peringatan Ujian',
+        ),
+      'PKL' => (
+          fg: AppColors.success,
+          bg: AppColors.successBg,
+          icon: Icons.check_circle_outline_rounded,
+          toneLabel: 'Terjadwal',
+        ),
+      _ => (
+          fg: AppColors.info,
+          bg: AppColors.infoBg,
+          icon: Icons.info_outline_rounded,
+          toneLabel: 'Info Sekolah',
+        ),
     };
 
-    return StripeCard(
-      stripeColor: highlighted ? colors.fg : null,
+    final dayBadge = event.startDay == event.endDay
+        ? '${event.startDay} Des'
+        : '${event.startDay}-${event.endDay} Des';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              StatusBadge(
-                label: event.category,
-                textColor: colors.fg,
-                backgroundColor: colors.bg,
-              ),
-              const Spacer(),
-              Flexible(
-                child: Text(
-                  event.location,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption,
+          // Header tanggal di atas entri timeline (mengikuti gaya Gambar 3)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    event.dateRange.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.neutral900,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.s8),
+                Text(
+                  highlighted ? 'Dipilih' : semantic.toneLabel,
+                  style: AppTypography.caption.copyWith(
+                    color: highlighted ? AppColors.brandPrimary : AppColors.neutral500,
+                    fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.s8),
-          Text(event.title, style: AppTypography.h2),
-          const SizedBox(height: AppSpacing.s4),
-          Text(event.dateRange, style: AppTypography.mono),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Rel timeline vertikal + titik cincin berwarna
+                SizedBox(
+                  width: 24,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          width: 1.5,
+                          color: isFirst
+                              ? Colors.transparent
+                              : AppColors.neutral200,
+                        ),
+                      ),
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(
+                            color: semantic.fg,
+                            width: 2.5,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          width: 1.5,
+                          color: isLast
+                              ? Colors.transparent
+                              : AppColors.neutral200,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Expanded(
+                  child: GlassContainer(
+                    padding: const EdgeInsets.all(AppSpacing.s12),
+                    borderRadius: 16,
+                    fillColor: highlighted
+                        ? Colors.white.withValues(alpha: 0.90)
+                        : Colors.white.withValues(alpha: 0.76),
+                    borderColor: highlighted
+                        ? semantic.fg.withValues(alpha: 0.45)
+                        : AppColors.glassBorderLight,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: semantic.bg,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            semantic.icon,
+                            size: 20,
+                            color: semantic.fg,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                event.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.title.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${event.category} • ${event.location}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              dayBadge,
+                              style: AppTypography.mono.copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: semantic.fg,
+                              ),
+                            ),
+                            Text(
+                              '2026',
+                              style: AppTypography.minLabel.copyWith(
+                                letterSpacing: 0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

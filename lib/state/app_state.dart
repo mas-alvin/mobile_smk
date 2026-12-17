@@ -13,6 +13,7 @@ class AppState extends ChangeNotifier {
   bool _isSigningIn = false;
   int _waliTabIndex = 0;
   int _agentSubTab = 0; // 0: Pesan Absen, 1: Amt Agent
+  int _tabBeforeChatbot = 2;
   int _academicSubTab = 0; // 0: Nilai Rapor, 1: Jadwal, 2: Kalender
 
   bool _isLoading = false;
@@ -545,6 +546,16 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
+  Future<void> signInWithGoogle() async {
+    _isSigningIn = true;
+    notifyListeners();
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    _isSigningIn = false;
+    _isAuthenticated = true;
+    _waliTabIndex = 0;
+    notifyListeners();
+  }
+
   void signOut() {
     _isAuthenticated = false;
     _waliTabIndex = 0;
@@ -557,13 +568,28 @@ class AppState extends ChangeNotifier {
   }
 
   void setAgentSubTab(int index) {
+    if (index == 1 && _agentSubTab != 1) {
+      _tabBeforeChatbot = 2;
+    }
     _agentSubTab = index;
     notifyListeners();
   }
 
   void openAmtAgent({int subTab = 0}) {
+    if (subTab == 1) {
+      _tabBeforeChatbot = _waliTabIndex;
+    }
     _agentSubTab = subTab;
     _waliTabIndex = 2;
+    notifyListeners();
+  }
+
+  void exitChatbot() {
+    _agentSubTab = 0;
+    if (_tabBeforeChatbot != 2) {
+      _waliTabIndex = _tabBeforeChatbot;
+      _tabBeforeChatbot = 2;
+    }
     notifyListeners();
   }
 

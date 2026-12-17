@@ -38,49 +38,129 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
     return Column(
       children: [
         SmkRoundedHeader(
-          bottomRadius: 24,
+          bottomRadius: subTab == 1 ? 20 : 24,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    padding: const EdgeInsets.all(AppSpacing.s4),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceCard,
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusButton),
+                  if (subTab == 1) ...[
+                    Tooltip(
+                      message: 'Kembali',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkResponse(
+                          onTap: widget.state.exitChatbot,
+                          radius: 22,
+                          splashColor: Colors.white.withValues(alpha: 0.2),
+                          child: const SizedBox(
+                            width: 34,
+                            height: 36,
+                            child: Icon(
+                              Icons.arrow_back_rounded,
+                              size: 22,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    child: Image.asset(
-                      'assets/images/logo_al_mujtama.png',
-                      fit: BoxFit.contain,
+                    const SizedBox(width: AppSpacing.s8),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: AppColors.amtYellowGradient,
+                            boxShadow: AppSpacing.elevation1,
+                          ),
+                          child: const Icon(
+                            Icons.support_agent_rounded,
+                            size: 22,
+                            color: AppColors.brandDarkPine,
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF4ADE80),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.brandDarkPine,
+                                width: 1.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ] else
+                    SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: Image.asset(
+                        'assets/images/logo_al_mujtama.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
                   const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Amt Agent',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 18,
+                            fontSize: 17,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        Text(
-                          'Pesan Sistem Sekolah & Info Siswa',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.caption.copyWith(
-                            color: Colors.white.withValues(alpha: 0.85),
+                        const SizedBox(height: 1),
+                        if (subTab == 1)
+                          Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF4ADE80),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  'Online • Asisten Sekolah',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.caption.copyWith(
+                                    color:
+                                        Colors.white.withValues(alpha: 0.88),
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          Text(
+                            'Pesan Sistem Sekolah & Info Siswa',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.caption.copyWith(
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -98,19 +178,43 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                         'Tandai Dibaca',
                         style: TextStyle(fontSize: 12),
                       ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.24),
+                        ),
+                      ),
+                      child: const Text(
+                        'Bot Aktif',
+                        style: TextStyle(
+                          color: AppColors.brandAccentYellow,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.s12),
-              PrecisionSegmentedControl(
-                darkSurface: true,
-                labels: [
-                  'Pesan Absen (${widget.state.unreadNotificationsCount})',
-                  'Tanya Amt Agent',
-                ],
-                selectedIndex: subTab,
-                onChanged: widget.state.setAgentSubTab,
-              ),
+              if (subTab == 0) ...[
+                const SizedBox(height: AppSpacing.s12),
+                PrecisionSegmentedControl(
+                  darkSurface: true,
+                  labels: [
+                    'Pesan Absen (${widget.state.unreadNotificationsCount})',
+                    'Tanya Amt Agent',
+                  ],
+                  selectedIndex: subTab,
+                  onChanged: widget.state.setAgentSubTab,
+                ),
+              ],
             ],
           ),
         ),
@@ -245,130 +349,297 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
       'Cara ajukan izin sakit',
     ];
 
-    return Column(
+    void sendCurrentQuery() {
+      if (_queryController.text.trim().isEmpty) return;
+      widget.state.askAmtAgent(_queryController.text);
+      _queryController.clear();
+    }
+
+    return Stack(
       children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            children: [
-              for (final msg in widget.state.agentMessages) ...[
-                Align(
-                  alignment: msg.isFromUser
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    padding: const EdgeInsets.all(AppSpacing.s12),
-                    decoration: BoxDecoration(
-                      color: msg.isFromUser
-                          ? AppColors.brandPrimary
-                          : AppColors.surfaceCard,
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusCard),
-                      border: msg.isFromUser
-                          ? null
-                          : Border.all(color: AppColors.hairline),
+        // Latar pola khas WhatsApp lembut bernuansa hijau-pine transparan
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _ChatWallpaperPainter(),
+          ),
+        ),
+        Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s12,
+                  AppSpacing.s16,
+                  AppSpacing.s12,
+                  AppSpacing.s12,
+                ),
+                children: [
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: AppSpacing.s16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppColors.hairline),
+                        boxShadow: AppSpacing.elevation1,
+                      ),
+                      child: Text(
+                        'Hari Ini • 17 Des 2026',
+                        style: AppTypography.minLabel.copyWith(
+                          color: AppColors.neutral700,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  for (final msg in widget.state.agentMessages) ...[
+                    Align(
+                      alignment: msg.isFromUser
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                        decoration: BoxDecoration(
+                          gradient: msg.isFromUser
+                              ? const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color(0xFF0E6C48),
+                                    Color(0xFF084B32),
+                                  ],
+                                )
+                              : null,
+                          color: msg.isFromUser
+                              ? null
+                              : Colors.white.withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(msg.isFromUser ? 18 : 4),
+                            topRight: Radius.circular(msg.isFromUser ? 4 : 18),
+                            bottomLeft: const Radius.circular(18),
+                            bottomRight: const Radius.circular(18),
+                          ),
+                          border: msg.isFromUser
+                              ? null
+                              : Border.all(color: AppColors.hairline),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (!msg.isFromUser) ...[
+                              const Text(
+                                'Amt Agent',
+                                style: TextStyle(
+                                  color: AppColors.brandEmerald,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                            ],
+                            Text(
+                              msg.text,
+                              style: AppTypography.body.copyWith(
+                                fontSize: 13.5,
+                                height: 1.4,
+                                color: msg.isFromUser
+                                    ? Colors.white
+                                    : AppColors.neutral900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Text(
+                                  msg.timestampWib,
+                                  style: AppTypography.minLabel.copyWith(
+                                    fontSize: 10,
+                                    color: msg.isFromUser
+                                        ? Colors.white.withValues(alpha: 0.78)
+                                        : AppColors.neutral400,
+                                    letterSpacing: 0,
+                                  ),
+                                ),
+                                if (msg.isFromUser) ...[
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.done_all_rounded,
+                                    size: 14,
+                                    color: AppColors.brandAccentYellow,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
+                  ],
+                ],
+              ),
+            ),
+
+            // Kotak Chat & Chip Prompt ala WhatsApp Modern
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.s12,
+                AppSpacing.s4,
+                AppSpacing.s12,
+                MediaQuery.of(context).padding.bottom + AppSpacing.s12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
                       children: [
-                        Text(
-                          msg.text,
-                          style: AppTypography.body.copyWith(
-                            color: msg.isFromUser
-                                ? Colors.white
-                                : AppColors.neutral900,
+                        for (final prompt in quickPrompts) ...[
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.bolt_rounded,
+                              size: 15,
+                              color: AppColors.brandPrimary,
+                            ),
+                            label: Text(
+                              prompt,
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.brandPrimary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.92),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            side: const BorderSide(
+                              color: AppColors.brandSoftBorder,
+                            ),
+                            onPressed: () => widget.state.askAmtAgent(prompt),
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.s4),
-                        Text(
-                          msg.timestampWib,
-                          style: AppTypography.minLabel.copyWith(
-                            color: msg.isFromUser
-                                ? Colors.white.withValues(alpha: 0.78)
-                                : AppColors.neutral500,
-                            letterSpacing: 0,
-                          ),
-                        ),
+                          const SizedBox(width: AppSpacing.s8),
+                        ],
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.s12),
-              ],
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.s16,
-            AppSpacing.s8,
-            AppSpacing.s16,
-            108,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.78),
-            border: const Border(top: BorderSide(color: AppColors.glassBorderLight)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final prompt in quickPrompts) ...[
-                      ActionChip(
-                        label: Text(
-                          prompt,
-                          style: AppTypography.caption.copyWith(
-                            color: AppColors.brandPrimary,
-                            fontWeight: FontWeight.w500,
+                  const SizedBox(height: AppSpacing.s8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.96),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(color: AppColors.hairline),
+                            boxShadow: AppSpacing.elevation1,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.auto_awesome_outlined,
+                                size: 19,
+                                color: AppColors.brandEmerald,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: _queryController,
+                                  minLines: 1,
+                                  maxLines: 3,
+                                  onSubmitted: (_) => sendCurrentQuery(),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Ketik pesan ke Amt Agent...',
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    filled: false,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        backgroundColor: AppColors.brandSoft,
-                        side: const BorderSide(color: AppColors.brandSoftBorder),
-                        onPressed: () => widget.state.askAmtAgent(prompt),
                       ),
                       const SizedBox(width: AppSpacing.s8),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _queryController,
-                      onSubmitted: (val) {
-                        widget.state.askAmtAgent(val);
-                        _queryController.clear();
-                      },
-                      decoration: const InputDecoration(
-                        hintText: 'Tanya info absen, jadwal, atau rapor...',
+                      Tooltip(
+                        message: 'Kirim pesan',
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: sendCurrentQuery,
+                            customBorder: const CircleBorder(),
+                            child: Ink(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: AppColors.headerEmeraldGradient,
+                                boxShadow: AppSpacing.elevation1,
+                              ),
+                              child: const Icon(
+                                Icons.send_rounded,
+                                size: 20,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        widget.state.askAmtAgent(_queryController.text);
-                        _queryController.clear();
-                      },
-                      child: const Icon(Icons.send_rounded, size: 18),
-                    ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );
   }
+}
+
+/// Painter latar pola geometri tipis khas ruang chat WhatsApp bernuansa hijau AMT.
+class _ChatWallpaperPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bgPaint = Paint()..color = const Color(0xFFEAEFE9);
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    final dotPaint = Paint()
+      ..color = AppColors.brandPrimary.withValues(alpha: 0.055)
+      ..style = PaintingStyle.fill;
+
+    const spacing = 36.0;
+    for (double y = 16; y < size.height; y += spacing) {
+      for (double x = 16; x < size.width; x += spacing) {
+        final offsetX = ((y ~/ spacing).isEven ? 0.0 : spacing / 2);
+        canvas.drawCircle(Offset(x + offsetX, y), 2.0, dotPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _FilterChip extends StatelessWidget {
@@ -386,18 +657,18 @@ class _FilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+      borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s12,
+          horizontal: AppSpacing.s16,
           vertical: AppSpacing.s8,
         ),
         decoration: BoxDecoration(
           gradient: selected ? AppColors.headerEmeraldGradient : null,
           color: selected ? null : Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected
                 ? AppColors.brandAccentYellow.withValues(alpha: 0.45)

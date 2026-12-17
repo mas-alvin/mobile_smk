@@ -81,18 +81,9 @@ class WaliProfileScreen extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.brandAccentYellow
-                                    .withValues(alpha: 0.42),
-                              ),
-                            ),
+                          SizedBox(
+                            width: 34,
+                            height: 34,
                             child: Image.asset(
                               'assets/images/logo_al_mujtama.png',
                               fit: BoxFit.contain,
@@ -113,33 +104,19 @@ class WaliProfileScreen extends StatelessWidget {
                           ),
                           Tooltip(
                             message: 'Atur Notifikasi',
-                            child: ClipOval(
-                              child: BackdropFilter(
-                                filter:
-                                    ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: () => _openNotificationSheet(context),
-                                    customBorder: const CircleBorder(),
-                                    child: Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: Colors.white
-                                            .withValues(alpha: 0.18),
-                                        border: Border.all(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.28),
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.tune_rounded,
-                                        size: 18,
-                                        color: Colors.white,
-                                      ),
-                                    ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkResponse(
+                                onTap: () => _openNotificationSheet(context),
+                                radius: 22,
+                                splashColor: Colors.white.withValues(alpha: 0.2),
+                                child: const SizedBox(
+                                  width: 38,
+                                  height: 38,
+                                  child: Icon(
+                                    Icons.tune_rounded,
+                                    size: 21,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
@@ -324,24 +301,61 @@ class WaliProfileScreen extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(minWidth: double.infinity),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) => Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(
-            AppSpacing.s12,
-            0,
-            AppSpacing.s12,
-            AppSpacing.s16,
-          ),
-          child: GlassContainer(
-            borderRadius: 24,
-            fillColor: Colors.white.withValues(alpha: 0.94),
-            padding: const EdgeInsets.all(AppSpacing.s20),
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(child: child),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.96),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                border: Border(
+                  top: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.95),
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s20,
+                    AppSpacing.s12,
+                    AppSpacing.s20,
+                    AppSpacing.s24,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: AppSpacing.s16),
+                          decoration: BoxDecoration(
+                            color: AppColors.neutral200,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      child,
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),

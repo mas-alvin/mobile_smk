@@ -103,25 +103,28 @@ class GlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final inner = Stack(
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: stripeColor != null ? 3 : 0),
-          child: Padding(
-            padding: padding,
-            child: child,
-          ),
-        ),
-        if (stripeColor != null)
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 3,
-            child: ColoredBox(color: stripeColor!),
-          ),
-      ],
+    final Widget content = Padding(
+      padding: EdgeInsets.only(left: stripeColor != null ? 3 : 0),
+      child: Padding(
+        padding: padding,
+        child: child,
+      ),
     );
+
+    final Widget inner = stripeColor == null
+        ? content
+        : Stack(
+            children: [
+              content,
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 3,
+                child: ColoredBox(color: stripeColor!),
+              ),
+            ],
+          );
 
     return Container(
       decoration: BoxDecoration(

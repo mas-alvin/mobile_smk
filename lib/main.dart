@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/app_shell.dart';
 import 'package:mobile_smk/core/theme/app_theme.dart';
 import 'package:mobile_smk/features/auth/splash_screen.dart';
+import 'package:mobile_smk/features/auth/welcome_screen.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
 void main() {
@@ -13,10 +14,12 @@ class ESmkAmtApp extends StatefulWidget {
   const ESmkAmtApp({
     super.key,
     this.showSplash = true,
+    this.showWelcome = true,
     this.initialAuthenticated = false,
   });
 
   final bool showSplash;
+  final bool showWelcome;
   final bool initialAuthenticated;
 
   @override
@@ -26,12 +29,14 @@ class ESmkAmtApp extends StatefulWidget {
 class _ESmkAmtAppState extends State<ESmkAmtApp> {
   late final AppState _appState;
   late bool _splashDone;
+  late bool _welcomeDone;
 
   @override
   void initState() {
     super.initState();
     _appState = AppState(initialAuthenticated: widget.initialAuthenticated);
     _splashDone = !widget.showSplash;
+    _welcomeDone = !widget.showWelcome || widget.initialAuthenticated;
   }
 
   @override
@@ -42,6 +47,25 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget activeChild;
+    if (!_splashDone) {
+      activeChild = SplashScreen(
+        key: const ValueKey<String>('splash'),
+        onFinished: () => setState(() => _splashDone = true),
+      );
+    } else if (!_welcomeDone) {
+      activeChild = WelcomeScreen(
+        key: const ValueKey<String>('welcome'),
+        onGetStarted: () => setState(() => _welcomeDone = true),
+      );
+    } else {
+      activeChild = AppShell(
+        key: const ValueKey<String>('shell'),
+        state: _appState,
+        onShowWelcome: () => setState(() => _welcomeDone = false),
+      );
+    }
+
     return MaterialApp(
       title: 'e-SMK Al-Mujtama\'',
       debugShowCheckedModeBanner: false,
@@ -50,12 +74,7 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
         duration: const Duration(milliseconds: 260),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeOutCubic,
-        child: _splashDone
-            ? AppShell(key: const ValueKey<String>('shell'), state: _appState)
-            : SplashScreen(
-                key: const ValueKey<String>('splash'),
-                onFinished: () => setState(() => _splashDone = true),
-              ),
+        child: activeChild,
       ),
     );
   }

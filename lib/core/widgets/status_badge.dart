@@ -75,7 +75,7 @@ class PrecisionSegmentedControl extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: darkSurface ? AppColors.brandPrimaryHover : AppColors.neutral200,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: List.generate(labels.length, (index) {
@@ -94,7 +94,7 @@ class PrecisionSegmentedControl extends StatelessWidget {
                   decoration: BoxDecoration(
                     color:
                         isSelected ? AppColors.surfaceCard : Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(999),
                     boxShadow:
                         isSelected && !darkSurface ? AppSpacing.elevation1 : null,
                   ),

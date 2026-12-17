@@ -26,22 +26,54 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
-    // Layar Login Akun Siswa
-    expect(find.text('Masuk Akun Siswa'), findsOneWidget);
-    expect(find.text('NISN atau Username Siswa'), findsOneWidget);
+    // Layar Awalan (Welcome / Onboarding) sebelum Login
+    expect(find.text('Selamat Datang di e-SMK'), findsOneWidget);
+    expect(find.text('Masuk ke Akun'), findsOneWidget);
+    await tester.tap(find.text('Masuk ke Akun'));
+    await tester.pumpAndSettle();
+
+    // Layar Login Minimalis + tombol Continue with Google
+    expect(find.text('Masuk Akun'), findsOneWidget);
+    expect(find.text('NISN / Username'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
-    // Beranda Wali Siswa SMK Al-Mujtama'
+    // Beranda Wali Siswa: Kartu Pelajar ringkas tanpa NISN/RFID/Unit & Akses Cepat 6 menu
     expect(find.byIcon(Icons.menu_rounded), findsNothing);
-    expect(find.byType(AttendanceStatusCard), findsOneWidget);
-    expect(find.text('Ahmad Raziqin'), findsOneWidget);
+    expect(find.byType(AttendanceStatusCard), findsNothing);
+    expect(find.text('Ahmad Raziqin'), findsWidgets);
+    expect(find.text('Pengembangan Perangkat Lunak & Gim'), findsOneWidget);
+    expect(find.text('Rapor 89.4'), findsOneWidget);
+    expect(find.text('0081234567'), findsNothing);
+    expect(find.text('RFID-SMK-001'), findsNothing);
     expect(find.text('Akses Cepat'), findsOneWidget);
     expect(find.text('Nilai Rapor'), findsOneWidget);
     expect(find.text('Jadwal'), findsOneWidget);
     expect(find.text('Kalender'), findsOneWidget);
+    expect(find.text('Kompas'), findsOneWidget);
+    expect(find.text('Waktu Azan'), findsOneWidget);
 
-    // Bottom navigation 5 item (floating pill glassmorphic icon bar)
+    // Buka Halaman Penuh Kompas & Pengingat Waktu Azan
+    await tester.tap(find.text('Kompas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kompas Arah Kiblat'), findsOneWidget);
+    expect(find.text('Arahkan ke Kiblat'), findsOneWidget);
+    await tester.tap(find.text('Arahkan ke Kiblat'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tepat ke arah Kiblat'), findsOneWidget);
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Waktu Azan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pengingat Waktu Azan'), findsOneWidget);
+    expect(find.text('Jadwal Shalat Harian'), findsOneWidget);
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+
+    // Floating navbar: item aktif memunculkan nama menunya ('Beranda'), item non-aktif ikon saja
+    expect(find.text('Beranda'), findsOneWidget);
     expect(find.byTooltip('Beranda'), findsOneWidget);
     expect(find.byTooltip('Presensi'), findsOneWidget);
     expect(find.byTooltip('Amt Agent'), findsOneWidget);
@@ -52,14 +84,6 @@ void main() {
     expect(find.textContaining('MA èMAS'), findsNothing);
     expect(find.textContaining('An Nur Agent'), findsNothing);
     expect(find.text('Masuk sebagai Guru'), findsNothing);
-
-    // Toggle Kartu Pelajar Digital (tombol berganti ke 'Status Tap' tanpa terpotong)
-    await tester.tap(find.text('Kartu Pelajar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Status Tap'), findsOneWidget);
-    expect(find.text('Kartu Pelajar Digital'), findsOneWidget);
-    expect(find.text('0081234567'), findsOneWidget);
-    expect(find.text('RFID-SMK-001'), findsOneWidget);
 
     // Gulir ke bagian Kehadiran & Pesan Sistem Sekolah
     await tester.drag(find.byType(ListView).first, const Offset(0, -450));
@@ -124,9 +148,17 @@ void main() {
 
     await tester.tap(find.text('Tanya Amt Agent'));
     await tester.pumpAndSettle();
+    // Saat di halaman chatbot, navbar bawah tersembunyi dan muncul tombol Kembali di pojok kiri atas
+    expect(find.byTooltip('Akademik'), findsNothing);
+    expect(find.byTooltip('Kembali'), findsOneWidget);
     await tester.tap(find.text('Status absen hari ini'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Gerbang Utama Putra #01'), findsWidgets);
+
+    // Ketuk tombol Kembali di pojok kiri atas untuk memunculkan kembali navbar bawah
+    await tester.tap(find.byTooltip('Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Akademik'), findsOneWidget);
 
     // Tab Akademik: Nilai Rapor, Jadwal, Kalender
     await tester.tap(find.byTooltip('Akademik'));
@@ -161,6 +193,7 @@ void main() {
     await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Masuk Akun Siswa'), findsOneWidget);
+    expect(find.text('Masuk Akun'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
   });
 }

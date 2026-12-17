@@ -62,6 +62,7 @@ flutter:
     - assets/images/logo_al_mujtama.png
     - assets/images/santri_abdullah.jpg
     - assets/images/ahlan_banner_mascots.jpg
+    - assets/images/welcome_onboarding.jpg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

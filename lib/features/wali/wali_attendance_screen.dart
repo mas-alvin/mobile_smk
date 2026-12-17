@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
@@ -87,63 +89,14 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                 const SizedBox(height: AppSpacing.s12),
                 _buildSummaryStrip(),
                 const SizedBox(height: AppSpacing.s16),
-                const SectionHeader(title: 'Riwayat Scan Gerbang — Desember 2026'),
-                const SizedBox(height: AppSpacing.s8),
-                for (final log in widget.state.gateLogs) ...[
-                  StripeCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                log.dateLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.title,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            StatusBadge(
-                              label: log.status.label,
-                              textColor: log.status.color,
-                              backgroundColor: log.status.background,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.s8),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.qr_code_scanner_rounded,
-                              size: 16,
-                              color: log.status.color,
-                            ),
-                            const SizedBox(width: AppSpacing.s8),
-                            Expanded(
-                              child: Text(
-                                'Masuk ${log.tapInWib} • Pulang ${log.tapOutWib}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.mono.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.neutral900,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.s4),
-                        Text(
-                          '${log.gateName} • ${log.note}',
-                          style: AppTypography.caption,
-                        ),
-                      ],
-                    ),
+                const SectionHeader(title: 'Timeline Scan Gerbang — Desember 2026'),
+                const SizedBox(height: AppSpacing.s12),
+                for (var idx = 0; idx < widget.state.gateLogs.length; idx++)
+                  _GateLogTimelineCard(
+                    log: widget.state.gateLogs[idx],
+                    isFirst: idx == 0,
+                    isLast: idx == widget.state.gateLogs.length - 1,
                   ),
-                  const SizedBox(height: AppSpacing.s8),
-                ],
               ] else if (_segmentIndex == 1) ...[
                 const SectionHeader(title: 'Presensi Per Mata Pelajaran'),
                 const SizedBox(height: AppSpacing.s8),
@@ -213,140 +166,171 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
   }
 
   Widget _buildCalendarCard() {
-    const daysHeader = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const daysHeader = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
+    const leadingPrevDays = [29, 30];
+    const trailingNextDays = [1, 2];
     final statuses = widget.state.decemberCalendarStatuses;
 
-    return StripeCard(
-      child: Column(
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Desember 2026',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.neutral900,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Text(
+              'Tgl $_selectedDay • Hadir 21',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.neutral700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        GlassContainer(
+          borderRadius: 22,
+          fillColor: Colors.white.withValues(alpha: 0.72),
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
             children: [
-              IconButton(
-                tooltip: 'Bulan sebelumnya',
-                onPressed: () {},
-                icon: const Icon(
-                  Icons.chevron_left_rounded,
-                  color: AppColors.neutral500,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  'Desember 2026',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.h2,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Bulan berikutnya',
-                onPressed: () {},
-                icon: const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.neutral500,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          Row(
-            children: daysHeader
-                .map(
-                  (d) => Expanded(
-                    child: Center(
-                      child: Text(
-                        d,
-                        style: AppTypography.minLabel.copyWith(
-                          color: AppColors.neutral500,
+              Row(
+                children: daysHeader
+                    .map(
+                      (d) => Expanded(
+                        child: Center(
+                          child: Text(
+                            d,
+                            style: AppTypography.minLabel.copyWith(
+                              fontSize: 10,
+                              letterSpacing: 0.4,
+                              color: AppColors.neutral500,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-              childAspectRatio: 1.0,
-            ),
-            itemCount: 33,
-            itemBuilder: (context, index) {
-              if (index < 2) return const SizedBox.shrink();
-              final day = index - 1;
-              final status = statuses[day];
-              final isSelected = day == _selectedDay;
-
-              return InkWell(
-                onTap: () => setState(() => _selectedDay = day),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.brandPrimary
-                        : Colors.transparent,
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusButton),
-                    border: day == 2 && !isSelected
-                        ? Border.all(color: AppColors.brandPrimary)
-                        : null,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$day',
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                  childAspectRatio: 1.0,
+                ),
+                itemCount: 35,
+                itemBuilder: (context, index) {
+                  if (index < leadingPrevDays.length) {
+                    return Center(
+                      child: Text(
+                        '${leadingPrevDays[index]}',
                         style: AppTypography.mono.copyWith(
                           fontSize: 12,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? Colors.white
-                              : AppColors.neutral900,
+                          color: AppColors.neutral400.withValues(alpha: 0.65),
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      if (status != null)
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.brandSoft
-                                : status.color,
-                            shape: BoxShape.circle,
+                    );
+                  }
+                  final day = index - 1;
+                  if (day > 31) {
+                    final nextDay = trailingNextDays[day - 32];
+                    return Center(
+                      child: Text(
+                        '$nextDay',
+                        style: AppTypography.mono.copyWith(
+                          fontSize: 12,
+                          color: AppColors.neutral400.withValues(alpha: 0.65),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final status = statuses[day];
+                  final isSelected = day == _selectedDay;
+
+                  return InkWell(
+                    onTap: () => setState(() => _selectedDay = day),
+                    borderRadius: BorderRadius.circular(11),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOutCubic,
+                      decoration: BoxDecoration(
+                        gradient:
+                            isSelected ? AppColors.headerEmeraldGradient : null,
+                        color: isSelected
+                            ? null
+                            : Colors.white.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.brandAccentYellow
+                                  .withValues(alpha: 0.72)
+                              : Colors.white.withValues(alpha: 0.90),
+                        ),
+                        boxShadow: isSelected ? AppSpacing.elevation1 : null,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$day',
+                            style: AppTypography.mono.copyWith(
+                              fontSize: 12.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.neutral900,
+                            ),
                           ),
-                        )
-                      else
-                        const SizedBox(height: 6),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          const Divider(),
-          const SizedBox(height: AppSpacing.s8),
-          const Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            alignment: WrapAlignment.center,
-            children: [
-              _LegendDot(color: AppColors.success, label: 'Hadir'),
-              _LegendDot(color: AppColors.warning, label: 'Terlambat'),
-              _LegendDot(color: AppColors.info, label: 'Izin / Sakit'),
-              _LegendDot(color: AppColors.danger, label: 'Tidak Hadir'),
+                          const SizedBox(height: 3),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppColors.brandAccentYellow
+                                  : (status?.color ?? Colors.transparent),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              const Wrap(
+                spacing: 14,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: [
+                  _LegendDot(color: AppColors.success, label: 'Hadir'),
+                  _LegendDot(color: AppColors.warning, label: 'Terlambat'),
+                  _LegendDot(color: AppColors.info, label: 'Izin / Sakit'),
+                  _LegendDot(color: AppColors.danger, label: 'Tidak Hadir'),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -472,11 +456,10 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceCard,
+    backgroundColor: Colors.transparent,
+    constraints: const BoxConstraints(minWidth: double.infinity),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppSpacing.radiusModal),
-      ),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (ctx) {
       return StatefulBuilder(
@@ -487,16 +470,43 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
 
           return Padding(
             padding: EdgeInsets.only(
-              left: AppSpacing.s16,
-              right: AppSpacing.s16,
-              top: AppSpacing.s16,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.s16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom,
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  width: double.infinity,
+                  color: Colors.white.withValues(alpha: 0.96),
+                  child: SafeArea(
+                    top: false,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s20,
+                        AppSpacing.s12,
+                        AppSpacing.s20,
+                        AppSpacing.s24,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 40,
+                              height: 4,
+                              margin: const EdgeInsets.only(
+                                bottom: AppSpacing.s12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.neutral200,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
                   Row(
                     children: [
                       Expanded(
@@ -532,6 +542,7 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
                           label: Text(t),
                           selected: selectedType == t,
                           selectedColor: AppColors.brandSoft,
+                          shape: const StadiumBorder(),
                           onSelected: (_) =>
                               setModalState(() => selectedType = t),
                         ),
@@ -730,7 +741,11 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
                       child: const Text('Kirim Pengajuan Izin'),
                     ),
                   ),
-                ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           );
@@ -738,6 +753,179 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
       );
     },
   );
+}
+
+class _GateLogTimelineCard extends StatelessWidget {
+  const _GateLogTimelineCard({
+    required this.log,
+    required this.isFirst,
+    required this.isLast,
+  });
+
+  final GateAttendanceLog log;
+  final bool isFirst;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final semanticIcon = switch (log.status) {
+      AttendanceStatus.hadir => Icons.check_circle_outline_rounded,
+      AttendanceStatus.terlambat => Icons.warning_amber_rounded,
+      AttendanceStatus.izin || AttendanceStatus.sakit => Icons.info_outline_rounded,
+      AttendanceStatus.alpa => Icons.error_outline_rounded,
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    log.dateLabel.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.neutral900,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Text(
+                  log.status.label,
+                  style: AppTypography.caption.copyWith(
+                    color: log.status.color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          width: 1.5,
+                          color: isFirst
+                              ? Colors.transparent
+                              : AppColors.neutral200,
+                        ),
+                      ),
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(
+                            color: log.status.color,
+                            width: 2.5,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          width: 1.5,
+                          color: isLast
+                              ? Colors.transparent
+                              : AppColors.neutral200,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Expanded(
+                  child: GlassContainer(
+                    padding: const EdgeInsets.all(AppSpacing.s12),
+                    borderRadius: 16,
+                    fillColor: Colors.white.withValues(alpha: 0.80),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: log.status.background,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            semanticIcon,
+                            size: 20,
+                            color: log.status.color,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Masuk ${log.tapInWib}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.title.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${log.gateName} • ${log.note}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              log.tapOutWib.replaceAll(' WIB', ''),
+                              style: AppTypography.mono.copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.neutral900,
+                              ),
+                            ),
+                            Text(
+                              'Pulang',
+                              style: AppTypography.minLabel.copyWith(
+                                letterSpacing: 0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _LegendDot extends StatelessWidget {

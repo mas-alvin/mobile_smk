@@ -16,17 +16,25 @@ import 'package:mobile_smk/state/app_state.dart';
 /// Shell utama Portal Wali Siswa SMK Al-Mujtama':
 /// menggunakan kanvas mesh Glassmorphism Hijau + Kuning AMT dan floating capsule bottom navbar.
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.state});
+  const AppShell({
+    super.key,
+    required this.state,
+    this.onShowWelcome,
+  });
 
   final AppState state;
+  final VoidCallback? onShowWelcome;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
+        final bool isChatbotActive =
+            state.waliTabIndex == 2 && state.agentSubTab == 1;
+
         final Widget rootScreen = !state.isAuthenticated
-            ? LoginScreen(state: state)
+            ? LoginScreen(state: state, onBackToWelcome: onShowWelcome)
             : Scaffold(
                 backgroundColor: AppColors.canvasMobile,
                 extendBody: true,
@@ -74,11 +82,13 @@ class AppShell extends StatelessWidget {
                     ],
                   ),
                 ),
-                bottomNavigationBar: _FloatingPillBottomNavBar(
-                  currentIndex: state.waliTabIndex,
-                  unreadCount: state.unreadNotificationsCount,
-                  onTap: state.setWaliTabIndex,
-                ),
+                bottomNavigationBar: isChatbotActive
+                    ? null
+                    : _FloatingPillBottomNavBar(
+                        currentIndex: state.waliTabIndex,
+                        unreadCount: state.unreadNotificationsCount,
+                        onTap: state.setWaliTabIndex,
+                      ),
               );
 
         final screenWidth = MediaQuery.of(context).size.width;
@@ -158,9 +168,9 @@ class _FloatingPillBottomNavBar extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AppSpacing.s20,
+        AppSpacing.s16,
         0,
-        AppSpacing.s20,
+        AppSpacing.s16,
         bottomPad + AppSpacing.s12,
       ),
       child: Container(
@@ -168,7 +178,7 @@ class _FloatingPillBottomNavBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x33062C1E),
+              color: Color(0x38062C1E),
               blurRadius: 24,
               offset: Offset(0, 10),
             ),
@@ -180,14 +190,14 @@ class _FloatingPillBottomNavBar extends StatelessWidget {
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
               height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xEA0B442F),
-                    Color(0xF0062B1D),
+                    Color(0xEE0B442F),
+                    Color(0xF5062B1D),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(999),
@@ -196,73 +206,32 @@ class _FloatingPillBottomNavBar extends StatelessWidget {
                   width: 1,
                 ),
               ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final slotWidth = constraints.maxWidth / items.length;
-                  const indicatorSize = 46.0;
-                  final leftOffset =
-                      (currentIndex * slotWidth) + (slotWidth - indicatorSize) / 2;
-
-                  return Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Sorot lingkaran kaca aktif yang meluncur mulus saat tab berpindah
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 280),
-                        curve: Curves.easeOutCubic,
-                        left: leftOffset,
-                        top: (64 - indicatorSize) / 2,
-                        width: indicatorSize,
-                        height: indicatorSize,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColors.brandAccentYellow
-                                    .withValues(alpha: 0.22),
-                                Colors.white.withValues(alpha: 0.10),
-                              ],
-                            ),
-                            border: Border.all(
-                              color: AppColors.brandAccentYellow
-                                  .withValues(alpha: 0.45),
-                              width: 1.1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.brandAccentYellow
-                                    .withValues(alpha: 0.20),
-                                blurRadius: 12,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: items.map((item) {
-                          final active = item.index == currentIndex;
-                          final showUnreadDot =
-                              item.index == 2 && unreadCount > 0;
-                          return Expanded(
-                            child: _AnimatedPillNavItem(
-                              icon: item.icon,
-                              activeIcon: item.activeIcon,
-                              label: item.label,
-                              active: active,
-                              showUnreadDot: showUnreadDot,
-                              unreadCount: unreadCount,
-                              onTap: () => onTap(item.index),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ],
+              child: Row(
+                children: items.map((item) {
+                  final active = item.index == currentIndex;
+                  final showUnreadDot = item.index == 2 && unreadCount > 0;
+                  return TweenAnimationBuilder<double>(
+                    key: ValueKey<int>(item.index),
+                    tween: Tween<double>(end: active ? 2.6 : 1.0),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, flexWeight, child) {
+                      return Expanded(
+                        flex: (flexWeight * 100).round(),
+                        child: child!,
+                      );
+                    },
+                    child: _AnimatedPillNavItem(
+                      icon: item.icon,
+                      activeIcon: item.activeIcon,
+                      label: item.label,
+                      active: active,
+                      showUnreadDot: showUnreadDot,
+                      unreadCount: unreadCount,
+                      onTap: () => onTap(item.index),
+                    ),
                   );
-                },
+                }).toList(),
               ),
             ),
           ),
@@ -272,8 +241,8 @@ class _FloatingPillBottomNavBar extends StatelessWidget {
   }
 }
 
-/// Item ikon bottom bar dengan animasi tekan, pantulan pegas (spring bounce),
-/// serta pendar cincin kuning AMT saat diklik.
+/// Item ikon bottom bar bergaya floating capsule:
+/// saat aktif/diklik memunculkan nama menu di dalam kapsul kaca kuning AMT disertai animasi klik & cincin pendar.
 class _AnimatedPillNavItem extends StatefulWidget {
   const _AnimatedPillNavItem({
     required this.icon,
@@ -314,25 +283,25 @@ class _AnimatedPillNavItemState extends State<_AnimatedPillNavItem>
     );
     _bounceScale = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 0.84)
+        tween: Tween(begin: 1.0, end: 0.88)
             .chain(CurveTween(curve: Curves.easeOut)),
         weight: 22,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 0.84, end: 1.20)
+        tween: Tween(begin: 0.88, end: 1.12)
             .chain(CurveTween(curve: Curves.easeOutBack)),
         weight: 46,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: 1.20, end: 1.0)
+        tween: Tween(begin: 1.12, end: 1.0)
             .chain(CurveTween(curve: Curves.easeInOut)),
         weight: 32,
       ),
     ]).animate(_clickCtrl);
-    _rippleScale = Tween<double>(begin: 0.72, end: 1.38).animate(
+    _rippleScale = Tween<double>(begin: 0.78, end: 1.28).animate(
       CurvedAnimation(parent: _clickCtrl, curve: Curves.easeOutCubic),
     );
-    _rippleOpacity = Tween<double>(begin: 0.55, end: 0.0).animate(
+    _rippleOpacity = Tween<double>(begin: 0.50, end: 0.0).animate(
       CurvedAnimation(parent: _clickCtrl, curve: Curves.easeOut),
     );
   }
@@ -372,79 +341,126 @@ class _AnimatedPillNavItemState extends State<_AnimatedPillNavItem>
           onTapDown: (_) => setState(() => _pressed = true),
           onTapCancel: () => setState(() => _pressed = false),
           onTap: _handleTap,
-          child: Center(
-            child: AnimatedScale(
-              scale: _pressed ? 0.86 : 1.0,
-              duration: const Duration(milliseconds: 80),
-              curve: Curves.easeOut,
-              child: AnimatedBuilder(
-                animation: _clickCtrl,
-                builder: (context, child) {
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      if (_clickCtrl.isAnimating)
-                        Transform.scale(
-                          scale: _rippleScale.value,
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.brandAccentYellow.withValues(
-                                  alpha: _rippleOpacity.value,
-                                ),
-                                width: 2,
+          child: AnimatedScale(
+            scale: _pressed ? 0.90 : 1.0,
+            duration: const Duration(milliseconds: 80),
+            curve: Curves.easeOut,
+            child: AnimatedBuilder(
+              animation: _clickCtrl,
+              builder: (context, child) {
+                return Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    if (_clickCtrl.isAnimating)
+                      Transform.scale(
+                        scale: _rippleScale.value,
+                        child: Container(
+                          height: 44,
+                          width: widget.active ? 104 : 44,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: AppColors.brandAccentYellow.withValues(
+                                alpha: _rippleOpacity.value,
                               ),
+                              width: 1.8,
                             ),
                           ),
                         ),
-                      Transform.scale(
-                        scale: _clickCtrl.isAnimating ? _bounceScale.value : 1.0,
-                        child: child,
                       ),
-                    ],
-                  );
-                },
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    alignment: Alignment.center,
-                    children: [
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        child: Icon(
+                    Transform.scale(
+                      scale: _clickCtrl.isAnimating ? _bounceScale.value : 1.0,
+                      child: child,
+                    ),
+                  ],
+                );
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                height: 44,
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.active ? 6 : 2,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: widget.active
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppColors.brandAccentYellow
+                                .withValues(alpha: 0.24),
+                            Colors.white.withValues(alpha: 0.12),
+                          ],
+                        )
+                      : null,
+                  border: widget.active
+                      ? Border.all(
+                          color: AppColors.brandAccentYellow
+                              .withValues(alpha: 0.50),
+                          width: 1.1,
+                        )
+                      : null,
+                  boxShadow: widget.active
+                      ? [
+                          BoxShadow(
+                            color: AppColors.brandAccentYellow
+                                .withValues(alpha: 0.18),
+                            blurRadius: 10,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(
                           widget.active ? widget.activeIcon : widget.icon,
-                          key: ValueKey<bool>(widget.active),
-                          size: 22,
+                          size: 18,
                           color: widget.active
                               ? AppColors.brandAccentYellow
                               : Colors.white.withValues(alpha: 0.78),
                         ),
-                      ),
-                      if (widget.showUnreadDot)
-                        Positioned(
-                          top: 6,
-                          right: 6,
-                          child: Container(
-                            width: 9,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              color: AppColors.brandAccentYellow,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.brandDarkPine,
-                                width: 1.5,
+                        if (widget.showUnreadDot)
+                          Positioned(
+                            top: -2,
+                            right: -3,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: AppColors.brandAccentYellow,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.brandDarkPine,
+                                  width: 1.4,
+                                ),
                               ),
                             ),
                           ),
+                      ],
+                    ),
+                    if (widget.active) ...[
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.brandAccentYellow,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
