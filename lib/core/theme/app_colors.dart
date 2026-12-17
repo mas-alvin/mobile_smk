@@ -1,47 +1,87 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Design tokens warna Unslop dengan aksen dominan Hijau SMK Al-Mujtama' + Ink Light.
+/// Palet warna resmi SMK Al-Mujtama' (kombinasi Hijau Zamrud & Kuning Emas dari logo AMT)
+/// dengan dukungan gradasi gelap-emerald dan permukaan Glassmorphism transparan.
 abstract final class AppColors {
-  // Brand Accent Dominan: Hijau Zamrud SMK Al-Mujtama'
-  static const Color brandPrimary = Color(0xFF155E4B);
-  static const Color brandPrimaryHover = Color(0xFF10493A);
-  static const Color brandSoft = Color(0xFFECF5F2);
-  static const Color brandSoftAccent = Color(0xFFE4F2ED);
+  // Hijau & Kuning Utama dari Logo AMT
+  static const Color brandPrimary = Color(0xFF0A4D35); // Deep Emerald Pine
+  static const Color brandPrimaryHover = Color(0xFF073927);
+  static const Color brandEmerald = Color(0xFF048743); // Hijau logo AMT
+  static const Color brandEmeraldMid = Color(0xFF136947);
+  static const Color brandDarkPine = Color(0xFF062C1E);
+  static const Color brandAccentYellow = Color(0xFFF3E645); // Kuning logo AMT
+  static const Color brandAccentYellowDeep = Color(0xFFD6DC2E);
+  static const Color brandSoft = Color(0xFFE6F4ED);
+  static const Color brandSoftAccent = Color(0xFFF6F8DC); // Soft yellow-green tint
   static const Color brandSoftBorder = Color(0xFFB7DDD0);
-  static const Color sidebarWeb = Color(0xFF0E3328);
+  static const Color sidebarWeb = Color(0xFF062C1E);
 
-  // Material Kartu Pelajar SMK
-  static const Color cardNavyDark = Color(0xFF0F352B);
-  static const Color cardNavyLight = Color(0xFF184B3D);
-  static const Color cardGold = Color(0xFFD99B1E);
+  // Material Kartu Pelajar SMK (Hijau Hutan -> Zamrud)
+  static const Color cardNavyDark = Color(0xFF072E20);
+  static const Color cardNavyLight = Color(0xFF12573D);
+  static const Color cardGold = Color(0xFFF3E645);
 
-  // Ink Light Neutral Ramp (sesuai unslop/references/tokens.md)
-  static const Color canvasMobile = Color(0xFFF5F7FA);
-  static const Color canvasWeb = Color(0xFFF5F7FA);
+  // Gradasi Hijau + Kuning AMT
+  static const LinearGradient headerEmeraldGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF146B48),
+      Color(0xFF0A4932),
+      Color(0xFF062B1D),
+    ],
+  );
+
+  static const LinearGradient amtYellowGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [
+      Color(0xFFF3E645),
+      Color(0xFFCDE63B),
+    ],
+  );
+
+  static const LinearGradient greenGoldAccentGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFF048743),
+      Color(0xFFD6DC2E),
+    ],
+  );
+
+  // Kanvas & Surface Glassmorphism
+  static const Color canvasMobile = Color(0xFFEBF4EF);
+  static const Color canvasWarmTint = Color(0xFFF9FAE8);
+  static const Color canvasWeb = Color(0xFFEBF4EF);
   static const Color surfaceCard = Color(0xFFFFFFFF);
-  static const Color surfaceSubtle = Color(0xFFECEFF4);
-  static const Color hairline = Color(0x14111827); // primary ink at 8%
+  static const Color surfaceSubtle = Color(0xFFF2F7F4);
+  static const Color glassFillLight = Color(0xB8FFFFFF); // ~72% frosted white
+  static const Color glassBorderLight = Color(0xC2FFFFFF); // Specular white hairline
+  static const Color glassFillDark = Color(0x22FFFFFF);
+  static const Color glassBorderDark = Color(0x38FFFFFF);
+  static const Color hairline = Color(0x16062C1E);
 
-  // Semantic Status (ditenangkan agar menyatu dengan ramp)
-  static const Color success = Color(0xFF15803D);
-  static const Color successBg = Color(0xFFECFDF5);
+  // Semantic Status
+  static const Color success = Color(0xFF0D7A43);
+  static const Color successBg = Color(0xFFDFF6EA);
 
-  static const Color warning = Color(0xFFB45309);
-  static const Color warningBg = Color(0xFFFEF6E0);
+  static const Color warning = Color(0xFFA16207);
+  static const Color warningBg = Color(0xFFFEF7DC);
 
   static const Color danger = Color(0xFFB91C1C);
-  static const Color dangerBg = Color(0xFFFEF2F2);
+  static const Color dangerBg = Color(0xFFFEECEC);
 
-  static const Color info = Color(0xFF1D4ED8);
-  static const Color infoBg = Color(0xFFEAF1FD);
+  static const Color info = Color(0xFF0A5C46);
+  static const Color infoBg = Color(0xFFE3F4EE);
 
-  // Neutral Scale (Ink Light)
-  static const Color neutral900 = Color(0xFF111827); // Primary text
-  static const Color neutral700 = Color(0xFF4B5565); // Secondary text
-  static const Color neutral500 = Color(0xFF6B7487); // Muted text & icons
-  static const Color neutral400 = Color(0xFF94A3B8);
-  static const Color neutral200 = Color(0xFFE2E6EE);
-  static const Color neutral50 = Color(0xFFF5F7FA);
+  // Neutral Scale (Ink tint ke hijau-pine gelap agar harmonis)
+  static const Color neutral900 = Color(0xFF0B1E17);
+  static const Color neutral700 = Color(0xFF3E5249);
+  static const Color neutral500 = Color(0xFF60746B);
+  static const Color neutral400 = Color(0xFF8DA198);
+  static const Color neutral200 = Color(0xFFD6E2DC);
+  static const Color neutral50 = Color(0xFFF2F7F4);
 
   // Backward-compatible semantic aliases
   static const Color surfaceCanvas = canvasMobile;
@@ -50,6 +90,6 @@ abstract final class AppColors {
   static const Color textBody = neutral700;
   static const Color textSecondary = neutral500;
   static const Color ctaPrimary = brandPrimary;
-  static const Color brandAccentLime = brandSoft;
+  static const Color brandAccentLime = brandAccentYellow;
   static const Color onlineIndicator = success;
 }

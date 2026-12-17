@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
@@ -58,22 +59,22 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                 ),
               ),
               const SizedBox(width: AppSpacing.s8),
-              OutlinedButton.icon(
-                onPressed: () => showAjukanIzinSheet(context, widget.state),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.brandPrimary,
-                  backgroundColor: AppColors.surfaceCard,
-                  side: BorderSide.none,
-                ),
-                icon: const Icon(Icons.add_circle_outline, size: 18),
-                label: const Text('Ajukan Izin'),
+              AmtYellowPillButton(
+                label: 'Ajukan Izin',
+                icon: Icons.add_circle_outline,
+                onTap: () => showAjukanIzinSheet(context, widget.state),
               ),
             ],
           ),
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s16,
+              AppSpacing.s16,
+              108,
+            ),
             children: [
               PrecisionSegmentedControl(
                 labels: const ['Scan Masuk', 'Per Mapel', 'Riwayat Izin'],

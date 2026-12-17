@@ -41,21 +41,22 @@ void main() {
     expect(find.text('Jadwal'), findsOneWidget);
     expect(find.text('Kalender'), findsOneWidget);
 
-    // Bottom navigation 5 item
-    expect(find.text('Beranda'), findsOneWidget);
-    expect(find.text('Presensi'), findsOneWidget);
-    expect(find.text('Amt Agent'), findsOneWidget);
-    expect(find.text('Akademik'), findsOneWidget);
-    expect(find.text('Akun'), findsOneWidget);
+    // Bottom navigation 5 item (floating pill glassmorphic icon bar)
+    expect(find.byTooltip('Beranda'), findsOneWidget);
+    expect(find.byTooltip('Presensi'), findsOneWidget);
+    expect(find.byTooltip('Amt Agent'), findsOneWidget);
+    expect(find.byTooltip('Akademik'), findsOneWidget);
+    expect(find.byTooltip('Akun'), findsOneWidget);
 
     // Pastikan sisa konten template lama sudah bersih
     expect(find.textContaining('MA èMAS'), findsNothing);
     expect(find.textContaining('An Nur Agent'), findsNothing);
     expect(find.text('Masuk sebagai Guru'), findsNothing);
 
-    // Toggle Kartu Pelajar Digital
+    // Toggle Kartu Pelajar Digital (tombol berganti ke 'Status Tap' tanpa terpotong)
     await tester.tap(find.text('Kartu Pelajar'));
     await tester.pumpAndSettle();
+    expect(find.text('Status Tap'), findsOneWidget);
     expect(find.text('Kartu Pelajar Digital'), findsOneWidget);
     expect(find.text('0081234567'), findsOneWidget);
     expect(find.text('RFID-SMK-001'), findsOneWidget);
@@ -96,7 +97,7 @@ void main() {
     expect(find.byType(OfflineBanner), findsOneWidget);
 
     // Tab Presensi & Form Ajukan Izin
-    await tester.tap(find.text('Presensi'));
+    await tester.tap(find.byTooltip('Presensi'));
     await tester.pumpAndSettle();
     expect(find.text('Scan Masuk'), findsOneWidget);
     await tester.tap(find.text('Ajukan Izin'));
@@ -114,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tab Amt Agent: Pesan Absen & Tanya Amt Agent
-    await tester.tap(find.text('Amt Agent'));
+    await tester.tap(find.byTooltip('Amt Agent'));
     await tester.pumpAndSettle();
     expect(find.byType(NotificationCard), findsWidgets);
     expect(find.text('Tepat Waktu'), findsWidgets);
@@ -128,7 +129,7 @@ void main() {
     expect(find.textContaining('Gerbang Utama Putra #01'), findsWidgets);
 
     // Tab Akademik: Nilai Rapor, Jadwal, Kalender
-    await tester.tap(find.text('Akademik'));
+    await tester.tap(find.byTooltip('Akademik'));
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
@@ -143,10 +144,16 @@ void main() {
     expect(find.text('Desember 2026'), findsOneWidget);
     expect(find.text('Penilaian Akhir Semester (PAS) Ganjil'), findsOneWidget);
 
-    // Tab Akun & Logout kembali ke LoginScreen
-    await tester.tap(find.text('Akun'));
+    // Tab Akun (header gelombang 'Profil Siswa', menu daftar vertikal, & Logout)
+    await tester.tap(find.byTooltip('Akun'));
     await tester.pumpAndSettle();
+    expect(find.text('Profil Siswa'), findsOneWidget);
     expect(find.text('Data Akademik Siswa'), findsOneWidget);
+    await tester.tap(find.text('Data Akademik Siswa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ahmad Fauzi, S.Kom., M.T.'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Ahmad Fauzi, S.Kom., M.T.'))).pop();
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Keluar dari Akun Siswa'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keluar dari Akun Siswa'));

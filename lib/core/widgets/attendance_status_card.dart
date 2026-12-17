@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
 
 enum AttendanceDayVariant {
   hadir,
@@ -74,14 +75,11 @@ class AttendanceStatusCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: '$statusTitle, $timeText, $gateName',
-      child: Container(
+      child: GlassContainer(
         padding: const EdgeInsets.all(AppSpacing.s16),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          border: Border.all(color: style.border),
-          boxShadow: AppSpacing.elevation1,
-        ),
+        borderRadius: AppSpacing.radiusModal,
+        fillColor: Colors.white.withValues(alpha: 0.78),
+        borderColor: style.border,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

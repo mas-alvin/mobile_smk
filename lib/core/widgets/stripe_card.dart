@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
 
-/// Kartu dasar putih E-Al-Mujtama' Pro (radius 12px, border #E5E7EB).
+/// Kartu dasar Glassmorphism transparan (frosted backdrop + specular hairline + optional accent stripe).
 class StripeCard extends StatelessWidget {
   const StripeCard({
     super.key,
@@ -23,46 +24,17 @@ class StripeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Stack(
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: stripeColor != null ? 3 : 0),
-          child: Padding(
-            padding: padding,
-            child: child,
-          ),
-        ),
-        if (stripeColor != null)
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 3,
-            child: ColoredBox(color: stripeColor!),
-          ),
-      ],
-    );
-
-    return Container(
-      decoration: elevated
-          ? BoxDecoration(
-              borderRadius: BorderRadius.circular(borderRadius),
-              boxShadow: AppSpacing.elevation1,
-            )
-          : null,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: Material(
-          color: AppColors.surfaceCard,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(borderRadius),
-            side: const BorderSide(color: AppColors.hairline, width: 1),
-          ),
-          child: onTap != null
-              ? InkWell(onTap: onTap, child: content)
-              : content,
-        ),
-      ),
+    return GlassContainer(
+      padding: padding,
+      borderRadius: borderRadius,
+      blurSigma: elevated ? 16 : 12,
+      fillColor: elevated
+          ? Colors.white.withValues(alpha: 0.80)
+          : AppColors.glassFillLight,
+      borderColor: AppColors.glassBorderLight,
+      stripeColor: stripeColor,
+      onTap: onTap,
+      child: child,
     );
   }
 }

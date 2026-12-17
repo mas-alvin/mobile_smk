@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
 
 enum NotificationTone { info, warning, critical }
 
@@ -179,18 +180,13 @@ class NotificationCard extends StatelessWidget {
       ],
     );
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-      child: Material(
-        color: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          side: const BorderSide(color: AppColors.neutral200),
-        ),
-        child: onTap != null
-            ? InkWell(onTap: onTap, child: innerContent)
-            : innerContent,
-      ),
+    return GlassContainer(
+      padding: EdgeInsets.zero,
+      borderRadius: AppSpacing.radiusCard,
+      fillColor: Colors.white.withValues(alpha: 0.76),
+      borderColor: AppColors.glassBorderLight,
+      onTap: onTap,
+      child: innerContent,
     );
   }
 }

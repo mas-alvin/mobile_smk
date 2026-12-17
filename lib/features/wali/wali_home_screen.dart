@@ -1,21 +1,22 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/attendance_status_card.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/notification_card.dart';
-import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/features/wali/wali_attendance_screen.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Beranda Wali Siswa SMK Al-Mujtama':
-/// header hijau membulat dengan logo sekolah (tanpa hamburger menu), kartu status absen / kartu pelajar,
-/// akses cepat ke Izin/Sakit, Rapor, Jadwal, Kalender, ringkasan kehadiran, dan pesan sistem terbaru.
+/// Beranda Portal Wali Siswa SMK Al-Mujtama':
+/// header gradasi Hijau Zamrud & Kuning AMT (mengikuti gaya referensi), tombol pil kaca & kuning AMT,
+/// lembaran kaca transparan membulat di bawahnya, akses cepat, grafik kehadiran, dan pesan sistem.
 class WaliHomeScreen extends StatefulWidget {
   const WaliHomeScreen({super.key, required this.state});
 
@@ -26,13 +27,13 @@ class WaliHomeScreen extends StatefulWidget {
 }
 
 class _WaliHomeScreenState extends State<WaliHomeScreen> {
-  int _cardMode = 0; // 0: Status Hari Ini, 1: Kartu Pelajar
-  int _monthIndex = 1; // 1: Des 2026 (Bulan ini)
+  bool _showIdCard = false;
+  int _monthIndex = 1; // 1: Des 2026
 
-  static const List<({String month, String fullMonth, String sub})> _months = [
-    (month: 'Nov 2026', fullMonth: 'November 2026', sub: 'Bulan lalu'),
-    (month: 'Des 2026', fullMonth: 'Desember 2026', sub: 'Bulan ini'),
-    (month: 'Jan 2027', fullMonth: 'Januari 2027', sub: 'Bulan depan'),
+  static const List<({String month, String fullMonth})> _months = [
+    (month: 'Nov 2026', fullMonth: 'November 2026'),
+    (month: 'Des 2026', fullMonth: 'Desember 2026'),
+    (month: 'Jan 2027', fullMonth: 'Januari 2027'),
   ];
 
   static const List<({String label, double ratio, bool isCurrent})>
@@ -52,43 +53,56 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
     final topPad = MediaQuery.of(context).padding.top;
     final latestMessages = widget.state.notifications.take(2).toList();
 
-    return ColoredBox(
-      color: AppColors.canvasMobile,
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          // Header hijau membulat (pojok kiri bawah & kanan bawah rounded) + kartu tumpang tindih
-          Stack(
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        // Bagian atas gradasi Hijau Zamrud + Kuning AMT dengan kontrol kaca transparan
+        DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: AppColors.headerEmeraldGradient,
+          ),
+          child: Stack(
             children: [
-              Container(
-                height: topPad + 168,
-                decoration: const BoxDecoration(
-                  color: AppColors.brandPrimary,
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(24),
+              // Pendar kuning emas logo AMT di kanan atas
+              Positioned(
+                top: -40,
+                right: -32,
+                child: Container(
+                  width: 210,
+                  height: 210,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.brandAccentYellow.withValues(alpha: 0.24),
+                        AppColors.brandAccentYellow.withValues(alpha: 0.0),
+                      ],
+                    ),
                   ),
                 ),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header tanpa hamburger menu: Logo SMK + Identitas Sekolah + Lonceng Pesan
+                  // Top bar tanpa hamburger menu
                   Padding(
                     padding: EdgeInsets.only(
                       top: topPad + AppSpacing.s12,
                       left: AppSpacing.s16,
-                      right: AppSpacing.s12,
+                      right: AppSpacing.s16,
                     ),
                     child: Row(
                       children: [
                         Container(
                           width: 40,
                           height: 40,
-                          padding: const EdgeInsets.all(AppSpacing.s4),
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceCard,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusCard,
+                            color: Colors.white.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.brandAccentYellow
+                                  .withValues(alpha: 0.45),
                             ),
                           ),
                           child: Image.asset(
@@ -106,7 +120,7 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.caption.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.88),
+                                  color: Colors.white.withValues(alpha: 0.78),
                                 ),
                               ),
                               Text(
@@ -115,417 +129,432 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 18,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  height: 1.25,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Buka Amt Agent & Pesan Sekolah',
-                          onPressed: () => widget.state.openAmtAgent(subTab: 0),
-                          icon: Badge(
-                            isLabelVisible:
-                                widget.state.unreadNotificationsCount > 0,
-                            label: Text('${widget.state.unreadNotificationsCount}'),
-                            backgroundColor: AppColors.danger,
-                            child: const Icon(
-                              Icons.notifications_none_rounded,
-                              color: Colors.white,
-                              size: 22,
+                        const SizedBox(width: AppSpacing.s8),
+                        _FrostedCircleIcon(
+                          icon: Icons.badge_outlined,
+                          tooltip: 'Kartu Pelajar',
+                          active: _showIdCard,
+                          onTap: () =>
+                              setState(() => _showIdCard = !_showIdCard),
+                        ),
+                        const SizedBox(width: AppSpacing.s8),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _FrostedCircleIcon(
+                              icon: Icons.notifications_none_rounded,
+                              tooltip: 'Amt Agent & Pesan',
+                              onTap: () => widget.state.openAmtAgent(subTab: 0),
                             ),
-                          ),
+                            if (widget.state.unreadNotificationsCount > 0)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.brandAccentYellow,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AppColors.brandDarkPine,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.s12),
 
-                  // Kontrol Status Hari Ini | Kartu Pelajar & Pemilih Bulan
+                  const SizedBox(height: AppSpacing.s20),
+
+                  // Angka Utama + Selector Periode (mengikuti layout referensi gambar 2)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kehadiran Bulan Ini • ${student.todayStatus}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.caption.copyWith(
+                            color: Colors.white.withValues(alpha: 0.78),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s4),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                student.attendancePercent,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  height: 1.1,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => setState(
+                                () => _monthIndex = (_monthIndex + 1) % _months.length,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.s12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.glassFillDark,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: AppColors.glassBorderDark,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      activeMonth.month,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.s16),
+
+                  // Dua Pil Aksi + Tombol Bulat (Request/Kartu Pelajar | Yellow CTA Ajukan Izin | Riwayat)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.s16,
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
-                          flex: 5,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(
-                                  AppSpacing.radiusCard,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _ModeTabButton(
-                                    label: 'Status Hari Ini',
-                                    active: _cardMode == 0,
-                                    onTap: () => setState(() => _cardMode = 0),
-                                  ),
-                                  _ModeTabButton(
-                                    label: 'Kartu Pelajar',
-                                    active: _cardMode == 1,
-                                    onTap: () => setState(() => _cardMode = 1),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        Expanded(
+                          child: DarkGlassPillButton(
+                            label: _showIdCard
+                                ? 'Status Tap'
+                                : 'Kartu Pelajar',
+                            icon: _showIdCard
+                                ? Icons.qr_code_scanner_rounded
+                                : Icons.badge_outlined,
+                            onTap: () =>
+                                setState(() => _showIdCard = !_showIdCard),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.s8),
-                        Flexible(
-                          flex: 4,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.s4,
-                                vertical: AppSpacing.s4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(
-                                  AppSpacing.radiusCard,
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.24),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  InkWell(
-                                    onTap: _monthIndex > 0
-                                        ? () => setState(() => _monthIndex--)
-                                        : null,
-                                    borderRadius: BorderRadius.circular(
-                                      AppSpacing.radiusButton,
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(4),
-                                      child: Icon(
-                                        Icons.chevron_left_rounded,
-                                        size: 16,
-                                        color: _monthIndex > 0
-                                            ? Colors.white
-                                            : Colors.white54,
-                                      ),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.s4,
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          activeMonth.month,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            fontFeatures: [
-                                              FontFeature.tabularFigures(),
-                                            ],
-                                            height: 1.15,
-                                          ),
-                                        ),
-                                        Text(
-                                          activeMonth.sub,
-                                          style: TextStyle(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.85,
-                                            ),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w400,
-                                            height: 1.2,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: _monthIndex < _months.length - 1
-                                        ? () => setState(() => _monthIndex++)
-                                        : null,
-                                    borderRadius: BorderRadius.circular(
-                                      AppSpacing.radiusButton,
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(4),
-                                      child: Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 16,
-                                        color: _monthIndex < _months.length - 1
-                                            ? Colors.white
-                                            : Colors.white54,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        Expanded(
+                          child: AmtYellowPillButton(
+                            label: 'Ajukan Izin',
+                            icon: Icons.edit_calendar_outlined,
+                            onTap: () =>
+                                showAjukanIzinSheet(context, widget.state),
                           ),
+                        ),
+                        const SizedBox(width: AppSpacing.s8),
+                        _FrostedCircleIcon(
+                          icon: Icons.history_rounded,
+                          tooltip: 'Riwayat Scan',
+                          onTap: () => widget.state.setWaliTabIndex(1),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.s16),
 
-                  // Kartu Utama: Status Presensi Hari Ini atau Kartu Pelajar SMK
-                  if (widget.state.isLoading)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-                      child: SkeletonListView(itemCount: 2),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.s16,
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeOutCubic,
-                        child: _cardMode == 0
-                            ? AttendanceStatusCard(
-                                key: const ValueKey<String>('status_card'),
-                                variant: student.isPresentToday
-                                    ? AttendanceDayVariant.hadir
-                                    : AttendanceDayVariant.terlambat,
-                                statusTitle: student.todayStatus,
-                                timeText: student.todayTimeWib,
-                                gateName: student.gateName,
-                                subtitle:
-                                    'Wali Kelas: ${student.homeroomTeacher} • BK: ${student.bkCounselor}',
-                                primaryLabel: 'Ajukan Izin / Sakit',
-                                secondaryLabel: 'Riwayat Scan',
-                                onPrimaryTap: () =>
-                                    showAjukanIzinSheet(context, widget.state),
-                                onSecondaryTap: () =>
-                                    widget.state.setWaliTabIndex(1),
-                              )
-                            : _SmkStudentIdCard(
-                                key: const ValueKey<String>('id_card'),
-                                student: student,
-                              ),
-                      ),
-                    ),
+                  const SizedBox(height: 44),
                 ],
               ),
             ],
           ),
+        ),
 
-          const SizedBox(height: AppSpacing.s24),
-
-          // Akses Cepat ke 4 fitur utama Wali Siswa
-          SmoothEntrance(
+        // Satu lembaran kaca transparan membulat menyatu hingga bawah (tanpa batas garis patah)
+        Transform.translate(
+          offset: const Offset(0, -24),
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withValues(alpha: 0.90),
+                  const Color(0xFFF6FAEE).withValues(alpha: 0.72),
+                  const Color(0xFFEAF5EF).withValues(alpha: 0.35),
+                  Colors.transparent,
+                ],
+                stops: const [0.0, 0.16, 0.48, 1.0],
+              ),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  width: 1.2,
+                ),
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s20,
+              AppSpacing.s16,
+              132, // ruang lega + kompensasi offset -24 di atas floating navbar
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-                  child: Text(
-                    'Akses Cepat',
-                    style: TextStyle(
-                      color: AppColors.neutral900,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                SmoothEntrance(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeOutCubic,
+                    child: _showIdCard
+                        ? _SmkStudentIdCard(
+                            key: const ValueKey<String>('id_card'),
+                            student: student,
+                          )
+                        : AttendanceStatusCard(
+                            key: const ValueKey<String>('status_card'),
+                            variant: student.isPresentToday
+                                ? AttendanceDayVariant.hadir
+                                : AttendanceDayVariant.terlambat,
+                            statusTitle: student.todayStatus,
+                            timeText: student.todayTimeWib,
+                            gateName: student.gateName,
+                            subtitle:
+                                'Wali Kelas: ${student.homeroomTeacher} • BK: ${student.bkCounselor}',
+                            primaryLabel: 'Ajukan Izin / Sakit',
+                            secondaryLabel: 'Riwayat Scan',
+                            onPrimaryTap: () => showAjukanIzinSheet(
+                              context,
+                              widget.state,
+                            ),
+                            onSecondaryTap: () =>
+                                widget.state.setWaliTabIndex(1),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s24),
+                // Akses Cepat
+              const Text(
+                'Akses Cepat',
+                style: TextStyle(
+                  color: AppColors.neutral900,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickGlassTile(
+                      icon: Icons.assignment_outlined,
+                      label: 'Ajukan Izin',
+                      accentYellow: true,
+                      onTap: () => showAjukanIzinSheet(context, widget.state),
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: _QuickGlassTile(
+                      icon: Icons.school_outlined,
+                      label: 'Nilai Rapor',
+                      onTap: () => widget.state.openAcademicSubTab(0),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: _QuickGlassTile(
+                      icon: Icons.schedule_outlined,
+                      label: 'Jadwal',
+                      onTap: () => widget.state.openAcademicSubTab(1),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: _QuickGlassTile(
+                      icon: Icons.calendar_month_outlined,
+                      label: 'Kalender',
+                      onTap: () => widget.state.openAcademicSubTab(2),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.s24),
+
+              // Kehadiran Bulanan + Tren 6 Bulan
+              Row(
+                children: [
+                  const Icon(
+                    Icons.verified_outlined,
+                    color: AppColors.neutral700,
+                    size: 18,
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Expanded(
+                    child: Text(
+                      'Kehadiran ${activeMonth.fullMonth}',
+                      style: const TextStyle(
+                        color: AppColors.neutral900,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s12),
+
+              _AttendanceMonthlyGlassCard(
+                student: student,
+                trendItems: _sixMonthTrend,
+                onTapGate: () => widget.state.setWaliTabIndex(1),
+              ),
+
+              const SizedBox(height: AppSpacing.s24),
+
+              // Pesan Sistem Sekolah
+              Row(
+                children: [
+                  const Icon(
+                    Icons.notifications_none_rounded,
+                    color: AppColors.neutral700,
+                    size: 18,
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  const Expanded(
+                    child: Text(
+                      'Pesan Sistem Sekolah',
+                      style: TextStyle(
+                        color: AppColors.neutral900,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => widget.state.openAmtAgent(subTab: 0),
+                    child: const Text('Semua Pesan'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s8),
+
+              for (final item in latestMessages) ...[
+                NotificationCard(
+                  title: item.title,
+                  description: item.body,
+                  categoryLabel: item.categoryLabel,
+                  timestamp: item.timestampWib,
+                  tone: item.category == NotificationCategory.tidakHadir
+                      ? NotificationTone.critical
+                      : (item.category == NotificationCategory.terlambat
+                          ? NotificationTone.warning
+                          : NotificationTone.info),
+                  icon: item.icon,
+                  isUnread: item.isUnread,
+                  onTap: () {
+                    widget.state.markNotificationRead(item.id);
+                    widget.state.openAmtAgent(subTab: 0);
+                  },
                 ),
                 const SizedBox(height: AppSpacing.s12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s16,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _QuickMenuTile(
-                          icon: Icons.assignment_outlined,
-                          label: 'Ajukan Izin',
-                          onTap: () =>
-                              showAjukanIzinSheet(context, widget.state),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s8),
-                      Expanded(
-                        child: _QuickMenuTile(
-                          icon: Icons.school_outlined,
-                          label: 'Nilai Rapor',
-                          onTap: () => widget.state.openAcademicSubTab(0),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s8),
-                      Expanded(
-                        child: _QuickMenuTile(
-                          icon: Icons.schedule_outlined,
-                          label: 'Jadwal',
-                          onTap: () => widget.state.openAcademicSubTab(1),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s8),
-                      Expanded(
-                        child: _QuickMenuTile(
-                          icon: Icons.calendar_month_outlined,
-                          label: 'Kalender',
-                          onTap: () => widget.state.openAcademicSubTab(2),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              ],
               ],
             ),
           ),
-
-          const SizedBox(height: AppSpacing.s24),
-
-          // Seksi Ringkasan Kehadiran Bulanan + Tren 6 Bulan
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.verified_outlined,
-                  color: AppColors.neutral700,
-                  size: 18,
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                Expanded(
-                  child: Text(
-                    'Kehadiran ${activeMonth.fullMonth}',
-                    style: const TextStyle(
-                      color: AppColors.neutral900,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s12),
-
-          _AttendanceMonthlyCard(
-            student: student,
-            trendItems: _sixMonthTrend,
-            onTapGate: () => widget.state.setWaliTabIndex(1),
-          ),
-
-          const SizedBox(height: AppSpacing.s24),
-
-          // Seksi Pesan Sistem Sekolah Terbaru (hadir tepat waktu, terlambat, izin, tidak hadir)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.notifications_none_rounded,
-                  color: AppColors.neutral700,
-                  size: 18,
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                const Expanded(
-                  child: Text(
-                    'Pesan Sistem Sekolah',
-                    style: TextStyle(
-                      color: AppColors.neutral900,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => widget.state.openAmtAgent(subTab: 0),
-                  child: const Text('Semua Pesan'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            child: Column(
-              children: [
-                for (final item in latestMessages) ...[
-                  NotificationCard(
-                    title: item.title,
-                    description: item.body,
-                    categoryLabel: item.categoryLabel,
-                    timestamp: item.timestampWib,
-                    tone: item.category == NotificationCategory.tidakHadir
-                        ? NotificationTone.critical
-                        : (item.category == NotificationCategory.terlambat
-                            ? NotificationTone.warning
-                            : NotificationTone.info),
-                    icon: item.icon,
-                    isUnread: item.isUnread,
-                    onTap: () {
-                      widget.state.markNotificationRead(item.id);
-                      widget.state.openAmtAgent(subTab: 0);
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.s12),
-                ],
-              ],
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.s24),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _ModeTabButton extends StatelessWidget {
-  const _ModeTabButton({
-    required this.label,
-    required this.active,
+class _FrostedCircleIcon extends StatelessWidget {
+  const _FrostedCircleIcon({
+    required this.icon,
+    required this.tooltip,
     required this.onTap,
+    this.active = false,
   });
 
-  final String label;
-  final bool active;
+  final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s12,
-          vertical: 6,
-        ),
-        decoration: BoxDecoration(
-          color: active ? AppColors.surfaceCard : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-          boxShadow: active ? AppSpacing.elevation1 : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? AppColors.brandPrimary : Colors.white,
-            fontSize: 12,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+    return Tooltip(
+      message: tooltip,
+      child: ClipOval(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: active
+                      ? AppColors.brandAccentYellow.withValues(alpha: 0.25)
+                      : AppColors.glassFillDark,
+                  border: Border.all(
+                    color: active
+                        ? AppColors.brandAccentYellow
+                        : AppColors.glassBorderDark,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  size: 19,
+                  color: active ? AppColors.brandAccentYellow : Colors.white,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -533,33 +562,31 @@ class _ModeTabButton extends StatelessWidget {
   }
 }
 
-class _QuickMenuTile extends StatelessWidget {
-  const _QuickMenuTile({
+class _QuickGlassTile extends StatelessWidget {
+  const _QuickGlassTile({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.accentYellow = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool accentYellow;
 
   @override
   Widget build(BuildContext context) {
     return TactilePress(
       onTap: onTap,
       borderRadius: AppSpacing.radiusCard,
-      child: Container(
+      child: GlassContainer(
         padding: const EdgeInsets.symmetric(
           vertical: AppSpacing.s12,
           horizontal: AppSpacing.s4,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-          border: Border.all(color: AppColors.hairline),
-          boxShadow: AppSpacing.elevation1,
-        ),
+        borderRadius: AppSpacing.radiusCard,
+        fillColor: Colors.white.withValues(alpha: 0.74),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -567,13 +594,22 @@ class _QuickMenuTile extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: AppColors.brandSoftAccent,
+                gradient: accentYellow
+                    ? AppColors.amtYellowGradient
+                    : const LinearGradient(
+                        colors: [
+                          AppColors.brandSoft,
+                          AppColors.brandSoftAccent,
+                        ],
+                      ),
                 borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
               ),
               child: Icon(
                 icon,
                 size: 18,
-                color: AppColors.brandPrimary,
+                color: accentYellow
+                    ? AppColors.brandDarkPine
+                    : AppColors.brandPrimary,
               ),
             ),
             const SizedBox(height: AppSpacing.s8),
@@ -604,9 +640,10 @@ class _SmkStudentIdCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
-        border: Border.all(color: AppColors.hairline),
+        border: Border.all(
+          color: AppColors.brandAccentYellow.withValues(alpha: 0.45),
+        ),
         boxShadow: AppSpacing.elevation2,
       ),
       clipBehavior: Clip.antiAlias,
@@ -617,14 +654,7 @@ class _SmkStudentIdCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.s16),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.cardNavyDark,
-                  AppColors.cardNavyLight,
-                ],
-              ),
+              gradient: AppColors.headerEmeraldGradient,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,8 +704,8 @@ class _SmkStudentIdCard extends StatelessWidget {
                     ),
                     StatusBadge(
                       label: student.jurusanCode,
-                      textColor: AppColors.cardNavyDark,
-                      backgroundColor: AppColors.surfaceCard,
+                      textColor: AppColors.brandDarkPine,
+                      backgroundColor: AppColors.brandAccentYellow,
                       isMono: true,
                     ),
                   ],
@@ -721,12 +751,13 @@ class _SmkStudentIdCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             student.jurusan,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.82),
+                            style: const TextStyle(
+                              color: AppColors.brandAccentYellow,
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
+                              height: 1.25,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.s12),
@@ -776,7 +807,7 @@ class _SmkStudentIdCard extends StatelessWidget {
             ),
           ),
           Container(
-            color: AppColors.surfaceCard,
+            color: Colors.white.withValues(alpha: 0.92),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.s16,
               vertical: AppSpacing.s12,
@@ -856,8 +887,8 @@ class _IdSpecField extends StatelessWidget {
   }
 }
 
-class _AttendanceMonthlyCard extends StatelessWidget {
-  const _AttendanceMonthlyCard({
+class _AttendanceMonthlyGlassCard extends StatelessWidget {
+  const _AttendanceMonthlyGlassCard({
     required this.student,
     required this.trendItems,
     required this.onTapGate,
@@ -869,15 +900,10 @@ class _AttendanceMonthlyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
-        border: Border.all(color: AppColors.hairline),
-        boxShadow: AppSpacing.elevation1,
-      ),
-      clipBehavior: Clip.antiAlias,
+    return GlassContainer(
+      padding: EdgeInsets.zero,
+      borderRadius: AppSpacing.radiusModal,
+      fillColor: Colors.white.withValues(alpha: 0.74),
       child: Column(
         children: [
           InkWell(
@@ -943,9 +969,9 @@ class _AttendanceMonthlyCard extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.s16),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              border: Border.symmetric(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.42),
+              border: const Border.symmetric(
                 horizontal: BorderSide(color: AppColors.hairline),
               ),
             ),
@@ -1051,7 +1077,7 @@ class _AttendanceMonthlyCard extends StatelessWidget {
                             width: 28,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
+                              color: Colors.white.withValues(alpha: 0.55),
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.radiusBadge,
                               ),
@@ -1064,9 +1090,13 @@ class _AttendanceMonthlyCard extends StatelessWidget {
                               widthFactor: 1.0,
                               child: Container(
                                 decoration: BoxDecoration(
+                                  gradient: item.isCurrent
+                                      ? AppColors.greenGoldAccentGradient
+                                      : null,
                                   color: item.isCurrent
-                                      ? AppColors.brandPrimary
-                                      : AppColors.neutral400,
+                                      ? null
+                                      : AppColors.neutral400
+                                          .withValues(alpha: 0.6),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -1114,7 +1144,6 @@ class _AttendanceRing extends StatelessWidget {
         painter: _RingPainter(
           progress: progress,
           trackColor: AppColors.neutral200,
-          activeColor: AppColors.brandPrimary,
         ),
         child: Center(
           child: Text(
@@ -1133,19 +1162,14 @@ class _AttendanceRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter({
-    required this.progress,
-    required this.trackColor,
-    required this.activeColor,
-  });
+  const _RingPainter({required this.progress, required this.trackColor});
 
   final double progress;
   final Color trackColor;
-  final Color activeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const strokeWidth = 4.0;
+    const strokeWidth = 4.5;
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.shortestSide - strokeWidth) / 2;
 
@@ -1155,14 +1179,23 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
 
+    final rect = Rect.fromCircle(center: center, radius: radius);
     final activePaint = Paint()
-      ..color = activeColor
+      ..shader = const SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 1.5 * math.pi,
+        colors: [
+          AppColors.brandEmerald,
+          AppColors.brandAccentYellowDeep,
+          AppColors.brandEmerald,
+        ],
+      ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = strokeWidth;
 
     canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
+      rect,
       -math.pi / 2,
       2 * math.pi * progress.clamp(0.0, 1.0),
       false,
@@ -1172,7 +1205,5 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.activeColor != activeColor;
+      oldDelegate.progress != progress || oldDelegate.trackColor != trackColor;
 }

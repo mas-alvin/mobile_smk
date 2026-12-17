@@ -130,7 +130,12 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
     }).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.s16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s16,
+        108,
+      ),
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -299,11 +304,11 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
             AppSpacing.s16,
             AppSpacing.s8,
             AppSpacing.s16,
-            AppSpacing.s12,
+            108,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceCard,
-            border: Border(top: BorderSide(color: AppColors.hairline)),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.78),
+            border: const Border(top: BorderSide(color: AppColors.glassBorderLight)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,10 +395,13 @@ class _FilterChip extends StatelessWidget {
           vertical: AppSpacing.s8,
         ),
         decoration: BoxDecoration(
-          color: selected ? AppColors.brandPrimary : AppColors.surfaceCard,
+          gradient: selected ? AppColors.headerEmeraldGradient : null,
+          color: selected ? null : Colors.white.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           border: Border.all(
-            color: selected ? AppColors.brandPrimary : AppColors.hairline,
+            color: selected
+                ? AppColors.brandAccentYellow.withValues(alpha: 0.45)
+                : AppColors.glassBorderLight,
           ),
         ),
         child: Text(

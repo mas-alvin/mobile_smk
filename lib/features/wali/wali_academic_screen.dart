@@ -94,17 +94,13 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.radiusButton),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.24),
-                      ),
+                      gradient: AppColors.amtYellowGradient,
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       'Rata-rata ${student.gpa}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.brandDarkPine,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -125,7 +121,12 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s16,
+              AppSpacing.s16,
+              108,
+            ),
             children: [
               SmoothEntrance(
                 key: ValueKey<int>(subTab),
@@ -486,10 +487,13 @@ class _DayOrSemChip extends StatelessWidget {
           vertical: AppSpacing.s8,
         ),
         decoration: BoxDecoration(
-          color: selected ? AppColors.brandPrimary : AppColors.surfaceCard,
+          gradient: selected ? AppColors.headerEmeraldGradient : null,
+          color: selected ? null : Colors.white.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           border: Border.all(
-            color: selected ? AppColors.brandPrimary : AppColors.hairline,
+            color: selected
+                ? AppColors.brandAccentYellow.withValues(alpha: 0.45)
+                : AppColors.glassBorderLight,
           ),
         ),
         child: Text(

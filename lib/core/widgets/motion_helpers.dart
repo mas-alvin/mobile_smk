@@ -82,9 +82,12 @@ class _TactilePressState extends State<TactilePress> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: widget.onTap != null ? (_) => setState(() => _pressed = true) : null,
-      onTapUp: widget.onTap != null ? (_) => setState(() => _pressed = false) : null,
-      onTapCancel: widget.onTap != null ? () => setState(() => _pressed = false) : null,
+      onTapDown:
+          widget.onTap != null ? (_) => setState(() => _pressed = true) : null,
+      onTapUp:
+          widget.onTap != null ? (_) => setState(() => _pressed = false) : null,
+      onTapCancel:
+          widget.onTap != null ? () => setState(() => _pressed = false) : null,
       onTap: widget.onTap,
       child: AnimatedScale(
         scale: _pressed ? 0.98 : 1.0,
@@ -99,14 +102,14 @@ class _TactilePressState extends State<TactilePress> {
   }
 }
 
-/// Header hijau SMK Al-Mujtama' dengan sudut kiri-bawah & kanan-bawah membulat (24px),
-/// tanpa ikon hamburger menu, dipakai konsisten di semua halaman.
+/// Header gradasi Hijau Zamrud & sorot hangat Kuning AMT sesuai gambar referensi,
+/// dengan sudut kiri-bawah & kanan-bawah membulat (tanpa ikon hamburger menu).
 class SmkRoundedHeader extends StatelessWidget {
   const SmkRoundedHeader({
     super.key,
     required this.child,
     this.padding,
-    this.bottomRadius = 24,
+    this.bottomRadius = 28,
   });
 
   final Widget child;
@@ -116,22 +119,47 @@ class SmkRoundedHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.brandPrimary,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(bottomRadius),
+    return ClipRRect(
+      borderRadius: BorderRadius.vertical(
+        bottom: Radius.circular(bottomRadius),
+      ),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: AppColors.headerEmeraldGradient,
+        ),
+        child: Stack(
+          children: [
+            // Pendar halus kuning emas AMT di kanan atas seperti atmosfer logo AMT
+            Positioned(
+              top: -40,
+              right: -36,
+              child: Container(
+                width: 176,
+                height: 176,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.brandAccentYellow.withValues(alpha: 0.22),
+                      AppColors.brandAccentYellow.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: padding ??
+                  EdgeInsets.only(
+                    top: topPad + AppSpacing.s12,
+                    left: AppSpacing.s16,
+                    right: AppSpacing.s16,
+                    bottom: AppSpacing.s20,
+                  ),
+              child: child,
+            ),
+          ],
         ),
       ),
-      padding: padding ??
-          EdgeInsets.only(
-            top: topPad + AppSpacing.s12,
-            left: AppSpacing.s16,
-            right: AppSpacing.s16,
-            bottom: AppSpacing.s20,
-          ),
-      child: child,
     );
   }
 }
