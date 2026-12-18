@@ -108,6 +108,8 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                       child: Image.asset(
                         'assets/images/logo_al_mujtama.png',
                         fit: BoxFit.contain,
+                        cacheWidth: 120,
+                        gaplessPlayback: true,
                       ),
                     ),
                   const SizedBox(width: AppSpacing.s12),

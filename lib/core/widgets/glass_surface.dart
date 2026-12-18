@@ -1,11 +1,9 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 
-/// Latar belakang mesh gradasi lembut Hijau Zamrud & Kuning AMT
-/// agar efek transparansi Glassmorphism terlihat hidup di seluruh layar.
+/// Latar belakang mesh gradasi lembut Hijau Zamrud & Kuning AMT.
+/// Dibungkus RepaintBoundary agar tekstur latar hanya dirender sekali dan tidak ikut repaint saat scroll.
 class GlassMeshBackdrop extends StatelessWidget {
   const GlassMeshBackdrop({
     super.key,
@@ -13,6 +11,24 @@ class GlassMeshBackdrop extends StatelessWidget {
   });
 
   final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(
+          child: RepaintBoundary(
+            child: _StaticMeshBackground(),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class _StaticMeshBackground extends StatelessWidget {
+  const _StaticMeshBackground();
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +49,6 @@ class GlassMeshBackdrop extends StatelessWidget {
             ),
           ),
         ),
-        // Sorot lembut hijau zamrud AMT di sisi kanan atas
         Positioned(
           top: -72,
           right: -64,
@@ -51,7 +66,6 @@ class GlassMeshBackdrop extends StatelessWidget {
             ),
           ),
         ),
-        // Sorot lembut kuning keemasan AMT di sisi kiri tengah-bawah
         Positioned(
           bottom: 120,
           left: -72,
@@ -69,14 +83,13 @@ class GlassMeshBackdrop extends StatelessWidget {
             ),
           ),
         ),
-        child,
       ],
     );
   }
 }
 
-/// Kartu Glassmorphism transparan dengan efek blur latar (BackdropFilter),
-/// border specular putih halus, dan opsi aksen garis kiri semantik.
+/// Kartu Glassmorphism ringan GPU-friendly dengan gradasi frosted transparan,
+/// border specular putih halus, dan opsi aksen garis kiri semantik (tanpa BackdropFilter berat).
 class GlassContainer extends StatelessWidget {
   const GlassContainer({
     super.key,
@@ -126,6 +139,17 @@ class GlassContainer extends StatelessWidget {
             ],
           );
 
+    final baseFill = fillColor ?? AppColors.glassFillLight;
+    final Gradient resolvedGradient = gradient ??
+        LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            baseFill,
+            Color.lerp(baseFill, Colors.white, 0.22) ?? baseFill,
+          ],
+        );
+
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
@@ -133,30 +157,24 @@ class GlassContainer extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Material(
-            color: Colors.transparent,
-            child: Ink(
-              decoration: BoxDecoration(
-                color: gradient == null
-                    ? (fillColor ?? AppColors.glassFillLight)
-                    : null,
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(borderRadius),
-                border: Border.all(
-                  color: borderColor ?? AppColors.glassBorderLight,
-                  width: 1,
-                ),
+        child: Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: resolvedGradient,
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(
+                color: borderColor ?? AppColors.glassBorderLight,
+                width: 1,
               ),
-              child: onTap != null
-                  ? InkWell(
-                      onTap: onTap,
-                      borderRadius: BorderRadius.circular(borderRadius),
-                      child: inner,
-                    )
-                  : inner,
             ),
+            child: onTap != null
+                ? InkWell(
+                    onTap: onTap,
+                    borderRadius: BorderRadius.circular(borderRadius),
+                    child: inner,
+                  )
+                : inner,
           ),
         ),
       ),
@@ -164,7 +182,7 @@ class GlassContainer extends StatelessWidget {
   }
 }
 
-/// Tombol pil aksi utama bergradasi Kuning-Hijau khas logo AMT (seperti tombol Transfer referensi).
+/// Tombol pil aksi utama bergradasi Kuning-Hijau khas logo AMT.
 class AmtYellowPillButton extends StatelessWidget {
   const AmtYellowPillButton({
     super.key,
@@ -226,7 +244,7 @@ class AmtYellowPillButton extends StatelessWidget {
   }
 }
 
-/// Tombol pil kaca transparan untuk header gelap emerald-gold (seperti tombol Request referensi).
+/// Tombol pil kaca transparan ringan untuk header gelap emerald-gold.
 class DarkGlassPillButton extends StatelessWidget {
   const DarkGlassPillButton({
     super.key,
@@ -241,49 +259,89 @@ class DarkGlassPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(999),
-            child: Ink(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s12,
-                vertical: 12,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.glassFillDark,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.glassBorderDark),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 17, color: Colors.white),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s12,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.18),
+                Colors.white.withValues(alpha: 0.08),
+              ],
             ),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AppColors.glassBorderDark),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: Colors.white),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Penampil foto profil siswa: prioritas URL backend smk-pro dengan fallback aset lokal.
+class StudentPhotoImage extends StatelessWidget {
+  const StudentPhotoImage({
+    super.key,
+    required this.photoAsset,
+    this.photoUrl,
+    this.cacheWidth = 240,
+  });
+
+  final String photoAsset;
+  final String? photoUrl;
+  final int cacheWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Image.asset(
+      photoAsset,
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
+      cacheWidth: cacheWidth,
+      gaplessPlayback: true,
+    );
+
+    final url = photoUrl?.trim();
+    if (url == null || url.isEmpty) {
+      return fallback;
+    }
+
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
+      cacheWidth: cacheWidth,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => fallback,
     );
   }
 }

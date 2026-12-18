@@ -7,8 +7,8 @@ class SmoothEntrance extends StatefulWidget {
   const SmoothEntrance({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 240),
-    this.offsetY = 8,
+    this.duration = const Duration(milliseconds: 180),
+    this.offsetY = 6,
   });
 
   final Widget child;
@@ -22,7 +22,6 @@ class SmoothEntrance extends StatefulWidget {
 class _SmoothEntranceState extends State<SmoothEntrance>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _opacity;
   late final Animation<Offset> _slide;
 
   @override
@@ -33,7 +32,6 @@ class _SmoothEntranceState extends State<SmoothEntrance>
       parent: _controller,
       curve: Curves.easeOutCubic,
     );
-    _opacity = curved;
     _slide = Tween<Offset>(
       begin: Offset(0, widget.offsetY / 100),
       end: Offset.zero,
@@ -49,8 +47,7 @@ class _SmoothEntranceState extends State<SmoothEntrance>
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
+    return RepaintBoundary(
       child: SlideTransition(
         position: _slide,
         child: widget.child,

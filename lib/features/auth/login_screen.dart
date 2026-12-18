@@ -52,6 +52,95 @@ class _LoginScreenState extends State<LoginScreen> {
     await widget.state.signInWithGoogle();
   }
 
+  void _openServerConfigSheet(BuildContext context) {
+    final urlController =
+        TextEditingController(text: widget.state.apiBaseUrl);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(minWidth: double.infinity),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: Container(
+            width: double.infinity,
+            color: Colors.white.withValues(alpha: 0.98),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s16,
+                  AppSpacing.s20,
+                  AppSpacing.s24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Alamat Server SMK Pro', style: AppTypography.h2),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Sesuaikan URL backend Laravel smk-pro (emulator, IP Wi-Fi lokal, atau domain).',
+                      style: AppTypography.caption,
+                    ),
+                    const SizedBox(height: AppSpacing.s16),
+                    TextField(
+                      controller: urlController,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        hintText: 'http://10.0.2.2:5253',
+                        prefixIcon: Icon(Icons.dns_outlined, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
+                    Wrap(
+                      spacing: AppSpacing.s8,
+                      runSpacing: AppSpacing.s8,
+                      children: [
+                        ActionChip(
+                          label: const Text('Localhost (localhost:5253)'),
+                          onPressed: () =>
+                              urlController.text = 'http://localhost:5253',
+                        ),
+                        ActionChip(
+                          label: const Text('Emulator (10.0.2.2:5253)'),
+                          onPressed: () =>
+                              urlController.text = 'http://10.0.2.2:5253',
+                        ),
+                        ActionChip(
+                          label: const Text('smk.sobatpermata.my.id'),
+                          onPressed: () => urlController.text =
+                              'https://smk.sobatpermata.my.id',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.s20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          widget.state.setApiBaseUrl(urlController.text);
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Simpan Alamat Server'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,26 +149,46 @@ class _LoginScreenState extends State<LoginScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              if (widget.onBackToWelcome != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.s8,
-                      AppSpacing.s4,
-                      AppSpacing.s8,
-                      0,
-                    ),
-                    child: IconButton(
-                      tooltip: 'Kembali ke beranda awal',
-                      onPressed: widget.onBackToWelcome,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s8,
+                  AppSpacing.s4,
+                  AppSpacing.s12,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    if (widget.onBackToWelcome != null)
+                      IconButton(
+                        tooltip: 'Kembali ke beranda awal',
+                        onPressed: widget.onBackToWelcome,
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: AppColors.neutral900,
+                        ),
+                      )
+                    else
+                      const SizedBox(width: AppSpacing.s8),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () => _openServerConfigSheet(context),
                       icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppColors.neutral900,
+                        Icons.dns_outlined,
+                        size: 16,
+                        color: AppColors.brandPrimary,
+                      ),
+                      label: const Text(
+                        'Server SMK Pro',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.brandPrimary,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
+              ),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
@@ -102,6 +211,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   width: 56,
                                   height: 56,
                                   fit: BoxFit.contain,
+                                  cacheWidth: 180,
+                                  gaplessPlayback: true,
                                 ),
                                 const SizedBox(height: AppSpacing.s12),
                                 Text(

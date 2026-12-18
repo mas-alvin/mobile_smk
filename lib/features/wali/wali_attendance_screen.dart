@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
@@ -443,10 +441,15 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
 
 /// Modal bottom sheet Pengajuan Izin / Sakit Online (Date Picker + Validasi).
 void showAjukanIzinSheet(BuildContext context, AppState state) {
-  String selectedType = 'Izin Sakit';
+  final availableTypes = state.permissionTypes;
+  String selectedType = availableTypes.isNotEmpty
+      ? availableTypes.first.name
+      : 'Izin Sakit';
+  int? selectedTypeId =
+      availableTypes.isNotEmpty ? availableTypes.first.id : null;
   String selectedFile = 'surat_dokter_raziqin.jpg';
-  DateTime startDate = DateTime(2026, 12, 18);
-  DateTime endDate = DateTime(2026, 12, 18);
+  DateTime startDate = DateTime.now();
+  DateTime endDate = DateTime.now();
   String? reasonError;
   final reasonController = TextEditingController();
 
@@ -476,11 +479,9 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Container(
-                  width: double.infinity,
-                  color: Colors.white.withValues(alpha: 0.96),
+              child: Container(
+                width: double.infinity,
+                color: Colors.white.withValues(alpha: 0.98),
                   child: SafeArea(
                     top: false,
                     child: SingleChildScrollView(
@@ -533,18 +534,16 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
                     spacing: AppSpacing.s8,
                     runSpacing: AppSpacing.s8,
                     children: [
-                      for (final t in [
-                        'Izin Sakit',
-                        'Izin Keluarga',
-                        'Dispensasi Lomba / Dinas',
-                      ])
+                      for (final opt in availableTypes)
                         ChoiceChip(
-                          label: Text(t),
-                          selected: selectedType == t,
+                          label: Text(opt.name),
+                          selected: selectedType == opt.name,
                           selectedColor: AppColors.brandSoft,
                           shape: const StadiumBorder(),
-                          onSelected: (_) =>
-                              setModalState(() => selectedType = t),
+                          onSelected: (_) => setModalState(() {
+                            selectedType = opt.name;
+                            selectedTypeId = opt.id;
+                          }),
                         ),
                     ],
                   ),
@@ -728,6 +727,9 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
                           dateRange: formattedRange,
                           reason: cleanReason,
                           attachmentName: selectedFile,
+                          startDate: startDate,
+                          endDate: endDate,
+                          permissionTypeId: selectedTypeId,
                         );
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -747,7 +749,6 @@ void showAjukanIzinSheet(BuildContext context, AppState state) {
                   ),
                 ),
               ),
-            ),
           );
         },
       );

@@ -19,6 +19,8 @@ class SchoolLogoBadge extends StatelessWidget {
       child: Image.asset(
         'assets/images/logo_al_mujtama.png',
         fit: BoxFit.contain,
+        cacheWidth: 160,
+        gaplessPlayback: true,
       ),
     );
   }

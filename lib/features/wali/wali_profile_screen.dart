@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
@@ -87,6 +85,8 @@ class WaliProfileScreen extends StatelessWidget {
                             child: Image.asset(
                               'assets/images/logo_al_mujtama.png',
                               fit: BoxFit.contain,
+                              cacheWidth: 120,
+                              gaplessPlayback: true,
                             ),
                           ),
                           const Expanded(
@@ -147,10 +147,10 @@ class WaliProfileScreen extends StatelessWidget {
                   boxShadow: AppSpacing.elevation2,
                 ),
                 child: ClipOval(
-                  child: Image.asset(
-                    student.photoAsset,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
+                  child: StudentPhotoImage(
+                    photoAsset: student.photoAsset,
+                    photoUrl: student.photoUrl,
+                    cacheWidth: 288,
                   ),
                 ),
               ),
@@ -281,15 +281,93 @@ class WaliProfileScreen extends StatelessWidget {
 
   void _openSchoolSyncSheet(BuildContext context) {
     final student = state.activeStudent;
-    _showGlassInfoSheet(
+    final urlController = TextEditingController(text: state.apiBaseUrl);
+    _showFrostedSheet(
       context: context,
-      title: 'Sinkronisasi & Info Sekolah',
-      subtitle: student.institutionName,
-      rows: [
-        ('Status Koneksi', state.isOffline ? 'Mode Offline' : 'Terhubung'),
-        ('Sinkronisasi Terakhir', state.lastSyncedAt),
-        ('Alamat Sekolah', student.institutionAddress),
-      ],
+      child: ListenableBuilder(
+        listenable: state,
+        builder: (sheetCtx, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Sinkronisasi & Info Sekolah', style: AppTypography.h2),
+            const SizedBox(height: 2),
+            Text(student.institutionName, style: AppTypography.caption),
+            const SizedBox(height: AppSpacing.s16),
+            _SheetInfoRow(
+              label: 'Status Koneksi',
+              value: state.isConnectedToBackend && !state.isOffline
+                  ? 'Terhubung Langsung'
+                  : 'Mode Offline (Cache Lokal)',
+            ),
+            const Divider(color: AppColors.hairline, height: 16),
+            _SheetInfoRow(
+              label: 'Sinkronisasi Terakhir',
+              value: state.lastSyncedAt,
+            ),
+            const Divider(color: AppColors.hairline, height: 16),
+            _SheetInfoRow(
+              label: 'Alamat Sekolah',
+              value: student.institutionAddress,
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            Text('URL Backend SMK Pro', style: AppTypography.label),
+            const SizedBox(height: AppSpacing.s8),
+            TextField(
+              controller: urlController,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                hintText: 'http://10.0.2.2:5253',
+                prefixIcon: Icon(Icons.dns_outlined, size: 18),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      state.setApiBaseUrl(urlController.text);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('URL server disimpan: ${state.apiBaseUrl}'),
+                        ),
+                      );
+                    },
+                    child: const Text('Simpan URL'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: state.isLoading
+                        ? null
+                        : () async {
+                            state.setApiBaseUrl(urlController.text);
+                            final ok = await state.syncFromServer();
+                            if (!sheetCtx.mounted) return;
+                            Navigator.pop(sheetCtx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Data portal berhasil disinkronkan dari SMK Pro.'
+                                      : (state.lastSyncError ??
+                                          'Server belum terjangkau, menggunakan cache lokal.'),
+                                ),
+                              ),
+                            );
+                          },
+                    child: Text(
+                      state.isLoading ? 'Menyinkronkan...' : 'Sinkronkan',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -311,49 +389,46 @@ class WaliProfileScreen extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.96),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
-                ),
-                border: Border(
-                  top: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.95),
-                    width: 1,
-                  ),
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.98),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.95),
+                  width: 1,
                 ),
               ),
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s20,
-                    AppSpacing.s12,
-                    AppSpacing.s20,
-                    AppSpacing.s24,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: AppSpacing.s16),
-                          decoration: BoxDecoration(
-                            color: AppColors.neutral200,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s12,
+                  AppSpacing.s20,
+                  AppSpacing.s24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: AppSpacing.s16),
+                        decoration: BoxDecoration(
+                          color: AppColors.neutral200,
+                          borderRadius: BorderRadius.circular(999),
                         ),
                       ),
-                      child,
-                    ],
-                  ),
+                    ),
+                    child,
+                  ],
                 ),
               ),
             ),
@@ -381,30 +456,7 @@ class WaliProfileScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.s16),
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(color: AppColors.hairline, height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    rows[i].$1,
-                    style: AppTypography.caption.copyWith(fontSize: 13),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    rows[i].$2,
-                    textAlign: TextAlign.end,
-                    style: AppTypography.title.copyWith(
-                      fontSize: 13,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _SheetInfoRow(label: rows[i].$1, value: rows[i].$2),
           ],
         ],
       ),
@@ -574,6 +626,44 @@ class _ProfileMenuRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SheetInfoRow extends StatelessWidget {
+  const _SheetInfoRow({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 2,
+          child: Text(
+            label,
+            style: AppTypography.caption.copyWith(fontSize: 13),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(
+          flex: 3,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: AppTypography.title.copyWith(
+              fontSize: 13,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -63,6 +63,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     width: 28,
                     height: 28,
                     fit: BoxFit.contain,
+                    cacheWidth: 100,
+                    gaplessPlayback: true,
                   ),
                   const SizedBox(width: AppSpacing.s8),
                   const Expanded(
@@ -110,6 +112,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     child: Image.asset(
                       'assets/images/welcome_onboarding.jpg',
                       fit: BoxFit.contain,
+                      cacheWidth: 800,
+                      gaplessPlayback: true,
                     ),
                   ),
                 ),

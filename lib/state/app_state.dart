@@ -1,13 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/models/school_models.dart';
+import 'package:mobile_smk/services/smk_api_service.dart';
 
 /// State utama Portal Wali Siswa SMK Al-Mujtama' (sinkron dengan skema data smk-pro).
 class AppState extends ChangeNotifier {
-  AppState({bool initialAuthenticated = false})
-      : _isAuthenticated = initialAuthenticated {
+  AppState({
+    bool initialAuthenticated = false,
+    SmkApiService? apiService,
+  })  : _isAuthenticated = initialAuthenticated,
+        _apiService = apiService ?? SmkApiService() {
     _seedData();
   }
+
+  final SmkApiService _apiService;
+  String? _authToken;
+  bool _isConnectedToBackend = false;
+  String? _lastSyncError;
 
   bool _isAuthenticated;
   bool _isSigningIn = false;
@@ -27,10 +36,10 @@ class AppState extends ChangeNotifier {
   bool _notifyPermission = true;
 
   // Data siswa aktif sesuai CleanMasterSeeder smk-pro
-  final StudentProfile student = const StudentProfile(
+  StudentProfile student = const StudentProfile(
     nisn: '0081234567',
-    name: 'Ahmad Raziqin',
-    shortName: 'Raziqin',
+    name: 'Alfiansyah',
+    shortName: 'Alfian',
     rombel: 'XII RPL A',
     unitLabel: 'Putra',
     jurusan: 'Pengembangan Perangkat Lunak & Gim',
@@ -60,12 +69,17 @@ class AppState extends ChangeNotifier {
     photoAsset: 'assets/images/santri_abdullah.jpg',
   );
 
-  late final List<SchoolNotification> notifications;
-  late final List<AgentMessage> agentMessages;
-  late final List<PermissionRequest> permissions;
+  late List<SchoolNotification> notifications;
+  late List<AgentMessage> agentMessages;
+  late List<PermissionRequest> permissions;
+  List<PermissionTypeOption> permissionTypes = const [
+    PermissionTypeOption(id: 1, code: 'SAKIT', name: 'Izin Sakit'),
+    PermissionTypeOption(id: 2, code: 'IZIN', name: 'Izin Keluarga'),
+    PermissionTypeOption(id: 3, code: 'DISPENSASI', name: 'Dispensasi Lomba / Dinas'),
+  ];
 
   // Status kehadiran Desember 2026 untuk kalender presensi (libur Jumat di smk-pro)
-  final Map<int, AttendanceStatus> decemberCalendarStatuses = {
+  Map<int, AttendanceStatus> decemberCalendarStatuses = {
     1: AttendanceStatus.hadir,
     2: AttendanceStatus.hadir,
     3: AttendanceStatus.hadir,
@@ -84,7 +98,7 @@ class AppState extends ChangeNotifier {
   };
 
   // Log tap gerbang RFID (mengacu aturan AttendanceRule smk-pro 06:30-07:00 tepat waktu)
-  final List<GateAttendanceLog> gateLogs = const [
+  List<GateAttendanceLog> gateLogs = const [
     GateAttendanceLog(
       dateLabel: 'Kamis, 17 Des 2026',
       dayNumber: 17,
@@ -124,7 +138,7 @@ class AppState extends ChangeNotifier {
   ];
 
   // Log kehadiran per mata pelajaran dari Jurnal Mapel smk-pro
-  final List<SubjectAttendanceLog> subjectLogs = const [
+  List<SubjectAttendanceLog> subjectLogs = const [
     SubjectAttendanceLog(
       subject: 'Pemrograman Web & API',
       teacher: 'Ahmad Fauzi, S.Kom., M.T.',
@@ -152,7 +166,7 @@ class AppState extends ChangeNotifier {
   ];
 
   // Daftar Nilai Rapor sesuai Subject CleanMasterSeeder smk-pro
-  final List<SubjectGrade> reportGrades = const [
+  List<SubjectGrade> reportGrades = const [
     SubjectGrade(
       subjectCode: 'PPLG-WEB',
       subject: 'Pemrograman Web & API',
@@ -244,7 +258,7 @@ class AppState extends ChangeNotifier {
   ];
 
   // Jadwal KBM 6 hari aktif (Sabtu-Kamis, Jumat libur default smk-pro)
-  final List<LessonScheduleItem> weeklySchedule = const [
+  List<LessonScheduleItem> weeklySchedule = const [
     LessonScheduleItem(
       day: 'Sabtu',
       jpSlot: 'JP 1',
@@ -365,7 +379,7 @@ class AppState extends ChangeNotifier {
   ];
 
   // Agenda Kalender Akademik Desember 2026 (selaras kategori PKL, Ujian, Kegiatan, Libur di smk-pro)
-  final List<AcademicCalendarEvent> academicEvents = const [
+  List<AcademicCalendarEvent> academicEvents = const [
     AcademicCalendarEvent(
       title: 'Penilaian Akhir Semester (PAS) Ganjil',
       dateRange: '7 - 12 Des 2026',
@@ -414,7 +428,7 @@ class AppState extends ChangeNotifier {
         id: 'ntf_1',
         category: NotificationCategory.tepatWaktu,
         categoryLabel: 'Hadir Tepat Waktu',
-        title: 'Ahmad Raziqin hadir tepat waktu di sekolah',
+        title: 'Alfiansyah hadir tepat waktu di sekolah',
         body:
             'Tercatat tap kartu RFID pada 06:34:12 WIB di Gerbang Utama Putra #01 sebelum batas 07:00 WIB.',
         timestampWib: 'Hari ini • 06:34 WIB',
@@ -440,7 +454,7 @@ class AppState extends ChangeNotifier {
         categoryLabel: 'Terlambat',
         title: 'Keterlambatan masuk gerbang (+12 menit)',
         body:
-            'Ahmad Raziqin tap masuk pada 07:12:08 WIB (batas tepat waktu 07:00 WIB). Harap perhatikan jam keberangkatan.',
+            'Alfiansyah tap masuk pada 07:12:08 WIB (batas tepat waktu 07:00 WIB). Harap perhatikan jam keberangkatan.',
         timestampWib: '05 Des 2026 • 07:12 WIB',
         stripeColor: AppColors.warning,
         icon: Icons.schedule_rounded,
@@ -466,7 +480,7 @@ class AppState extends ChangeNotifier {
       AgentMessage(
         id: 'ag_1',
         text:
-            'Assalamualaikum Bapak/Ibu Wali dari Ahmad Raziqin. Hari ini siswa tercatat Hadir Tepat Waktu pukul 06:34:12 WIB di Gerbang Utama Putra #01.',
+            'Assalamualaikum Bapak/Ibu Wali dari Alfiansyah. Hari ini siswa tercatat Hadir Tepat Waktu pukul 06:34:12 WIB di Gerbang Utama Putra #01.',
         timestampWib: '06:35 WIB',
         isFromUser: false,
       ),
@@ -510,6 +524,9 @@ class AppState extends ChangeNotifier {
   int get academicSubTab => _academicSubTab;
   bool get isLoading => _isLoading;
   bool get isOffline => _isOffline;
+  bool get isConnectedToBackend => _isConnectedToBackend;
+  String get apiBaseUrl => _apiService.baseUrl;
+  String? get lastSyncError => _lastSyncError;
   String get lastSyncedAt => _lastSyncedAt;
 
   bool get notifyOnTime => _notifyOnTime;
@@ -522,6 +539,14 @@ class AppState extends ChangeNotifier {
   int get unreadNotificationsCount =>
       notifications.where((n) => n.isUnread).length;
 
+  void setApiBaseUrl(String rawUrl) {
+    _apiService.baseUrl = rawUrl;
+    _lastSyncError = null;
+    notifyListeners();
+  }
+
+  /// Login akun siswa: menghubungkan ke backend smk-pro bila tersedia,
+  /// atau beralih ke mode offline lokal ketika server tidak terjangkau.
   Future<String?> signInWithStudentAccount({
     required String nisnOrUsername,
     required String password,
@@ -537,19 +562,74 @@ class AppState extends ChangeNotifier {
     }
 
     _isSigningIn = true;
+    _lastSyncError = null;
     notifyListeners();
-    await Future<void>.delayed(const Duration(milliseconds: 220));
-    _isSigningIn = false;
-    _isAuthenticated = true;
-    _waliTabIndex = 0;
-    notifyListeners();
-    return null;
+
+    try {
+      final res = await _apiService.login(
+        identifier: cleanId,
+        password: cleanPw,
+      );
+      _authToken = res['token']?.toString();
+      final portal = res['portal'];
+      if (portal is Map<String, dynamic>) {
+        applyPortalPayload(
+          portal,
+          syncedAt: res['synced_at']?.toString(),
+        );
+      }
+      _isOffline = false;
+      _isConnectedToBackend = true;
+      _isSigningIn = false;
+      _isAuthenticated = true;
+      _waliTabIndex = 0;
+      notifyListeners();
+      return null;
+    } on SmkApiResponseException catch (e) {
+      _isSigningIn = false;
+      _lastSyncError = e.message;
+      notifyListeners();
+      return e.message;
+    } on SmkApiConnectionException catch (e) {
+      _authToken = null;
+      _isConnectedToBackend = false;
+      _isOffline = true;
+      _lastSyncError = e.message;
+      _isSigningIn = false;
+      _isAuthenticated = true;
+      _waliTabIndex = 0;
+      notifyListeners();
+      return null;
+    }
   }
 
-  Future<void> signInWithGoogle() async {
+  Future<void> signInWithGoogle({String? email}) async {
     _isSigningIn = true;
+    _lastSyncError = null;
     notifyListeners();
-    await Future<void>.delayed(const Duration(milliseconds: 220));
+
+    try {
+      final res = await _apiService.loginWithGoogle(email: email);
+      _authToken = res['token']?.toString();
+      final portal = res['portal'];
+      if (portal is Map<String, dynamic>) {
+        applyPortalPayload(
+          portal,
+          syncedAt: res['synced_at']?.toString(),
+        );
+      }
+      _isOffline = false;
+      _isConnectedToBackend = true;
+    } on SmkApiResponseException catch (e) {
+      _lastSyncError = e.message;
+      _isOffline = true;
+      _isConnectedToBackend = false;
+    } on SmkApiConnectionException catch (e) {
+      _lastSyncError = e.message;
+      _isOffline = true;
+      _isConnectedToBackend = false;
+    }
+
     _isSigningIn = false;
     _isAuthenticated = true;
     _waliTabIndex = 0;
@@ -557,9 +637,161 @@ class AppState extends ChangeNotifier {
   }
 
   void signOut() {
+    _authToken = null;
+    _isConnectedToBackend = false;
+    _lastSyncError = null;
+    _isOffline = false;
+    _seedData();
     _isAuthenticated = false;
     _waliTabIndex = 0;
     notifyListeners();
+  }
+
+  /// Terapkan payload nyata dari endpoint `/api/mobile/v1/portal` ke state UI.
+  void applyPortalPayload(
+    Map<String, dynamic> portal, {
+    String? syncedAt,
+  }) {
+    final studentMap = portal['student'];
+    if (studentMap is Map<String, dynamic>) {
+      student = StudentProfile.fromJson(studentMap);
+    }
+
+    final rawCalendar = portal['calendar_statuses'];
+    if (rawCalendar is Map<String, dynamic>) {
+      final parsedCalendar = <int, AttendanceStatus>{};
+      rawCalendar.forEach((key, value) {
+        final day = int.tryParse(key);
+        if (day != null) {
+          parsedCalendar[day] = parseAttendanceStatus(value?.toString());
+        }
+      });
+      decemberCalendarStatuses = parsedCalendar;
+    }
+
+    final rawGateLogs = portal['gate_logs'];
+    if (rawGateLogs is List) {
+      gateLogs = rawGateLogs
+          .whereType<Map<String, dynamic>>()
+          .map(GateAttendanceLog.fromJson)
+          .toList();
+    }
+
+    final rawSubjectLogs = portal['subject_logs'];
+    if (rawSubjectLogs is List) {
+      subjectLogs = rawSubjectLogs
+          .whereType<Map<String, dynamic>>()
+          .map(SubjectAttendanceLog.fromJson)
+          .toList();
+    }
+
+    final rawGrades = portal['report_grades'];
+    if (rawGrades is List && rawGrades.isNotEmpty) {
+      reportGrades = rawGrades
+          .whereType<Map<String, dynamic>>()
+          .map(SubjectGrade.fromJson)
+          .toList();
+    }
+
+    final rawSchedules = portal['weekly_schedule'];
+    if (rawSchedules is List && rawSchedules.isNotEmpty) {
+      weeklySchedule = rawSchedules
+          .whereType<Map<String, dynamic>>()
+          .map(LessonScheduleItem.fromJson)
+          .toList();
+    }
+
+    final rawEvents = portal['academic_events'];
+    if (rawEvents is List && rawEvents.isNotEmpty) {
+      academicEvents = rawEvents
+          .whereType<Map<String, dynamic>>()
+          .map(AcademicCalendarEvent.fromJson)
+          .toList();
+    }
+
+    final rawPermissions = portal['permissions'];
+    if (rawPermissions is List) {
+      permissions = rawPermissions
+          .whereType<Map<String, dynamic>>()
+          .map(PermissionRequest.fromJson)
+          .toList();
+    }
+
+    final rawPermTypes = portal['permission_types'];
+    if (rawPermTypes is List && rawPermTypes.isNotEmpty) {
+      permissionTypes = rawPermTypes
+          .whereType<Map<String, dynamic>>()
+          .map(PermissionTypeOption.fromJson)
+          .toList();
+    }
+
+    final rawNotifs = portal['notifications'];
+    if (rawNotifs is List) {
+      notifications = rawNotifs
+          .whereType<Map<String, dynamic>>()
+          .map(SchoolNotification.fromJson)
+          .toList();
+    }
+
+    if (syncedAt != null && syncedAt.trim().isNotEmpty) {
+      _lastSyncedAt = syncedAt.trim();
+    }
+    agentMessages = [
+      AgentMessage(
+        id: 'ag_live_1',
+        text:
+            'Assalamualaikum Bapak/Ibu Wali dari ${student.name} (${student.rombel}). Hari ini status presensi tercatat ${student.todayStatus} (${student.todayTimeWib}) di ${student.gateName}.',
+        timestampWib: _lastSyncedAt,
+        isFromUser: false,
+      ),
+      AgentMessage(
+        id: 'ag_live_2',
+        text:
+            'Data tersinkron langsung dari server SMK Pro. Silakan tanyakan kehadiran, nilai, jadwal, atau ajukan izin.',
+        timestampWib: _lastSyncedAt,
+        isFromUser: false,
+      ),
+    ];
+    notifyListeners();
+  }
+
+  /// Tarik ulang data terbaru dari server smk-pro.
+  Future<bool> syncFromServer() async {
+    if (_authToken == null) {
+      triggerBriefSync();
+      return false;
+    }
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final res = await _apiService.fetchPortal(token: _authToken!);
+      final portal = res['portal'];
+      if (portal is Map<String, dynamic>) {
+        applyPortalPayload(
+          portal,
+          syncedAt: res['synced_at']?.toString(),
+        );
+      }
+      _isOffline = false;
+      _isConnectedToBackend = true;
+      _lastSyncError = null;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on SmkApiResponseException catch (e) {
+      _isLoading = false;
+      _lastSyncError = e.message;
+      notifyListeners();
+      return false;
+    } on SmkApiConnectionException catch (e) {
+      _isLoading = false;
+      _isOffline = true;
+      _lastSyncError = e.message;
+      notifyListeners();
+      return false;
+    }
   }
 
   void setWaliTabIndex(int index) {
@@ -611,6 +843,10 @@ class AppState extends ChangeNotifier {
   }
 
   void triggerBriefSync() {
+    if (_authToken != null) {
+      syncFromServer();
+      return;
+    }
     _isLoading = true;
     notifyListeners();
     Future<void>.delayed(const Duration(milliseconds: 300), () {
@@ -641,6 +877,19 @@ class AppState extends ChangeNotifier {
       notifications[idx].isUnread = false;
       notifyListeners();
     }
+    if (_authToken != null) {
+      _apiService
+          .confirmNotification(token: _authToken!, id: id)
+          .then((res) {
+        final portal = res['portal'];
+        if (portal is Map<String, dynamic>) {
+          applyPortalPayload(
+            portal,
+            syncedAt: res['synced_at']?.toString(),
+          );
+        }
+      }).catchError((_) {});
+    }
   }
 
   void askAmtAgent(String rawQuery) {
@@ -656,6 +905,32 @@ class AppState extends ChangeNotifier {
       ),
     );
 
+    if (_authToken != null && !_isOffline) {
+      notifyListeners();
+      _apiService.askAgent(token: _authToken!, query: q).then((res) {
+        final reply = res['reply']?.toString().trim();
+        final time = res['timestamp_wib']?.toString().trim() ?? 'Baru saja';
+        if (reply != null && reply.isNotEmpty) {
+          agentMessages.add(
+            AgentMessage(
+              id: 'a_${DateTime.now().microsecondsSinceEpoch}',
+              text: reply,
+              timestampWib: time,
+              isFromUser: false,
+            ),
+          );
+          notifyListeners();
+        }
+      }).catchError((_) {
+        _appendLocalAgentReply(q);
+      });
+      return;
+    }
+
+    _appendLocalAgentReply(q);
+  }
+
+  void _appendLocalAgentReply(String q) {
     final lower = q.toLowerCase();
     String answer;
     if (lower.contains('absen') || lower.contains('hadir') || lower.contains('gerbang')) {
@@ -686,12 +961,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void submitPermission({
+  Future<bool> submitPermission({
     required String type,
     required String dateRange,
     required String reason,
     required String attachmentName,
-  }) {
+    DateTime? startDate,
+    DateTime? endDate,
+    int? permissionTypeId,
+  }) async {
     final nextNum = 92 + permissions.length;
     permissions.insert(
       0,
@@ -723,6 +1001,48 @@ class AppState extends ChangeNotifier {
       ),
     );
     notifyListeners();
+
+    if (_authToken == null) return false;
+
+    String fmtIso(DateTime d) {
+      final m = d.month.toString().padLeft(2, '0');
+      final day = d.day.toString().padLeft(2, '0');
+      return '${d.year}-$m-$day';
+    }
+
+    final start = startDate ?? DateTime.now();
+    final end = endDate ?? start;
+
+    try {
+      final res = await _apiService.submitPermission(
+        token: _authToken!,
+        permissionTypeId: permissionTypeId,
+        typeName: type,
+        startDate: fmtIso(start),
+        endDate: fmtIso(end),
+        reason: reason,
+        attachmentName: attachmentName,
+      );
+      final portal = res['portal'];
+      if (portal is Map<String, dynamic>) {
+        applyPortalPayload(
+          portal,
+          syncedAt: res['synced_at']?.toString(),
+        );
+      }
+      _isOffline = false;
+      _isConnectedToBackend = true;
+      return true;
+    } on SmkApiResponseException catch (e) {
+      _lastSyncError = e.message;
+      notifyListeners();
+      return false;
+    } on SmkApiConnectionException catch (e) {
+      _isOffline = true;
+      _lastSyncError = e.message;
+      notifyListeners();
+      return false;
+    }
   }
 
   void setNotificationPreference({

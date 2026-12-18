@@ -42,7 +42,7 @@ void main() {
     // Beranda Wali Siswa: Kartu Pelajar ringkas tanpa NISN/RFID/Unit & Akses Cepat 6 menu
     expect(find.byIcon(Icons.menu_rounded), findsNothing);
     expect(find.byType(AttendanceStatusCard), findsNothing);
-    expect(find.text('Ahmad Raziqin'), findsWidgets);
+    expect(find.text('Alfiansyah'), findsWidgets);
     expect(find.text('Pengembangan Perangkat Lunak & Gim'), findsOneWidget);
     expect(find.text('Rapor 89.4'), findsOneWidget);
     expect(find.text('0081234567'), findsNothing);
@@ -195,5 +195,63 @@ void main() {
 
     expect(find.text('Masuk Akun'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
+  });
+
+  test('AppState.applyPortalPayload menghidrasi data nyata SMK Pro & normalisasi Server URL', () {
+    final state = AppState(initialAuthenticated: true);
+    state.setApiBaseUrl('smk.sobatpermata.my.id/');
+    expect(state.apiBaseUrl, 'http://smk.sobatpermata.my.id');
+
+    state.applyPortalPayload({
+      'student': {
+        'nisn': '0099887766',
+        'name': 'Muhammad Zainal Arifin',
+        'short_name': 'Zainal',
+        'rombel': 'XI TKJ B',
+        'unit_label': 'Putra',
+        'jurusan': 'Teknik Jaringan Komputer',
+        'jurusan_code': 'TJKT',
+        'rfid_uid': 'RFID-TJKT-09',
+        'academic_year': '2026/2027',
+        'semester': 'Ganjil',
+        'today_status': 'Hadir Tepat Waktu',
+        'today_time_wib': '06:40:00 WIB',
+        'gate_name': 'Gerbang Selatan',
+        'homeroom_teacher': 'Budi Hartono, S.Kom.',
+        'bk_counselor': 'Rahmawati, S.Pd.',
+        'attendance_percent': '100.0%',
+        'present_days_count': 12,
+        'effective_days_count': 12,
+        'late_count': 0,
+        'absent_count': 0,
+        'achievement_points': 75,
+        'violation_points': 0,
+        'gpa': '91.5',
+        'competency_predicate': 'Kompeten Sangat Baik — TJKT',
+        'is_present_today': true,
+      },
+      'gate_logs': [
+        {
+          'date_label': 'Jumat, 18 Des 2026',
+          'day_number': 18,
+          'status': 'hadir',
+          'tap_in_wib': '06:40:00 WIB',
+          'tap_out_wib': '15:00:00 WIB',
+          'gate_name': 'Gerbang Selatan',
+          'note': 'Tap masuk terverifikasi',
+        },
+      ],
+      'permission_types': [
+        {'id': 7, 'code': 'SAKIT', 'name': 'Sakit Rawat Jalan'},
+      ],
+    }, syncedAt: '09:15 WIB');
+
+    expect(state.activeStudent.name, 'Muhammad Zainal Arifin');
+    expect(state.activeStudent.nisn, '0099887766');
+    expect(state.activeStudent.rombel, 'XI TKJ B');
+    expect(state.gateLogs.single.gateName, 'Gerbang Selatan');
+    expect(state.permissionTypes.single.id, 7);
+    expect(state.lastSyncedAt, '09:15 WIB');
+    state.dispose();
   });
 }

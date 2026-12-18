@@ -69,6 +69,8 @@ class _SplashScreenState extends State<SplashScreen>
                     width: 82,
                     height: 82,
                     fit: BoxFit.contain,
+                    cacheWidth: 256,
+                    gaplessPlayback: true,
                   ),
                   const SizedBox(height: AppSpacing.s16),
                   Text(

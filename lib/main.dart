@@ -30,6 +30,7 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
   late final AppState _appState;
   late bool _splashDone;
   late bool _welcomeDone;
+  bool _imagesPrecached = false;
 
   @override
   void initState() {
@@ -37,6 +38,35 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
     _appState = AppState(initialAuthenticated: widget.initialAuthenticated);
     _splashDone = !widget.showSplash;
     _welcomeDone = !widget.showWelcome || widget.initialAuthenticated;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_imagesPrecached) {
+      _imagesPrecached = true;
+      precacheImage(
+        const ResizeImage(
+          AssetImage('assets/images/logo_al_mujtama.png'),
+          width: 256,
+        ),
+        context,
+      );
+      precacheImage(
+        const ResizeImage(
+          AssetImage('assets/images/santri_abdullah.jpg'),
+          width: 288,
+        ),
+        context,
+      );
+      precacheImage(
+        const ResizeImage(
+          AssetImage('assets/images/welcome_onboarding.jpg'),
+          width: 800,
+        ),
+        context,
+      );
+    }
   }
 
   @override

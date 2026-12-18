@@ -52,9 +52,13 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
     final topPad = MediaQuery.of(context).padding.top;
     final latestMessages = widget.state.notifications.take(2).toList();
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
+    return RefreshIndicator(
+      color: AppColors.brandPrimary,
+      onRefresh: widget.state.syncFromServer,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        children: [
         // Bagian atas gradasi Hijau Zamrud + Kuning AMT dengan kontrol kaca transparan
         DecoratedBox(
           decoration: const BoxDecoration(
@@ -98,6 +102,8 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
                           child: Image.asset(
                             'assets/images/logo_al_mujtama.png',
                             fit: BoxFit.contain,
+                            cacheWidth: 120,
+                            gaplessPlayback: true,
                           ),
                         ),
                         const SizedBox(width: AppSpacing.s12),
@@ -270,16 +276,16 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 84),
+                  const SizedBox(height: 112),
                 ],
               ),
             ],
           ),
         ),
 
-        // Kartu Pelajar dinaikkan melampaui batas lengkung lembaran putih agar tidak ada strip putih di atas kartu
+        // Kartu Pelajar naik menumpu transisi mulus di atas lembaran putih (tanpa celah atau garis pemotong sudut)
         Transform.translate(
-          offset: const Offset(0, -64),
+          offset: const Offset(0, -92),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -294,21 +300,15 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.white.withValues(alpha: 0.92),
-                        const Color(0xFFF6FAEE).withValues(alpha: 0.74),
+                        const Color(0xFFF4FAF6),
+                        const Color(0xFFF6FAEE).withValues(alpha: 0.78),
                         const Color(0xFFEAF5EF).withValues(alpha: 0.36),
                         Colors.transparent,
                       ],
-                      stops: const [0.0, 0.18, 0.50, 1.0],
+                      stops: const [0.0, 0.20, 0.52, 1.0],
                     ),
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(28),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.95),
-                        width: 1.2,
-                      ),
                     ),
                   ),
                 ),
@@ -318,7 +318,7 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
                   AppSpacing.s16,
                   0,
                   AppSpacing.s16,
-                  172, // ruang lega + kompensasi offset -64 di atas floating navbar
+                  200, // ruang lega + kompensasi offset -92 di atas floating navbar
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -496,6 +496,7 @@ class _WaliHomeScreenState extends State<WaliHomeScreen> {
           ),
         ),
       ],
+      ),
     );
   }
 }
@@ -658,6 +659,8 @@ class _SmkStudentIdCard extends StatelessWidget {
                       child: Image.asset(
                         'assets/images/logo_al_mujtama.png',
                         fit: BoxFit.contain,
+                        cacheWidth: 96,
+                        gaplessPlayback: true,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.s8),
@@ -700,10 +703,10 @@ class _SmkStudentIdCard extends StatelessWidget {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(11),
-                        child: Image.asset(
-                          student.photoAsset,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
+                        child: StudentPhotoImage(
+                          photoAsset: student.photoAsset,
+                          photoUrl: student.photoUrl,
+                          cacheWidth: 240,
                         ),
                       ),
                     ),
