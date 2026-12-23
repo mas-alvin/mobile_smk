@@ -48,6 +48,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.3
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -62,9 +63,17 @@ flutter:
 
   assets:
     - assets/images/logo_al_mujtama.png
+    - assets/images/smart_smk_icon.jpg
     - assets/images/santri_abdullah.jpg
     - assets/images/ahlan_banner_mascots.jpg
     - assets/images/welcome_onboarding.jpg
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/smart_smk_icon.jpg"
+  adaptive_icon_background: "#0B5D3B"
+  adaptive_icon_foreground: "assets/images/smart_smk_icon.jpg"
 
   # To add assets to your application, add an assets section, like this:
   # assets:

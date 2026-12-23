@@ -97,7 +97,7 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
     }
 
     return MaterialApp(
-      title: 'e-SMK Al-Mujtama\'',
+      title: 'Smart SMK',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: AnimatedSwitcher(
