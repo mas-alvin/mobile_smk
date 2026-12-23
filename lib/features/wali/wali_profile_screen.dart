@@ -4,6 +4,7 @@ import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/features/wali/wali_biodata_screen.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
 /// Halaman Profil & Akun Siswa sesuai desain referensi:
@@ -130,15 +131,15 @@ class WaliProfileScreen extends StatelessWidget {
               ),
             ),
 
-            // Avatar bundar menumpu lengkungan gelombang
+            // Avatar pas foto 3x4 menumpu lengkungan gelombang (selaras dengan web)
             Positioned(
-              bottom: -38,
+              bottom: -44,
               child: Container(
-                width: 96,
-                height: 96,
+                width: 90,
+                height: 120,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(14),
                   color: Colors.white.withValues(alpha: 0.94),
                   border: Border.all(
                     color: AppColors.brandAccentYellow.withValues(alpha: 0.72),
@@ -146,7 +147,8 @@ class WaliProfileScreen extends StatelessWidget {
                   ),
                   boxShadow: AppSpacing.elevation2,
                 ),
-                child: ClipOval(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
                   child: StudentPhotoImage(
                     photoAsset: student.photoAsset,
                     photoUrl: student.photoUrl,
@@ -201,8 +203,13 @@ class WaliProfileScreen extends StatelessWidget {
                       const Divider(color: AppColors.hairline, height: 1),
                       _ProfileMenuRow(
                         icon: Icons.edit_outlined,
-                        label: 'Edit Biodata & Profil',
-                        onTap: () => _openEditBiodataSheet(context),
+                        label: 'Detail & Edit Biodata',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => WaliBiodataScreen(state: state),
+                          ),
+                        ),
                       ),
                       const Divider(color: AppColors.hairline, height: 1),
                       _ProfileMenuRow(

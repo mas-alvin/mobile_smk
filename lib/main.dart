@@ -28,7 +28,8 @@ class ESmkAmtApp extends StatefulWidget {
 
 class _ESmkAmtAppState extends State<ESmkAmtApp> {
   late final AppState _appState;
-  late bool _splashDone;
+  late bool _splashTimerDone;
+  late bool _sessionRestored;
   late bool _welcomeDone;
   bool _imagesPrecached = false;
 
@@ -36,7 +37,8 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
   void initState() {
     super.initState();
     _appState = AppState(initialAuthenticated: widget.initialAuthenticated);
-    _splashDone = !widget.showSplash;
+    _splashTimerDone = !widget.showSplash;
+    _sessionRestored = widget.initialAuthenticated;
     _welcomeDone = !widget.showWelcome || widget.initialAuthenticated;
     _restoreSession();
   }
@@ -44,9 +46,12 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
   Future<void> _restoreSession() async {
     await _appState.restoreSession();
     if (!mounted) return;
-    if (_appState.isAuthenticated) {
-      setState(() => _welcomeDone = true);
-    }
+    setState(() {
+      _sessionRestored = true;
+      if (_appState.isAuthenticated) {
+        _welcomeDone = true;
+      }
+    });
   }
 
   @override
@@ -87,10 +92,10 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
   @override
   Widget build(BuildContext context) {
     final Widget activeChild;
-    if (!_splashDone) {
+    if (!_splashTimerDone || !_sessionRestored) {
       activeChild = SplashScreen(
         key: const ValueKey<String>('splash'),
-        onFinished: () => setState(() => _splashDone = true),
+        onFinished: () => setState(() => _splashTimerDone = true),
       );
     } else if (!_welcomeDone) {
       activeChild = WelcomeScreen(
