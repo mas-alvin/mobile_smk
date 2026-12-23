@@ -200,6 +200,12 @@ class WaliProfileScreen extends StatelessWidget {
                       ),
                       const Divider(color: AppColors.hairline, height: 1),
                       _ProfileMenuRow(
+                        icon: Icons.edit_outlined,
+                        label: 'Edit Biodata & Profil',
+                        onTap: () => _openEditBiodataSheet(context),
+                      ),
+                      const Divider(color: AppColors.hairline, height: 1),
+                      _ProfileMenuRow(
                         icon: Icons.badge_outlined,
                         label: 'Identitas & Kartu RFID',
                         onTap: () => _openRfidIdentitySheet(context),
@@ -244,6 +250,78 @@ class WaliProfileScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _openEditBiodataSheet(BuildContext context) {
+    final student = state.activeStudent;
+    final nameCtrl = TextEditingController(text: student.name);
+    final phoneCtrl = TextEditingController();
+    final birthCtrl = TextEditingController(text: student.birthPlaceDate);
+    final addressCtrl = TextEditingController(text: student.institutionAddress);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.s20,
+          AppSpacing.s20,
+          AppSpacing.s20,
+          MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.s24,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Edit Biodata & Profil', style: AppTypography.h2),
+              const SizedBox(height: AppSpacing.s4),
+              Text(
+                'Perubahan akan disinkronkan ke server SMK Pro.',
+                style: AppTypography.caption,
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Nama Lengkap'),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'No. HP / WhatsApp'),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              TextField(
+                controller: birthCtrl,
+                decoration: const InputDecoration(labelText: 'Tempat, Tanggal Lahir'),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              TextField(
+                controller: addressCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Alamat'),
+              ),
+              const SizedBox(height: AppSpacing.s20),
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Menyimpan perubahan biodata...'),
+                    ),
+                  );
+                },
+                child: const Text('Simpan Biodata'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

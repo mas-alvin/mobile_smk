@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/services/smk_api_service.dart';
@@ -539,9 +541,70 @@ class AppState extends ChangeNotifier {
   int get unreadNotificationsCount =>
       notifications.where((n) => n.isUnread).length;
 
+  static const String _prefTokenKey = 'smk_auth_token';
+  static const String _prefBaseUrlKey = 'smk_api_base_url';
+  static const String _prefSyncedAtKey = 'smk_last_synced_at';
+  static const String _prefPortalCacheKey = 'smk_portal_cache_json';
+
+  Future<void> restoreSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedUrl = prefs.getString(_prefBaseUrlKey);
+    if (savedUrl != null && savedUrl.trim().isNotEmpty) {
+      _apiService.baseUrl = savedUrl;
+    }
+
+    final savedToken = prefs.getString(_prefTokenKey);
+    if (savedToken == null || savedToken.trim().isEmpty) {
+      return;
+    }
+
+    _authToken = savedToken.trim();
+    _isAuthenticated = true;
+
+    final savedSyncedAt = prefs.getString(_prefSyncedAtKey);
+    if (savedSyncedAt != null && savedSyncedAt.trim().isNotEmpty) {
+      _lastSyncedAt = savedSyncedAt.trim();
+    }
+
+    final cachedPortal = prefs.getString(_prefPortalCacheKey);
+    if (cachedPortal != null && cachedPortal.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(cachedPortal);
+        if (decoded is Map<String, dynamic>) {
+          applyPortalPayload(decoded, syncedAt: _lastSyncedAt);
+        }
+      } catch (_) {}
+    }
+
+    notifyListeners();
+    await syncFromServer();
+  }
+
+  Future<void> _persistSession({Map<String, dynamic>? portal}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefBaseUrlKey, _apiService.baseUrl);
+    if (_authToken != null && _authToken!.isNotEmpty) {
+      await prefs.setString(_prefTokenKey, _authToken!);
+    }
+    await prefs.setString(_prefSyncedAtKey, _lastSyncedAt);
+    if (portal != null) {
+      await prefs.setString(_prefPortalCacheKey, jsonEncode(portal));
+    }
+  }
+
+  Future<void> _clearPersistedSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_prefTokenKey);
+    await prefs.remove(_prefSyncedAtKey);
+    await prefs.remove(_prefPortalCacheKey);
+  }
+
   void setApiBaseUrl(String rawUrl) {
     _apiService.baseUrl = rawUrl;
     _lastSyncError = null;
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setString(_prefBaseUrlKey, _apiService.baseUrl),
+    );
     notifyListeners();
   }
 
@@ -577,12 +640,14 @@ class AppState extends ChangeNotifier {
           portal,
           syncedAt: res['synced_at']?.toString(),
         );
+        await _persistSession(portal: portal);
       }
       _isOffline = false;
       _isConnectedToBackend = true;
       _isSigningIn = false;
       _isAuthenticated = true;
       _waliTabIndex = 0;
+      await _persistSession(portal: portal is Map<String, dynamic> ? portal : null);
       notifyListeners();
       return null;
     } on SmkApiResponseException catch (e) {
@@ -615,6 +680,7 @@ class AppState extends ChangeNotifier {
           portal,
           syncedAt: res['synced_at']?.toString(),
         );
+        await _persistSession(portal: portal);
       }
       _isOffline = false;
       _isConnectedToBackend = true;
@@ -639,6 +705,7 @@ class AppState extends ChangeNotifier {
     _isConnectedToBackend = false;
     _lastSyncError = null;
     _isOffline = false;
+    _clearPersistedSession();
     _seedData();
     _isAuthenticated = false;
     _waliTabIndex = 0;
@@ -771,6 +838,7 @@ class AppState extends ChangeNotifier {
           portal,
           syncedAt: res['synced_at']?.toString(),
         );
+        await _persistSession(portal: portal);
       }
       _isOffline = false;
       _isConnectedToBackend = true;
@@ -1027,6 +1095,7 @@ class AppState extends ChangeNotifier {
           portal,
           syncedAt: res['synced_at']?.toString(),
         );
+        await _persistSession(portal: portal);
       }
       _isOffline = false;
       _isConnectedToBackend = true;

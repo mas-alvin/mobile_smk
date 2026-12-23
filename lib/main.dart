@@ -38,6 +38,15 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
     _appState = AppState(initialAuthenticated: widget.initialAuthenticated);
     _splashDone = !widget.showSplash;
     _welcomeDone = !widget.showWelcome || widget.initialAuthenticated;
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    await _appState.restoreSession();
+    if (!mounted) return;
+    if (_appState.isAuthenticated) {
+      setState(() => _welcomeDone = true);
+    }
   }
 
   @override
