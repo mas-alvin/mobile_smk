@@ -25,12 +25,11 @@ class SmkApiResponseException implements Exception {
 class SmkApiService {
   SmkApiService({
     String? baseUrl,
-    this.connectTimeout = const Duration(seconds: 3),
-    this.requestTimeout = const Duration(seconds: 6),
+    this.connectTimeout = const Duration(seconds: 8),
+    this.requestTimeout = const Duration(seconds: 15),
   }) : _baseUrl = normalizeBaseUrl(baseUrl ?? defaultBaseUrl);
 
-  static String get defaultBaseUrl =>
-      Platform.isAndroid ? 'http://10.0.2.2:5253' : 'http://localhost:5253';
+  static String get defaultBaseUrl => 'https://smk.sobatpermata.my.id';
 
   String _baseUrl;
   final Duration connectTimeout;
@@ -46,7 +45,7 @@ class SmkApiService {
     var clean = raw.trim();
     if (clean.isEmpty) return defaultBaseUrl;
     if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
-      clean = 'http://$clean';
+      clean = 'https://$clean';
     }
     while (clean.endsWith('/')) {
       clean = clean.substring(0, clean.length - 1);
@@ -84,6 +83,110 @@ class SmkApiService {
       method: 'GET',
       path: '/api/mobile/v1/portal',
       token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchSessionMe({required String token}) {
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/auth/me',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchProfile({required String token}) {
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/profile',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    required String token,
+    required Map<String, dynamic> payload,
+  }) {
+    return _request(
+      method: 'POST',
+      path: '/api/mobile/v1/profile',
+      token: token,
+      body: payload,
+    );
+  }
+
+  Future<Map<String, dynamic>> updatePassword({
+    required String token,
+    required String? currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) {
+    return _request(
+      method: 'PUT',
+      path: '/api/mobile/v1/profile/password',
+      token: token,
+      body: {
+        'current_password': currentPassword,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchTeacherPortal({required String token}) {
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/teacher/portal',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchTeacherSchedules({required String token}) {
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/teacher/schedules',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchTeacherMeetingDetail({
+    required String token,
+    required String code,
+    required int meetingNumber,
+    int? scheduleId,
+  }) {
+    final q = scheduleId != null ? '?schedule_id=$scheduleId' : '';
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/teacher/mapel/${Uri.encodeComponent(code)}/pertemuan/$meetingNumber$q',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> saveTeacherMeeting({
+    required String token,
+    required String code,
+    required int meetingNumber,
+    required Map<String, dynamic> payload,
+  }) {
+    return _request(
+      method: 'POST',
+      path: '/api/mobile/v1/teacher/mapel/${Uri.encodeComponent(code)}/pertemuan/$meetingNumber/simpan',
+      token: token,
+      body: payload,
+    );
+  }
+
+  Future<Map<String, dynamic>> resetTeacherMeeting({
+    required String token,
+    required String code,
+    required int meetingNumber,
+    int? scheduleId,
+  }) {
+    return _request(
+      method: 'POST',
+      path: '/api/mobile/v1/teacher/mapel/${Uri.encodeComponent(code)}/pertemuan/$meetingNumber/reset',
+      token: token,
+      body: {'schedule_id': ?scheduleId},
     );
   }
 

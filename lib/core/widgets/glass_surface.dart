@@ -308,10 +308,11 @@ class DarkGlassPillButton extends StatelessWidget {
 }
 
 /// Penampil foto profil siswa: prioritas URL backend smk-pro dengan fallback aset lokal.
+/// photoUrl dari database diprioritaskan; photoAsset digunakan sebagai fallback jika photoUrl null/kosong.
 class StudentPhotoImage extends StatelessWidget {
   const StudentPhotoImage({
     super.key,
-    required this.photoAsset,
+    this.photoAsset = 'assets/images/santri_abdullah.jpg',
     this.photoUrl,
     this.cacheWidth = 240,
   });
@@ -320,28 +321,42 @@ class StudentPhotoImage extends StatelessWidget {
   final String? photoUrl;
   final int cacheWidth;
 
+  Widget _buildAssetImage(String assetPath) {
+    return Image.asset(
+      assetPath,
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
+      cacheWidth: cacheWidth,
+      gaplessPlayback: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final fallback = Image.asset(
-      photoAsset,
-      fit: BoxFit.cover,
-      alignment: Alignment.topCenter,
-      cacheWidth: cacheWidth,
-      gaplessPlayback: true,
-    );
-
     final url = photoUrl?.trim();
-    if (url == null || url.isEmpty) {
-      return fallback;
+    
+    // Prioritas 1: Jika photoUrl dari database valid (bukan null/empty), gunakan network image
+    if (url != null && url.isNotEmpty) {
+      return Image.network(
+        url,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        cacheWidth: cacheWidth,
+        gaplessPlayback: true,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return Center(
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.brandEmerald,
+            ),
+          );
+        },
+        errorBuilder: (_, error, stack) => _buildAssetImage(photoAsset),
+      );
     }
 
-    return Image.network(
-      url,
-      fit: BoxFit.cover,
-      alignment: Alignment.topCenter,
-      cacheWidth: cacheWidth,
-      gaplessPlayback: true,
-      errorBuilder: (_, _, _) => fallback,
-    );
+    // Prioritas 2: Fallback ke asset lokal
+    return _buildAssetImage(photoAsset);
   }
 }

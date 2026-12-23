@@ -86,7 +86,7 @@ class StudentProfile {
           (json['institution_name'] ?? 'SMK Al-Mujtama\'').toString(),
       institutionAddress:
           (json['institution_address'] ?? 'Pamekasan, Jawa Timur').toString(),
-      photoAsset: 'assets/images/santri_abdullah.jpg',
+      // Fix bug: photoUrl dari database diprioritaskan, photoAsset sebagai fallback
       photoUrl: (rawPhotoUrl != null && rawPhotoUrl.isNotEmpty)
           ? rawPhotoUrl
           : null,

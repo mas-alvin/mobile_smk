@@ -596,10 +596,8 @@ class AppState extends ChangeNotifier {
       _isOffline = true;
       _lastSyncError = e.message;
       _isSigningIn = false;
-      _isAuthenticated = true;
-      _waliTabIndex = 0;
       notifyListeners();
-      return null;
+      return e.message;
     }
   }
 
