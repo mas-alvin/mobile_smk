@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
@@ -32,19 +34,26 @@ class _StaticMeshBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
       children: [
-        const Positioned.fill(
+        Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFE1F2E9),
-                  Color(0xFFF7F9E4),
-                  Color(0xFFE5F3EC),
-                ],
+                colors: isDark
+                    ? const [
+                        Color(0xFF06130E),
+                        Color(0xFF0B1E17),
+                        Color(0xFF071610),
+                      ]
+                    : const [
+                        Color(0xFFE1F2E9),
+                        Color(0xFFF7F9E4),
+                        Color(0xFFE5F3EC),
+                      ],
               ),
             ),
           ),
@@ -59,7 +68,7 @@ class _StaticMeshBackground extends StatelessWidget {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.brandEmerald.withValues(alpha: 0.22),
+                  AppColors.brandEmerald.withValues(alpha: isDark ? 0.14 : 0.22),
                   AppColors.brandEmerald.withValues(alpha: 0.0),
                 ],
               ),
@@ -76,7 +85,7 @@ class _StaticMeshBackground extends StatelessWidget {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  AppColors.brandAccentYellow.withValues(alpha: 0.28),
+                  AppColors.brandAccentYellow.withValues(alpha: isDark ? 0.08 : 0.28),
                   AppColors.brandAccentYellow.withValues(alpha: 0.0),
                 ],
               ),
@@ -139,21 +148,33 @@ class GlassContainer extends StatelessWidget {
             ],
           );
 
-    final baseFill = fillColor ?? AppColors.glassFillLight;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultFill =
+        isDark ? AppColors.glassFillDarkCard : AppColors.glassFillLight;
+    final baseFill = fillColor == null
+        ? defaultFill
+        : (isDark && fillColor!.a >= 0.65 && fillColor == Colors.white.withValues(alpha: fillColor!.a)
+            ? AppColors.surfaceElevatedDark.withValues(alpha: 0.92)
+            : (isDark ? AppColors.surfaceDark.withValues(alpha: 0.92) : fillColor!));
+    final resolvedBorderColor = isDark
+        ? AppColors.glassBorderDarkCard
+        : (borderColor ?? AppColors.glassBorderLight);
     final Gradient resolvedGradient = gradient ??
         LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
             baseFill,
-            Color.lerp(baseFill, Colors.white, 0.22) ?? baseFill,
+            isDark
+                ? (Color.lerp(baseFill, AppColors.surfaceElevatedDark, 0.35) ?? baseFill)
+                : (Color.lerp(baseFill, Colors.white, 0.22) ?? baseFill),
           ],
         );
 
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: AppSpacing.elevation1,
+        boxShadow: isDark ? const [] : AppSpacing.elevation1,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
@@ -164,7 +185,7 @@ class GlassContainer extends StatelessWidget {
               gradient: resolvedGradient,
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(
-                color: borderColor ?? AppColors.glassBorderLight,
+                color: resolvedBorderColor,
                 width: 1,
               ),
             ),
@@ -335,7 +356,25 @@ class StudentPhotoImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = photoUrl?.trim();
     
-    // Prioritas 1: Jika photoUrl dari database valid (bukan null/empty), gunakan network image
+    // Prioritas 1A: Jika photoUrl berupa data URI base64 (hasil crop dari web smk-pro)
+    if (url != null && url.startsWith('data:image/')) {
+      final commaIdx = url.indexOf(',');
+      if (commaIdx != -1) {
+        try {
+          final bytes = base64Decode(url.substring(commaIdx + 1));
+          return Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            cacheWidth: cacheWidth,
+            gaplessPlayback: true,
+            errorBuilder: (_, error, stack) => _buildAssetImage(photoAsset),
+          );
+        } catch (_) {}
+      }
+    }
+
+    // Prioritas 1B: Jika photoUrl dari database valid (URL http/https), gunakan network image
     if (url != null && url.isNotEmpty) {
       return Image.network(
         url,

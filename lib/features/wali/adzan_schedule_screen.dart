@@ -6,7 +6,7 @@ import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 
-/// Halaman penuh Pengingat & Jadwal Waktu Azan untuk wilayah Pamekasan & SMK Al-Mujtama'.
+/// Halaman Pengingat & Jadwal Waktu Azan (Pamekasan, Jawa Timur) dengan Dark Mode & SafeArea.
 class AdzanScheduleScreen extends StatefulWidget {
   const AdzanScheduleScreen({super.key});
 
@@ -25,43 +25,43 @@ class _AdzanScheduleScreenState extends State<AdzanScheduleScreen> {
   };
   bool _preAdzanAlert = true;
 
-  static const List<({String name, String time, String desc, bool isNext})>
+  static const List<({String name, String time, int minuteOfDay, String desc})>
       _prayers = [
     (
       name: 'Imsak',
       time: '03:58 WIB',
+      minuteOfDay: 3 * 60 + 58,
       desc: 'Pengingat persiapan menjelang Subuh',
-      isNext: false,
     ),
     (
       name: 'Subuh',
       time: '04:08 WIB',
+      minuteOfDay: 4 * 60 + 8,
       desc: 'Shalat fardhu Subuh berjamaah',
-      isNext: false,
     ),
     (
       name: 'Dzuhur',
       time: '11:36 WIB',
+      minuteOfDay: 11 * 60 + 36,
       desc: 'Shalat fardhu Dzuhur di masjid sekolah',
-      isNext: false,
     ),
     (
       name: 'Ashar',
       time: '14:58 WIB',
+      minuteOfDay: 14 * 60 + 58,
       desc: 'Shalat fardhu Ashar sebelum pulang',
-      isNext: false,
     ),
     (
       name: 'Maghrib',
       time: '17:44 WIB',
-      desc: 'Waktu azan Maghrib berikutnya',
-      isNext: true,
+      minuteOfDay: 17 * 60 + 44,
+      desc: 'Shalat fardhu Maghrib awal malam',
     ),
     (
       name: 'Isya\'',
       time: '18:56 WIB',
+      minuteOfDay: 18 * 60 + 56,
       desc: 'Shalat fardhu Isya\' malam hari',
-      isNext: false,
     ),
   ];
 
@@ -73,340 +73,369 @@ class _AdzanScheduleScreenState extends State<AdzanScheduleScreen> {
     });
   }
 
+  String _todayLabel(DateTime now) {
+    const days = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agt',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return '${days[now.weekday - 1]}, ${now.day} ${months[now.month - 1]} ${now.year} • Wil. Pamekasan';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeCount = _enabled.values.where((v) => v).length;
+    final now = DateTime.now();
+    final nowMin = now.hour * 60 + now.minute;
+    final nextPrayer = _prayers.firstWhere(
+      (p) => p.minuteOfDay > nowMin,
+      orElse: () => _prayers.first,
+    );
+
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final accentColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+    final dividerColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
 
     return Scaffold(
-      backgroundColor: AppColors.canvasMobile,
+      backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
       body: GlassMeshBackdrop(
-        child: Column(
-          children: [
-            SmkRoundedHeader(
-              bottomRadius: 24,
-              child: Row(
-                children: [
-                  Tooltip(
-                    message: 'Kembali',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkResponse(
-                        onTap: () => Navigator.pop(context),
-                        radius: 22,
-                        splashColor: Colors.white.withValues(alpha: 0.2),
-                        child: const SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            size: 22,
-                            color: Colors.white,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              SmkRoundedHeader(
+                bottomRadius: 24,
+                child: Row(
+                  children: [
+                    Tooltip(
+                      message: 'Kembali',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkResponse(
+                          onTap: () => Navigator.pop(context),
+                          radius: 22,
+                          splashColor: Colors.white.withValues(alpha: 0.2),
+                          child: const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(
+                              Icons.arrow_back_rounded,
+                              size: 22,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.s12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pengingat Waktu Azan',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
+                    const SizedBox(width: AppSpacing.s12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pengingat Waktu Azan',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        Text(
-                          'SMK Al-Mujtama\' • Pamekasan, Jawa Timur',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
+                          Text(
+                            'SMK Al-Mujtama\' • Pamekasan, Jawa Timur',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  StatusBadge(
-                    label: '$activeCount Aktif',
-                    textColor: AppColors.brandDarkPine,
-                    backgroundColor: AppColors.brandAccentYellow,
-                    isMono: true,
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s16,
-                  AppSpacing.s16,
-                  AppSpacing.s16,
-                  AppSpacing.s24,
+                    StatusBadge(
+                      label: '$activeCount Aktif',
+                      textColor: AppColors.brandDarkPine,
+                      backgroundColor: AppColors.brandAccentYellow,
+                      isMono: true,
+                    ),
+                  ],
                 ),
-                children: [
-                  SmoothEntrance(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Banner Waktu Shalat Berikutnya
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.s20),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(22),
-                            gradient: AppColors.headerEmeraldGradient,
-                            border: Border.all(
-                              color: AppColors.brandAccentYellow
-                                  .withValues(alpha: 0.45),
-                            ),
-                            boxShadow: AppSpacing.elevation2,
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  gradient: AppColors.amtYellowGradient,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: const Icon(
-                                  Icons.mosque_rounded,
-                                  size: 28,
-                                  color: AppColors.brandDarkPine,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.s16),
-                              const Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Waktu Azan Berikutnya',
-                                      style: TextStyle(
-                                        color: AppColors.brandAccentYellow,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Maghrib • 17:44 WIB',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Kamis, 17 Des 2026 • Wil. Pamekasan',
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s16,
+                    AppSpacing.s24,
+                  ),
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.s20),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        gradient: AppColors.headerEmeraldGradient,
+                        border: Border.all(
+                          color: AppColors.brandAccentYellow
+                              .withValues(alpha: 0.45),
                         ),
-
-                        const SizedBox(height: AppSpacing.s16),
-
-                        // Pengaturan cepat notifikasi azan
-                        GlassContainer(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.s16,
-                            vertical: AppSpacing.s12,
-                          ),
-                          borderRadius: 18,
-                          fillColor: Colors.white.withValues(alpha: 0.78),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.alarm_on_outlined,
-                                size: 20,
-                                color: AppColors.brandPrimary,
-                              ),
-                              const SizedBox(width: AppSpacing.s12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Peringatan 10 menit sebelum azan',
-                                      style: AppTypography.title,
-                                    ),
-                                    Text(
-                                      'Pengingat awal untuk persiapan wudhu',
-                                      style: AppTypography.caption,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Switch(
-                                value: _preAdzanAlert,
-                                activeThumbColor: AppColors.brandPrimary,
-                                activeTrackColor: AppColors.brandAccentYellow
-                                    .withValues(alpha: 0.65),
-                                onChanged: (v) =>
-                                    setState(() => _preAdzanAlert = v),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: AppSpacing.s20),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Jadwal Shalat Harian',
-                                style: AppTypography.h2,
-                              ),
+                        boxShadow: AppSpacing.elevation2,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              gradient: AppColors.amtYellowGradient,
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                            TextButton(
-                              onPressed: () =>
-                                  _toggleAll(activeCount < _prayers.length),
-                              child: Text(
-                                activeCount < _prayers.length
-                                    ? 'Aktifkan Semua'
-                                    : 'Matikan Semua',
-                              ),
+                            child: const Icon(
+                              Icons.mosque_rounded,
+                              size: 28,
+                              color: AppColors.brandDarkPine,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.s8),
-
-                        GlassContainer(
-                          padding: EdgeInsets.zero,
-                          borderRadius: 20,
-                          fillColor: Colors.white.withValues(alpha: 0.80),
-                          child: Column(
-                            children: [
-                              for (var i = 0; i < _prayers.length; i++) ...[
-                                if (i > 0)
-                                  const Divider(
-                                    color: AppColors.hairline,
-                                    height: 1,
+                          ),
+                          const SizedBox(width: AppSpacing.s16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Waktu Azan Berikutnya',
+                                  style: TextStyle(
+                                    color: AppColors.brandAccentYellow,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.s16,
-                                    vertical: AppSpacing.s12,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 40,
-                                        height: 40,
-                                        decoration: BoxDecoration(
-                                          color: _prayers[i].isNext
-                                              ? AppColors.brandAccentYellow
-                                                  .withValues(alpha: 0.35)
-                                              : AppColors.brandSoft,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: Icon(
-                                          _enabled[_prayers[i].name] ?? false
-                                              ? Icons.notifications_active_outlined
-                                              : Icons.notifications_off_outlined,
-                                          size: 20,
-                                          color: AppColors.brandPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSpacing.s12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Wrap(
-                                              crossAxisAlignment:
-                                                  WrapCrossAlignment.center,
-                                              spacing: 8,
-                                              runSpacing: 4,
-                                              children: [
-                                                Text(
-                                                  _prayers[i].name,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: AppTypography.title
-                                                      .copyWith(
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                                if (_prayers[i].isNext)
-                                                  const StatusBadge(
-                                                    label: 'Berikutnya',
-                                                    textColor:
-                                                        AppColors.brandDarkPine,
-                                                    backgroundColor: AppColors
-                                                        .brandAccentYellow,
-                                                  ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              _prayers[i].desc,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTypography.caption,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSpacing.s8),
-                                      Text(
-                                        _prayers[i].time.replaceAll(' WIB', ''),
-                                        style: AppTypography.mono.copyWith(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.brandPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSpacing.s4),
-                                      Switch(
-                                        value:
-                                            _enabled[_prayers[i].name] ?? false,
-                                        activeThumbColor:
-                                            AppColors.brandPrimary,
-                                        activeTrackColor: AppColors
-                                            .brandAccentYellow
-                                            .withValues(alpha: 0.65),
-                                        onChanged: (v) => setState(
-                                          () =>
-                                              _enabled[_prayers[i].name] = v,
-                                        ),
-                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${nextPrayer.name} • ${nextPrayer.time}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
                                     ],
                                   ),
                                 ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _todayLabel(now),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ],
-                            ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ).animateStaggered(0),
+                    const SizedBox(height: AppSpacing.s16),
+                    GlassContainer(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s16,
+                        vertical: AppSpacing.s12,
+                      ),
+                      borderRadius: 18,
+                      fillColor: Colors.white.withValues(alpha: 0.78),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.alarm_on_outlined,
+                            size: 20,
+                            color: accentColor,
+                          ),
+                          const SizedBox(width: AppSpacing.s12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Peringatan 10 menit sebelum azan',
+                                  style: AppTypography.title.copyWith(
+                                    color: titleColor,
+                                  ),
+                                ),
+                                Text(
+                                  'Pengingat awal untuk persiapan wudhu',
+                                  style: AppTypography.caption.copyWith(
+                                    color: subColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: _preAdzanAlert,
+                            activeThumbColor: accentColor,
+                            onChanged: (v) =>
+                                setState(() => _preAdzanAlert = v),
+                          ),
+                        ],
+                      ),
+                    ).animateStaggered(1),
+                    const SizedBox(height: AppSpacing.s20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Jadwal Shalat Harian',
+                            style: AppTypography.h2.copyWith(color: titleColor),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              _toggleAll(activeCount < _prayers.length),
+                          child: Text(
+                            activeCount < _prayers.length
+                                ? 'Aktifkan Semua'
+                                : 'Matikan Semua',
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ],
+                    ).animateStaggered(2),
+                    const SizedBox(height: AppSpacing.s8),
+                    GlassContainer(
+                      padding: EdgeInsets.zero,
+                      borderRadius: 20,
+                      fillColor: Colors.white.withValues(alpha: 0.78),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < _prayers.length; i++) ...[
+                            if (i > 0)
+                              Divider(color: dividerColor, height: 1),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.s16,
+                                vertical: AppSpacing.s12,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: _prayers[i].name == nextPrayer.name
+                                          ? AppColors.brandAccentYellow
+                                              .withValues(alpha: 0.35)
+                                          : (isDark
+                                              ? AppColors.surfaceElevatedDark
+                                              : AppColors.brandSoft),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(
+                                      _enabled[_prayers[i].name] ?? false
+                                          ? Icons.notifications_active_outlined
+                                          : Icons.notifications_off_outlined,
+                                      size: 20,
+                                      color: accentColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.s12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Wrap(
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 8,
+                                          runSpacing: 4,
+                                          children: [
+                                            Text(
+                                              _prayers[i].name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTypography.title
+                                                  .copyWith(
+                                                color: titleColor,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            if (_prayers[i].name ==
+                                                nextPrayer.name)
+                                              const StatusBadge(
+                                                label: 'Berikutnya',
+                                                textColor:
+                                                    AppColors.brandDarkPine,
+                                                backgroundColor:
+                                                    AppColors.brandAccentYellow,
+                                              ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _prayers[i].desc,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.caption.copyWith(
+                                            color: subColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.s8),
+                                  Text(
+                                    _prayers[i].time.replaceAll(' WIB', ''),
+                                    style: AppTypography.mono.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: accentColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.s4),
+                                  Switch(
+                                    value:
+                                        _enabled[_prayers[i].name] ?? false,
+                                    activeThumbColor: accentColor,
+                                    onChanged: (v) => setState(
+                                      () => _enabled[_prayers[i].name] = v,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ).animateStaggered(3),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

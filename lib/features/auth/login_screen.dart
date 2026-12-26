@@ -6,7 +6,8 @@ import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Halaman Login minimalis dengan teks ringkas dan opsi Continue with Google.
+/// Halaman Login produksi tanpa data dummy bawaan,
+/// dilengkapi validasi Form, SafeArea, state tombol ditekan/nonaktif, dan dukungan Dark Mode.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
@@ -22,39 +23,169 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _nisnController =
-      TextEditingController(text: '0081234567');
-  final TextEditingController _passwordController =
-      TextEditingController(text: 'siswa123');
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _submittedOnce = false;
   String? _errorMessage;
 
   @override
   void dispose() {
-    _nisnController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    setState(() => _errorMessage = null);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _submittedOnce = true;
+      _errorMessage = null;
+    });
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
     final err = await widget.state.signInWithStudentAccount(
-      nisnOrUsername: _nisnController.text,
+      nisnOrUsername: _usernameController.text,
       password: _passwordController.text,
     );
+
     if (mounted && err != null) {
       setState(() => _errorMessage = err);
     }
   }
 
-  Future<void> _submitGoogle() async {
+  Future<void> _openGoogleLoginSheet() async {
+    final googleFormKey = GlobalKey<FormState>();
+    final emailCtrl = TextEditingController();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark
+        ? AppColors.surfaceDark.withValues(alpha: 0.98)
+        : Colors.white.withValues(alpha: 0.98);
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+
+    final String? enteredEmail = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      constraints: const BoxConstraints(minWidth: double.infinity),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: Container(
+            width: double.infinity,
+            color: sheetBg,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s16,
+                  AppSpacing.s20,
+                  AppSpacing.s24,
+                ),
+                child: Form(
+                  key: googleFormKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.hairlineDark
+                                : AppColors.neutral200,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      Text(
+                        'Masuk dengan Email Google',
+                        style: AppTypography.h2.copyWith(color: titleColor),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Masukkan alamat email Google yang terdaftar pada akun siswa atau guru Anda di SMK Pro.',
+                        style: AppTypography.caption.copyWith(color: subColor),
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      TextFormField(
+                        controller: emailCtrl,
+                        autofocus: true,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.done,
+                        decoration: const InputDecoration(
+                          labelText: 'Email Google Terdaftar',
+                          hintText: 'nama@gmail.com',
+                          prefixIcon: Icon(Icons.alternate_email_rounded, size: 18),
+                        ),
+                        validator: (val) {
+                          final v = (val ?? '').trim();
+                          if (v.isEmpty) {
+                            return 'Email Google wajib diisi.';
+                          }
+                          if (!v.contains('@') || !v.contains('.')) {
+                            return 'Format email tidak valid.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      ElevatedButton(
+                        onPressed: () {
+                          if (googleFormKey.currentState?.validate() ?? false) {
+                            Navigator.pop(ctx, emailCtrl.text.trim());
+                          }
+                        },
+                        child: const Text('Lanjutkan Masuk'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    emailCtrl.dispose();
+    if (enteredEmail == null || !mounted) return;
+
     setState(() => _errorMessage = null);
-    await widget.state.signInWithGoogle();
+    final err = await widget.state.signInWithGoogle(email: enteredEmail);
+    if (mounted && err != null) {
+      setState(() => _errorMessage = err);
+    }
   }
 
   void _openServerConfigSheet(BuildContext context) {
+    final configKey = GlobalKey<FormState>();
     final urlController =
         TextEditingController(text: widget.state.apiBaseUrl);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark
+        ? AppColors.surfaceDark.withValues(alpha: 0.98)
+        : Colors.white.withValues(alpha: 0.98);
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -69,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: Container(
             width: double.infinity,
-            color: Colors.white.withValues(alpha: 0.98),
+            color: sheetBg,
             child: SafeArea(
               top: false,
               child: Padding(
@@ -79,72 +210,101 @@ class _LoginScreenState extends State<LoginScreen> {
                   AppSpacing.s20,
                   AppSpacing.s24,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Alamat Server SMK Pro', style: AppTypography.h2),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Sesuaikan URL backend Laravel smk-pro (emulator, IP Wi-Fi lokal, atau domain).',
-                      style: AppTypography.caption,
-                    ),
-                    const SizedBox(height: AppSpacing.s16),
-                    TextField(
-                      controller: urlController,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(
-                        hintText: 'http://10.0.2.2:5253',
-                        prefixIcon: Icon(Icons.dns_outlined, size: 18),
+                child: Form(
+                  key: configKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Alamat Server SMK Pro',
+                        style: AppTypography.h2.copyWith(color: titleColor),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
-                    Wrap(
-                      spacing: AppSpacing.s8,
-                      runSpacing: AppSpacing.s8,
-                      children: [
-                        ActionChip(
-                          label: const Text('Localhost (localhost:5253)'),
-                          onPressed: () =>
-                              urlController.text = 'http://localhost:5253',
+                      const SizedBox(height: 4),
+                      Text(
+                        'Sesuaikan URL backend Laravel smk-pro (domain produksi, emulator, atau server lokal).',
+                        style: AppTypography.caption.copyWith(color: subColor),
+                      ),
+                      const SizedBox(height: AppSpacing.s16),
+                      TextFormField(
+                        controller: urlController,
+                        keyboardType: TextInputType.url,
+                        decoration: const InputDecoration(
+                          hintText: 'https://smk.sobatpermata.my.id',
+                          prefixIcon: Icon(Icons.dns_outlined, size: 18),
                         ),
-                        ActionChip(
-                          label: const Text('Emulator (10.0.2.2:5253)'),
-                          onPressed: () =>
-                              urlController.text = 'http://10.0.2.2:5253',
-                        ),
-                        ActionChip(
-                          label: const Text('smk.sobatpermata.my.id'),
-                          onPressed: () => urlController.text =
-                              'https://smk.sobatpermata.my.id',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.s20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          widget.state.setApiBaseUrl(urlController.text);
-                          Navigator.pop(ctx);
+                        validator: (val) {
+                          final v = (val ?? '').trim();
+                          if (v.isEmpty) return 'Alamat server wajib diisi.';
+                          if (!v.startsWith('http://') &&
+                              !v.startsWith('https://')) {
+                            return 'Gunakan awalan http:// atau https://';
+                          }
+                          return null;
                         },
-                        child: const Text('Simpan Alamat Server'),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.s12),
+                      Wrap(
+                        spacing: AppSpacing.s8,
+                        runSpacing: AppSpacing.s8,
+                        children: [
+                          ActionChip(
+                            label: const Text('smk.sobatpermata.my.id'),
+                            onPressed: () => urlController.text =
+                                'https://smk.sobatpermata.my.id',
+                          ),
+                          ActionChip(
+                            label: const Text('Emulator (10.0.2.2:5253)'),
+                            onPressed: () =>
+                                urlController.text = 'http://10.0.2.2:5253',
+                          ),
+                          ActionChip(
+                            label: const Text('Localhost (:5253)'),
+                            onPressed: () =>
+                                urlController.text = 'http://localhost:5253',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.s20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            if (configKey.currentState?.validate() ?? false) {
+                              widget.state.setApiBaseUrl(urlController.text);
+                              Navigator.pop(ctx);
+                            }
+                          },
+                          child: const Text('Simpan Alamat Server'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
+    ).whenComplete(urlController.dispose);
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final labelColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final accentColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+    final dividerColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
+    final isBusy = widget.state.isSigningIn;
+
     return Scaffold(
-      backgroundColor: AppColors.canvasMobile,
+      backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
       body: GlassMeshBackdrop(
         child: SafeArea(
           child: Column(
@@ -162,9 +322,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       IconButton(
                         tooltip: 'Kembali ke beranda awal',
                         onPressed: widget.onBackToWelcome,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_rounded,
-                          color: AppColors.neutral900,
+                          color: titleColor,
                         ),
                       )
                     else
@@ -172,17 +332,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Spacer(),
                     TextButton.icon(
                       onPressed: () => _openServerConfigSheet(context),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.dns_outlined,
                         size: 16,
-                        color: AppColors.brandPrimary,
+                        color: accentColor,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Server SMK Pro',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.brandPrimary,
+                          color: accentColor,
                         ),
                       ),
                     ),
@@ -203,13 +363,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Header Login Minimalis
                             Column(
                               children: [
                                 Image.asset(
                                   'assets/images/logo_al_mujtama.png',
-                                  width: 56,
-                                  height: 56,
+                                  width: 58,
+                                  height: 58,
                                   fit: BoxFit.contain,
                                   cacheWidth: 180,
                                   gaplessPlayback: true,
@@ -218,220 +377,266 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Text(
                                   'Masuk Akun',
                                   textAlign: TextAlign.center,
-                                  style: AppTypography.h1.copyWith(fontSize: 22),
+                                  style: AppTypography.h1.copyWith(
+                                    fontSize: 22,
+                                    color: titleColor,
+                                  ),
                                 ),
                                 const SizedBox(height: AppSpacing.s4),
                                 Text(
-                                  'Portal Wali Siswa SMK Al-Mujtama\'',
+                                  'Smart SMK • Portal Siswa & Guru',
                                   textAlign: TextAlign.center,
-                                  style: AppTypography.caption,
+                                  style: AppTypography.caption.copyWith(
+                                    color: subColor,
+                                  ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: AppSpacing.s24),
 
-                            // Form Minimalis + Tombol Continue with Google
                             GlassContainer(
                               padding: const EdgeInsets.all(AppSpacing.s20),
                               borderRadius: 24,
-                              fillColor: Colors.white.withValues(alpha: 0.80),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'NISN / Username',
-                                    style: AppTypography.label,
-                                  ),
-                                  const SizedBox(height: AppSpacing.s8),
-                                  TextField(
-                                    controller: _nisnController,
-                                    textInputAction: TextInputAction.next,
-                                    decoration: const InputDecoration(
-                                      hintText: 'Masukkan NISN atau username',
-                                      prefixIcon: Icon(
-                                        Icons.badge_outlined,
-                                        size: 18,
-                                        color: AppColors.neutral500,
+                              fillColor: Colors.white.withValues(alpha: 0.84),
+                              child: Form(
+                                key: _formKey,
+                                autovalidateMode: _submittedOnce
+                                    ? AutovalidateMode.onUserInteraction
+                                    : AutovalidateMode.disabled,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'NISN / NIP / Email',
+                                      style: AppTypography.label.copyWith(
+                                        color: labelColor,
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(height: AppSpacing.s16),
-                                  Text(
-                                    'Kata Sandi',
-                                    style: AppTypography.label,
-                                  ),
-                                  const SizedBox(height: AppSpacing.s8),
-                                  TextField(
-                                    controller: _passwordController,
-                                    obscureText: _obscurePassword,
-                                    textInputAction: TextInputAction.done,
-                                    onSubmitted: (_) => _submit(),
-                                    decoration: InputDecoration(
-                                      hintText: 'Masukkan kata sandi',
-                                      prefixIcon: const Icon(
-                                        Icons.lock_outline_rounded,
-                                        size: 18,
-                                        color: AppColors.neutral500,
-                                      ),
-                                      suffixIcon: IconButton(
-                                        tooltip: _obscurePassword
-                                            ? 'Tampilkan sandi'
-                                            : 'Sembunyikan sandi',
-                                        onPressed: () => setState(
-                                          () => _obscurePassword =
-                                              !_obscurePassword,
-                                        ),
-                                        icon: Icon(
-                                          _obscurePassword
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
+                                    const SizedBox(height: AppSpacing.s8),
+                                    TextFormField(
+                                      controller: _usernameController,
+                                      enabled: !isBusy,
+                                      textInputAction: TextInputAction.next,
+                                      keyboardType: TextInputType.emailAddress,
+                                      decoration: InputDecoration(
+                                        hintText: 'Masukkan NISN, NIP, atau email',
+                                        prefixIcon: Icon(
+                                          Icons.person_outline,
                                           size: 18,
-                                          color: AppColors.neutral500,
+                                          color: subColor,
+                                        ),
+                                      ),
+                                      validator: (value) {
+                                        final v = (value ?? '').trim();
+                                        if (v.isEmpty) {
+                                          return 'NISN, NIP, atau email wajib diisi.';
+                                        }
+                                        if (v.length < 3) {
+                                          return 'Minimal 3 karakter.';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    const SizedBox(height: AppSpacing.s16),
+                                    Text(
+                                      'Kata Sandi',
+                                      style: AppTypography.label.copyWith(
+                                        color: labelColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.s8),
+                                    TextFormField(
+                                      controller: _passwordController,
+                                      enabled: !isBusy,
+                                      obscureText: _obscurePassword,
+                                      textInputAction: TextInputAction.done,
+                                      onFieldSubmitted: (_) {
+                                        if (!isBusy) _submit();
+                                      },
+                                      decoration: InputDecoration(
+                                        hintText: 'Masukkan kata sandi',
+                                        prefixIcon: Icon(
+                                          Icons.lock_outline_rounded,
+                                          size: 18,
+                                          color: subColor,
+                                        ),
+                                        suffixIcon: IconButton(
+                                          tooltip: _obscurePassword
+                                              ? 'Tampilkan sandi'
+                                              : 'Sembunyikan sandi',
+                                          onPressed: () => setState(
+                                            () => _obscurePassword =
+                                                !_obscurePassword,
+                                          ),
+                                          icon: Icon(
+                                            _obscurePassword
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                            size: 18,
+                                            color: subColor,
+                                          ),
+                                        ),
+                                      ),
+                                      validator: (value) {
+                                        final v = (value ?? '').trim();
+                                        if (v.isEmpty) {
+                                          return 'Kata sandi wajib diisi.';
+                                        }
+                                        if (v.length < 4) {
+                                          return 'Kata sandi minimal 4 karakter.';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    if (_errorMessage != null) ...[
+                                      const SizedBox(height: AppSpacing.s12),
+                                      Container(
+                                        width: double.infinity,
+                                        padding:
+                                            const EdgeInsets.all(AppSpacing.s12),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? const Color(0xFF2B1214)
+                                              : AppColors.dangerBg,
+                                          borderRadius: BorderRadius.circular(
+                                            AppSpacing.radiusButton,
+                                          ),
+                                          border: Border.all(
+                                            color: (isDark
+                                                    ? const Color(0xFFFCA5A5)
+                                                    : AppColors.danger)
+                                                .withValues(alpha: 0.35),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          _errorMessage!,
+                                          style: AppTypography.caption.copyWith(
+                                            color: isDark
+                                                ? const Color(0xFFFCA5A5)
+                                                : AppColors.danger,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: AppSpacing.s20),
+                                    TactilePress(
+                                      enabled: !isBusy,
+                                      onTap: isBusy ? null : _submit,
+                                      borderRadius: 999,
+                                      child: Container(
+                                        width: double.infinity,
+                                        height: AppSpacing.minTouchTarget,
+                                        decoration: BoxDecoration(
+                                          gradient:
+                                              AppColors.headerEmeraldGradient,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          boxShadow: AppSpacing.elevation1,
+                                        ),
+                                        child: Center(
+                                          child: isBusy
+                                              ? const SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: Colors.white,
+                                                  ),
+                                                )
+                                              : const Text(
+                                                  'Masuk',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  if (_errorMessage != null) ...[
-                                    const SizedBox(height: AppSpacing.s12),
-                                    Container(
-                                      width: double.infinity,
-                                      padding:
-                                          const EdgeInsets.all(AppSpacing.s12),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.dangerBg,
-                                        borderRadius: BorderRadius.circular(
-                                          AppSpacing.radiusButton,
+                                    const SizedBox(height: AppSpacing.s16),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Divider(
+                                            color: dividerColor,
+                                            height: 1,
+                                          ),
                                         ),
-                                      ),
-                                      child: Text(
-                                        _errorMessage!,
-                                        style: AppTypography.caption.copyWith(
-                                          color: AppColors.danger,
-                                          fontWeight: FontWeight.w500,
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.s12,
+                                          ),
+                                          child: Text(
+                                            'atau',
+                                            style: AppTypography.caption
+                                                .copyWith(color: subColor),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Divider(
+                                            color: dividerColor,
+                                            height: 1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: AppSpacing.s16),
+                                    TactilePress(
+                                      enabled: !isBusy,
+                                      onTap: isBusy
+                                          ? null
+                                          : _openGoogleLoginSheet,
+                                      borderRadius: 999,
+                                      child: Container(
+                                        width: double.infinity,
+                                        height: AppSpacing.minTouchTarget,
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? AppColors.surfaceElevatedDark
+                                              : Colors.white
+                                                  .withValues(alpha: 0.92),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: isDark
+                                                ? AppColors.hairlineDark
+                                                : AppColors.neutral200,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CustomPaint(
+                                                painter: _GoogleLogoPainter(),
+                                              ),
+                                            ),
+                                            const SizedBox(width: AppSpacing.s8),
+                                            Flexible(
+                                              child: Text(
+                                                'Continue with Google',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: titleColor,
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
                                   ],
-                                  const SizedBox(height: AppSpacing.s20),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: AppSpacing.minTouchTarget,
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        onTap: widget.state.isSigningIn
-                                            ? null
-                                            : _submit,
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                        child: Ink(
-                                          decoration: BoxDecoration(
-                                            gradient:
-                                                AppColors.headerEmeraldGradient,
-                                            borderRadius:
-                                                BorderRadius.circular(999),
-                                            boxShadow: AppSpacing.elevation1,
-                                          ),
-                                          child: Center(
-                                            child: widget.state.isSigningIn
-                                                ? const SizedBox(
-                                                    width: 20,
-                                                    height: 20,
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
-                                                  )
-                                                : const Text(
-                                                    'Masuk',
-                                                    style: TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 14,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                                  ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: AppSpacing.s16),
-                                  Row(
-                                    children: [
-                                      const Expanded(
-                                        child: Divider(
-                                          color: AppColors.hairline,
-                                          height: 1,
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: AppSpacing.s12,
-                                        ),
-                                        child: Text(
-                                          'atau',
-                                          style: AppTypography.caption,
-                                        ),
-                                      ),
-                                      const Expanded(
-                                        child: Divider(
-                                          color: AppColors.hairline,
-                                          height: 1,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: AppSpacing.s16),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: AppSpacing.minTouchTarget,
-                                    child: OutlinedButton(
-                                      onPressed: widget.state.isSigningIn
-                                          ? null
-                                          : _submitGoogle,
-                                      style: OutlinedButton.styleFrom(
-                                        backgroundColor:
-                                            Colors.white.withValues(alpha: 0.92),
-                                        side: const BorderSide(
-                                          color: AppColors.neutral200,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CustomPaint(
-                                              painter: _GoogleLogoPainter(),
-                                            ),
-                                          ),
-                                          const SizedBox(width: AppSpacing.s8),
-                                          const Flexible(
-                                            child: Text(
-                                              'Continue with Google',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: AppColors.neutral900,
-                                                fontSize: 13.5,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ],

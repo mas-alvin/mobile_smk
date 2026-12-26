@@ -75,6 +75,16 @@ abstract final class AppColors {
   static const Color info = Color(0xFF0A5C46);
   static const Color infoBg = Color(0xFFE3F4EE);
 
+  // Mode Gelap (Harmonized Deep Emerald Pine Dark Mode)
+  static const Color canvasDark = Color(0xFF07140F);
+  static const Color surfaceDark = Color(0xFF0E2019);
+  static const Color surfaceElevatedDark = Color(0xFF142B22);
+  static const Color glassFillDarkCard = Color(0xCC11251D);
+  static const Color glassBorderDarkCard = Color(0x2867C298);
+  static const Color hairlineDark = Color(0x2456B489);
+  static const Color textDarkPrimary = Color(0xFFEAF5EF);
+  static const Color textDarkSecondary = Color(0xFFA2BFB1);
+
   // Neutral Scale (Ink tint ke hijau-pine gelap agar harmonis)
   static const Color neutral900 = Color(0xFF0B1E17);
   static const Color neutral700 = Color(0xFF3E5249);

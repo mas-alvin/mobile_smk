@@ -18,6 +18,10 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor = isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final actionColor = isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+
     return Row(
       children: [
         Expanded(
@@ -30,7 +34,7 @@ class SectionHeader extends StatelessWidget {
               style: AppTypography.label.copyWith(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.neutral700,
+                color: labelColor,
               ),
             ),
           ),
@@ -43,13 +47,13 @@ class SectionHeader extends StatelessWidget {
             child: TextButton(
               onPressed: onActionTap,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.brandPrimary,
+                foregroundColor: actionColor,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
               ),
               child: Text(
                 actionLabel!,
                 style: AppTypography.label.copyWith(
-                  color: AppColors.brandPrimary,
+                  color: actionColor,
                   fontWeight: FontWeight.w600,
                 ),
               ),

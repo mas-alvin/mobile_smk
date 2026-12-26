@@ -4,6 +4,10 @@ import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/features/auth/login_screen.dart';
+import 'package:mobile_smk/features/teacher/teacher_attendance_screen.dart';
+import 'package:mobile_smk/features/teacher/teacher_home_screen.dart';
+import 'package:mobile_smk/features/teacher/teacher_journal_screen.dart';
+import 'package:mobile_smk/features/teacher/teacher_profile_screen.dart';
 import 'package:mobile_smk/features/wali/wali_academic_screen.dart';
 import 'package:mobile_smk/features/wali/wali_attendance_screen.dart';
 import 'package:mobile_smk/features/wali/wali_home_screen.dart';
@@ -11,8 +15,23 @@ import 'package:mobile_smk/features/wali/wali_notifications_screen.dart';
 import 'package:mobile_smk/features/wali/wali_profile_screen.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Shell utama Portal Wali Siswa SMK Al-Mujtama':
-/// menggunakan kanvas mesh Glassmorphism Hijau + Kuning AMT dan floating capsule bottom navbar.
+class _NavTabSpec {
+  const _NavTabSpec({
+    required this.index,
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
+
+  final int index;
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+}
+
+/// Shell utama Portal Smart SMK:
+/// memisahkan navigasi Siswa/Wali (5 tab) dan Guru (4 tab) tanpa tab kosong,
+/// lengkap dengan kanvas mesh Glassmorphism Hijau + Kuning AMT dan floating pill navbar.
 class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
@@ -23,18 +42,86 @@ class AppShell extends StatelessWidget {
   final AppState state;
   final VoidCallback? onShowWelcome;
 
+  static const List<_NavTabSpec> _waliNavItems = [
+    _NavTabSpec(
+      index: 0,
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'Beranda',
+    ),
+    _NavTabSpec(
+      index: 1,
+      icon: Icons.fact_check_outlined,
+      activeIcon: Icons.fact_check_rounded,
+      label: 'Presensi',
+    ),
+    _NavTabSpec(
+      index: 2,
+      icon: Icons.support_agent_outlined,
+      activeIcon: Icons.support_agent_rounded,
+      label: 'Amt Agent',
+    ),
+    _NavTabSpec(
+      index: 3,
+      icon: Icons.menu_book_outlined,
+      activeIcon: Icons.menu_book_rounded,
+      label: 'Akademik',
+    ),
+    _NavTabSpec(
+      index: 4,
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Akun',
+    ),
+  ];
+
+  static const List<_NavTabSpec> _teacherNavItems = [
+    _NavTabSpec(
+      index: 0,
+      icon: Icons.dashboard_outlined,
+      activeIcon: Icons.dashboard_rounded,
+      label: 'Beranda',
+    ),
+    _NavTabSpec(
+      index: 1,
+      icon: Icons.assignment_turned_in_outlined,
+      activeIcon: Icons.assignment_turned_in_rounded,
+      label: 'Jurnal',
+    ),
+    _NavTabSpec(
+      index: 2,
+      icon: Icons.fingerprint_outlined,
+      activeIcon: Icons.fingerprint_rounded,
+      label: 'Presensi',
+    ),
+    _NavTabSpec(
+      index: 3,
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Profil',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
+        final bool isTeacher = state.isTeacher;
         final bool isChatbotActive =
-            state.waliTabIndex == 2 && state.agentSubTab == 1;
+            !isTeacher && state.waliTabIndex == 2 && state.agentSubTab == 1;
+
+        final int activeIndex = isTeacher
+            ? state.teacherTabIndex.clamp(0, _teacherNavItems.length - 1)
+            : state.waliTabIndex.clamp(0, _waliNavItems.length - 1);
 
         final Widget rootScreen = !state.isAuthenticated
             ? LoginScreen(state: state, onBackToWelcome: onShowWelcome)
             : Scaffold(
-                backgroundColor: AppColors.canvasMobile,
+                backgroundColor:
+                    isDark ? AppColors.canvasDark : AppColors.canvasMobile,
                 extendBody: true,
                 body: GlassMeshBackdrop(
                   child: Column(
@@ -44,27 +131,53 @@ class AppShell extends StatelessWidget {
                           bottom: false,
                           child: OfflineBanner(
                             lastSyncTime: state.lastSyncedAt,
-                            onRetry: () => state.setOffline(false),
+                            onRetry: () => state.syncFromServer(),
                           ),
                         ),
                       Expanded(
                         child: IndexedStack(
-                          index: state.waliTabIndex.clamp(0, 4),
-                          children: [
-                            RepaintBoundary(child: WaliHomeScreen(state: state)),
-                            RepaintBoundary(
-                              child: WaliAttendanceScreen(state: state),
-                            ),
-                            RepaintBoundary(
-                              child: WaliNotificationsScreen(state: state),
-                            ),
-                            RepaintBoundary(
-                              child: WaliAcademicScreen(state: state),
-                            ),
-                            RepaintBoundary(
-                              child: WaliProfileScreen(state: state),
-                            ),
-                          ],
+                          index: activeIndex,
+                          children: isTeacher
+                              ? [
+                                  RepaintBoundary(
+                                    child: TeacherHomeScreen(
+                                      state: state,
+                                      onOpenJournal: () =>
+                                          state.setTeacherTabIndex(1),
+                                      onOpenProfile: () =>
+                                          state.setTeacherTabIndex(3),
+                                    ),
+                                  ),
+                                  RepaintBoundary(
+                                    child: TeacherJournalScreen(state: state),
+                                  ),
+                                  RepaintBoundary(
+                                    child: TeacherAttendanceScreen(
+                                      state: state,
+                                    ),
+                                  ),
+                                  RepaintBoundary(
+                                    child: TeacherProfileScreen(state: state),
+                                  ),
+                                ]
+                              : [
+                                  RepaintBoundary(
+                                    child: WaliHomeScreen(state: state),
+                                  ),
+                                  RepaintBoundary(
+                                    child: WaliAttendanceScreen(state: state),
+                                  ),
+                                  RepaintBoundary(
+                                    child:
+                                        WaliNotificationsScreen(state: state),
+                                  ),
+                                  RepaintBoundary(
+                                    child: WaliAcademicScreen(state: state),
+                                  ),
+                                  RepaintBoundary(
+                                    child: WaliProfileScreen(state: state),
+                                  ),
+                                ],
                         ),
                       ),
                     ],
@@ -73,22 +186,29 @@ class AppShell extends StatelessWidget {
                 bottomNavigationBar: isChatbotActive
                     ? null
                     : _FloatingPillBottomNavBar(
-                        currentIndex: state.waliTabIndex,
-                        unreadCount: state.unreadNotificationsCount,
-                        onTap: state.setWaliTabIndex,
+                        items: isTeacher ? _teacherNavItems : _waliNavItems,
+                        currentIndex: activeIndex,
+                        unreadCount:
+                            isTeacher ? 0 : state.unreadNotificationsCount,
+                        unreadTabIndex: isTeacher ? -1 : 2,
+                        onTap: isTeacher
+                            ? state.setTeacherTabIndex
+                            : state.setWaliTabIndex,
                       ),
               );
 
         final screenWidth = MediaQuery.of(context).size.width;
         if (screenWidth > 520) {
           return Container(
-            color: AppColors.neutral200,
+            color: isDark ? const Color(0xFF030B08) : AppColors.neutral200,
             alignment: Alignment.center,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 412, maxHeight: 884),
               child: Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.hairline),
+                  border: Border.all(
+                    color: isDark ? AppColors.hairlineDark : AppColors.hairline,
+                  ),
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: AppSpacing.elevation2,
                 ),
@@ -104,54 +224,25 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// Floating Dark-Emerald Glass Pill Bottom Navbar (5 ikon rapi sesuai gambar referensi,
-/// sorot lingkaran kaca + ikon Kuning AMT saat aktif).
+/// Floating Dark-Emerald Glass Pill Bottom Navbar (mendukung daftar tab Siswa & Guru).
 class _FloatingPillBottomNavBar extends StatelessWidget {
   const _FloatingPillBottomNavBar({
+    required this.items,
     required this.currentIndex,
     required this.unreadCount,
+    required this.unreadTabIndex,
     required this.onTap,
   });
 
+  final List<_NavTabSpec> items;
   final int currentIndex;
   final int unreadCount;
+  final int unreadTabIndex;
   final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      (
-        index: 0,
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home_rounded,
-        label: 'Beranda',
-      ),
-      (
-        index: 1,
-        icon: Icons.fact_check_outlined,
-        activeIcon: Icons.fact_check_rounded,
-        label: 'Presensi',
-      ),
-      (
-        index: 2,
-        icon: Icons.support_agent_outlined,
-        activeIcon: Icons.support_agent_rounded,
-        label: 'Amt Agent',
-      ),
-      (
-        index: 3,
-        icon: Icons.menu_book_outlined,
-        activeIcon: Icons.menu_book_rounded,
-        label: 'Akademik',
-      ),
-      (
-        index: 4,
-        icon: Icons.person_outline_rounded,
-        activeIcon: Icons.person_rounded,
-        label: 'Akun',
-      ),
-    ];
-
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
     return Padding(
@@ -187,16 +278,19 @@ class _FloatingPillBottomNavBar extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.22),
+                color: isDark
+                    ? AppColors.brandAccentYellow.withValues(alpha: 0.24)
+                    : Colors.white.withValues(alpha: 0.22),
                 width: 1,
               ),
             ),
             child: Row(
               children: items.map((item) {
                 final active = item.index == currentIndex;
-                final showUnreadDot = item.index == 2 && unreadCount > 0;
+                final showUnreadDot =
+                    item.index == unreadTabIndex && unreadCount > 0;
                 return Expanded(
-                  flex: active ? 26 : 10,
+                  flex: active ? 24 : 10,
                   child: _SimplePillNavItem(
                     icon: item.icon,
                     activeIcon: item.activeIcon,
@@ -251,7 +345,9 @@ class _SimplePillNavItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             splashColor: AppColors.brandAccentYellow.withValues(alpha: 0.16),
             highlightColor: Colors.transparent,
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
               height: 44,
               padding: EdgeInsets.symmetric(horizontal: active ? 6 : 2),
               decoration: BoxDecoration(
@@ -268,8 +364,8 @@ class _SimplePillNavItem extends StatelessWidget {
                     : null,
                 border: active
                     ? Border.all(
-                        color: AppColors.brandAccentYellow
-                            .withValues(alpha: 0.50),
+                        color:
+                            AppColors.brandAccentYellow.withValues(alpha: 0.50),
                         width: 1.1,
                       )
                     : null,

@@ -100,4 +100,101 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  static ThemeData get dark {
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      fontFamily: AppTypography.sansFamily,
+      scaffoldBackgroundColor: AppColors.canvasDark,
+      colorScheme: const ColorScheme.dark(
+        primary: AppColors.brandEmerald,
+        onPrimary: Colors.white,
+        secondary: AppColors.brandAccentYellow,
+        onSecondary: AppColors.brandDarkPine,
+        surface: AppColors.surfaceDark,
+        onSurface: AppColors.textDarkPrimary,
+        error: Color(0xFFEF4444),
+        onError: Colors.white,
+      ),
+    );
+
+    return base.copyWith(
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.brandDarkPine,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.surfaceDark,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          side: const BorderSide(color: AppColors.hairlineDark, width: 1),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.brandEmerald,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.textDarkPrimary,
+          backgroundColor: AppColors.surfaceElevatedDark,
+          minimumSize: const Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
+          side: const BorderSide(color: AppColors.hairlineDark),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.surfaceElevatedDark,
+        labelStyle: AppTypography.label.copyWith(color: AppColors.textDarkSecondary),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderSide: const BorderSide(color: AppColors.hairlineDark),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderSide: const BorderSide(color: AppColors.hairlineDark),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderSide: const BorderSide(color: AppColors.brandAccentYellow, width: 1.5),
+        ),
+        hintStyle: AppTypography.body.copyWith(
+          fontSize: 14,
+          color: AppColors.textDarkSecondary,
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.hairlineDark,
+        thickness: 1,
+        space: 1,
+      ),
+    );
+  }
 }

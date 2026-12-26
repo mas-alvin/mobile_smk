@@ -37,6 +37,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.3.2
   image_picker: ^1.1.2
+  flutter_animate: ^4.5.2
+  shimmer: ^3.0.0
+  lottie: ^3.1.2
+  animations: ^2.0.11
 
 dev_dependencies:
   flutter_test:
@@ -67,6 +71,8 @@ flutter:
     - assets/images/santri_abdullah.jpg
     - assets/images/ahlan_banner_mascots.jpg
     - assets/images/welcome_onboarding.jpg
+    - assets/lottie/empty_state.json
+    - assets/lottie/success_check.json
 
 flutter_launcher_icons:
   android: true

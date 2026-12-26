@@ -38,16 +38,54 @@ class StudentProfile {
     required this.gpa,
     required this.competencyPredicate,
     required this.isPresentToday,
-    this.birthPlaceDate = 'Pamekasan, 12 Mei 2008',
-    this.berlakuSd = '06/2027',
+    this.birthPlaceDate = '-',
+    this.birthPlace = '',
+    this.birthDate = '',
+    this.gender = 'L',
+    this.religion = 'Islam',
+    this.phone = '',
+    this.address = '',
+    this.guardianName = '',
+    this.guardianRelation = 'Ayah Kandung',
+    this.guardianJob = '',
+    this.guardianPhone = '',
+    this.berlakuSd = '-',
     this.institutionName = 'SMK Al-Mujtama\'',
     this.institutionAddress = 'Pamekasan, Jawa Timur',
     this.photoAsset = 'assets/images/santri_abdullah.jpg',
     this.photoUrl,
   });
 
+  factory StudentProfile.empty() => const StudentProfile(
+        nisn: '-',
+        name: '-',
+        shortName: '-',
+        rombel: '-',
+        unitLabel: '-',
+        jurusan: '-',
+        jurusanCode: '-',
+        rfidUid: '-',
+        academicYear: '-',
+        semester: '-',
+        todayStatus: 'Memuat...',
+        todayTimeWib: '--:--:-- WIB',
+        gateName: '-',
+        homeroomTeacher: '-',
+        bkCounselor: '-',
+        attendancePercent: '-',
+        presentDaysCount: 0,
+        effectiveDaysCount: 0,
+        lateCount: 0,
+        absentCount: 0,
+        achievementPoints: 0,
+        violationPoints: 0,
+        gpa: '-',
+        competencyPredicate: '-',
+        isPresentToday: false,
+      );
+
   factory StudentProfile.fromJson(Map<String, dynamic> json) {
-    final fullName = (json['name'] ?? 'Siswa SMK Al-Mujtama\'').toString();
+    final fullName = (json['name'] ?? '-').toString();
     final parts = fullName.trim().split(RegExp(r'\s+'));
     final fallbackShort = parts.isNotEmpty ? parts.last : fullName;
     final rawPhotoUrl = json['photo_url']?.toString().trim();
@@ -57,36 +95,44 @@ class StudentProfile {
       name: fullName,
       shortName: (json['short_name'] ?? fallbackShort).toString(),
       rombel: (json['rombel'] ?? '-').toString(),
-      unitLabel: (json['unit_label'] ?? 'Putra').toString(),
+      unitLabel: (json['unit_label'] ?? '-').toString(),
       jurusan: (json['jurusan'] ?? '-').toString(),
-      jurusanCode: (json['jurusan_code'] ?? 'SMK').toString(),
+      jurusanCode: (json['jurusan_code'] ?? '-').toString(),
       rfidUid: (json['rfid_uid'] ?? '-').toString(),
-      academicYear: (json['academic_year'] ?? '2026/2027').toString(),
-      semester: (json['semester'] ?? 'Ganjil').toString(),
+      academicYear: (json['academic_year'] ?? '-').toString(),
+      semester: (json['semester'] ?? '-').toString(),
       todayStatus: (json['today_status'] ?? 'Belum Tap Gerbang').toString(),
       todayTimeWib: (json['today_time_wib'] ?? '--:--:-- WIB').toString(),
-      gateName: (json['gate_name'] ?? 'Gerbang Utama').toString(),
+      gateName: (json['gate_name'] ?? '-').toString(),
       homeroomTeacher: (json['homeroom_teacher'] ?? '-').toString(),
       bkCounselor: (json['bk_counselor'] ?? '-').toString(),
-      attendancePercent: (json['attendance_percent'] ?? '100%').toString(),
+      attendancePercent: (json['attendance_percent'] ?? '-').toString(),
       presentDaysCount: _asInt(json['present_days_count']),
       effectiveDaysCount: _asInt(json['effective_days_count']),
       lateCount: _asInt(json['late_count']),
       absentCount: _asInt(json['absent_count']),
       achievementPoints: _asInt(json['achievement_points']),
       violationPoints: _asInt(json['violation_points']),
-      gpa: (json['gpa'] ?? '89.4').toString(),
+      gpa: (json['gpa'] ?? '-').toString(),
       competencyPredicate:
-          (json['competency_predicate'] ?? 'Kompeten Baik').toString(),
+          (json['competency_predicate'] ?? '-').toString(),
       isPresentToday: json['is_present_today'] == true,
-      birthPlaceDate:
-          (json['birth_place_date'] ?? 'Pamekasan, Indonesia').toString(),
-      berlakuSd: (json['berlaku_sd'] ?? '06/2027').toString(),
+      birthPlaceDate: (json['birth_place_date'] ?? '-').toString(),
+      birthPlace: (json['birth_place'] ?? '').toString(),
+      birthDate: (json['birth_date'] ?? '').toString(),
+      gender: (json['gender'] ?? 'L').toString(),
+      religion: (json['religion'] ?? 'Islam').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      address: (json['address'] ?? '').toString(),
+      guardianName: (json['guardian_name'] ?? '').toString(),
+      guardianRelation: (json['guardian_relation'] ?? 'Ayah Kandung').toString(),
+      guardianJob: (json['guardian_job'] ?? '').toString(),
+      guardianPhone: (json['guardian_phone'] ?? '').toString(),
+      berlakuSd: (json['berlaku_sd'] ?? '-').toString(),
       institutionName:
           (json['institution_name'] ?? 'SMK Al-Mujtama\'').toString(),
       institutionAddress:
           (json['institution_address'] ?? 'Pamekasan, Jawa Timur').toString(),
-      // Fix bug: photoUrl dari database diprioritaskan, photoAsset sebagai fallback
       photoUrl: (rawPhotoUrl != null && rawPhotoUrl.isNotEmpty)
           ? rawPhotoUrl
           : null,
@@ -119,6 +165,16 @@ class StudentProfile {
   final String competencyPredicate;
   final bool isPresentToday;
   final String birthPlaceDate;
+  final String birthPlace;
+  final String birthDate;
+  final String gender;
+  final String religion;
+  final String phone;
+  final String address;
+  final String guardianName;
+  final String guardianRelation;
+  final String guardianJob;
+  final String guardianPhone;
   final String berlakuSd;
   final String institutionName;
   final String institutionAddress;
@@ -502,4 +558,139 @@ extension AttendanceStatusX on AttendanceStatus {
         AttendanceStatus.sakit => AppColors.infoBg,
         AttendanceStatus.alpa => AppColors.dangerBg,
       };
+}
+
+class TeacherProfile {
+  const TeacherProfile({
+    required this.nip,
+    required this.name,
+    required this.unit,
+    required this.mainSubject,
+    required this.roleTitle,
+    required this.education,
+    required this.employmentStatus,
+    required this.phone,
+    required this.address,
+    required this.birthPlace,
+    required this.birthDate,
+    required this.ssoAccount,
+    required this.rfidUid,
+    required this.todayStatus,
+    required this.todayTimeWib,
+    this.photoUrl,
+  });
+
+  factory TeacherProfile.empty() => const TeacherProfile(
+        nip: '-',
+        name: '-',
+        unit: '-',
+        mainSubject: '-',
+        roleTitle: 'Guru Pengampu',
+        education: '-',
+        employmentStatus: '-',
+        phone: '',
+        address: '',
+        birthPlace: '',
+        birthDate: '',
+        ssoAccount: '',
+        rfidUid: '-',
+        todayStatus: 'Belum Tap Gerbang',
+        todayTimeWib: '--:--:-- WIB',
+      );
+
+  factory TeacherProfile.fromJson(Map<String, dynamic> json) {
+    final rawPhotoUrl = json['photo_url']?.toString().trim();
+    return TeacherProfile(
+      nip: (json['nip'] ?? '-').toString(),
+      name: (json['name'] ?? '-').toString(),
+      unit: (json['unit'] ?? '-').toString(),
+      mainSubject: (json['main_subject'] ?? '-').toString(),
+      roleTitle: (json['role_title'] ?? 'Guru Pengampu').toString(),
+      education: (json['education'] ?? '-').toString(),
+      employmentStatus: (json['employment_status'] ?? '-').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      address: (json['address'] ?? '').toString(),
+      birthPlace: (json['birth_place'] ?? '').toString(),
+      birthDate: (json['birth_date'] ?? '').toString(),
+      ssoAccount: (json['sso_account'] ?? '').toString(),
+      rfidUid: (json['rfid_uid'] ?? 'BELUM-TAUT').toString(),
+      todayStatus: (json['today_status'] ?? 'Belum Tap Gerbang').toString(),
+      todayTimeWib: (json['today_time_wib'] ?? '--:--:-- WIB').toString(),
+      photoUrl:
+          (rawPhotoUrl != null && rawPhotoUrl.isNotEmpty) ? rawPhotoUrl : null,
+    );
+  }
+
+  final String nip;
+  final String name;
+  final String unit;
+  final String mainSubject;
+  final String roleTitle;
+  final String education;
+  final String employmentStatus;
+  final String phone;
+  final String address;
+  final String birthPlace;
+  final String birthDate;
+  final String ssoAccount;
+  final String rfidUid;
+  final String todayStatus;
+  final String todayTimeWib;
+  final String? photoUrl;
+}
+
+class JournalLabelItem {
+  const JournalLabelItem({
+    required this.id,
+    required this.name,
+    required this.severity,
+  });
+
+  factory JournalLabelItem.fromJson(Map<String, dynamic> json) =>
+      JournalLabelItem(
+        id: _asInt(json['id']),
+        name: (json['name'] ?? '').toString(),
+        severity: (json['severity'] ?? 'warning').toString(),
+      );
+
+  final int id;
+  final String name;
+  final String severity;
+}
+
+class TeacherScheduleRecord {
+  const TeacherScheduleRecord({
+    required this.id,
+    required this.subjectCode,
+    required this.subjectName,
+    required this.className,
+    required this.campusUnit,
+    required this.dayName,
+    required this.timeRange,
+    required this.roomName,
+    required this.meetingsCount,
+  });
+
+  factory TeacherScheduleRecord.fromJson(Map<String, dynamic> json) =>
+      TeacherScheduleRecord(
+        id: _asInt(json['id']),
+        subjectCode: (json['subject_code'] ?? '').toString(),
+        subjectName: (json['subject_name'] ?? 'Mata Pelajaran').toString(),
+        className: (json['class_name'] ?? '-').toString(),
+        campusUnit: (json['campus_unit'] ?? '-').toString(),
+        dayName: (json['day_name'] ?? '-').toString(),
+        timeRange: (json['time_range'] ?? '-').toString(),
+        roomName: (json['room_name'] ?? '-').toString(),
+        meetingsCount: _asInt(json['meetings_count']),
+      );
+
+  final int id;
+  final String subjectCode;
+  final String subjectName;
+  final String className;
+  final String campusUnit;
+  final String dayName;
+  final String timeRange;
+  final String roomName;
+  final int meetingsCount;
 }

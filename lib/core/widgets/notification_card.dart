@@ -114,13 +114,20 @@ class NotificationCard extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.s4),
-                          Text(title, style: AppTypography.title),
+                          Text(
+                            title,
+                            style: AppTypography.title.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
                           const SizedBox(height: AppSpacing.s4),
                           Text(
                             description,
                             style: AppTypography.body.copyWith(
                               fontSize: 14,
-                              color: AppColors.neutral700,
+                              color: Theme.of(context).brightness == Brightness.dark
+                                  ? AppColors.textDarkSecondary
+                                  : AppColors.neutral700,
                             ),
                           ),
                         ],
@@ -180,11 +187,12 @@ class NotificationCard extends StatelessWidget {
       ],
     );
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GlassContainer(
       padding: EdgeInsets.zero,
       borderRadius: AppSpacing.radiusCard,
-      fillColor: Colors.white.withValues(alpha: 0.76),
-      borderColor: AppColors.glassBorderLight,
+      fillColor: isDark ? AppColors.surfaceDark : Colors.white.withValues(alpha: 0.76),
+      borderColor: isDark ? AppColors.hairlineDark : AppColors.glassBorderLight,
       onTap: onTap,
       child: innerContent,
     );

@@ -190,6 +190,92 @@ class SmkApiService {
     );
   }
 
+  Future<Map<String, dynamic>> fetchTeacherSubjectMatrix({
+    required String token,
+    required String code,
+    int? scheduleId,
+  }) {
+    final q = scheduleId != null ? '?schedule_id=$scheduleId' : '';
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/teacher/mapel/${Uri.encodeComponent(code)}/matrix$q',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> createTeacherLabel({
+    required String token,
+    required int scheduleId,
+    required String name,
+    required String severity,
+  }) {
+    return _request(
+      method: 'POST',
+      path: '/api/mobile/v1/teacher/mapel/labels',
+      token: token,
+      body: {
+        'schedule_id': scheduleId,
+        'name': name,
+        'severity': severity,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> deleteTeacherLabel({
+    required String token,
+    required int labelId,
+  }) {
+    return _request(
+      method: 'DELETE',
+      path: '/api/mobile/v1/teacher/mapel/labels/$labelId',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> syncTeacherStudentLabels({
+    required String token,
+    required String code,
+    required int meetingNumber,
+    int? scheduleId,
+    required int personId,
+    required List<int> labelIds,
+  }) {
+    return _request(
+      method: 'POST',
+      path: '/api/mobile/v1/teacher/mapel/${Uri.encodeComponent(code)}/pertemuan/$meetingNumber/labels',
+      token: token,
+      body: {
+        'schedule_id': ?scheduleId,
+        'person_id': personId,
+        'label_ids': labelIds,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchTeacherDailyAttendance({
+    required String token,
+  }) {
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/teacher/daily-attendance',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchTeacherLabelRecap({
+    required String token,
+    String? search,
+  }) {
+    final q = (search != null && search.trim().isNotEmpty)
+        ? '?search=${Uri.encodeComponent(search.trim())}'
+        : '';
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/teacher/label-recap$q',
+      token: token,
+    );
+  }
+
   Future<Map<String, dynamic>> submitPermission({
     required String token,
     int? permissionTypeId,

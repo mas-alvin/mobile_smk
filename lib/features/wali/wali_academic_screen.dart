@@ -6,16 +6,16 @@ import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/score_chip.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
+import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/core/widgets/stripe_card.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Halaman Akademik Portal Wali Siswa SMK Al-Mujtama':
-/// header hijau membulat dengan ringkasan capaian & poin, serta 3 sub-tab:
-/// 1. Nilai Rapor (filter semester + perbandingan mapel + sub-skor),
-/// 2. Jadwal Pelajaran (filter hari aktif Sabtu-Kamis sesuai smk-pro),
-/// 3. Kalender Akademik (grid kalender bulanan interaktif + agenda tanggal).
+/// Tab Akademik:
+/// 0 -> Nilai Rapor (Grafik Perbandingan Mapel + Rincian Formatif/Praktik/UTS/UAS)
+/// 1 -> Jadwal Pelajaran (Sabtu - Kamis; Jumat libur)
+/// 2 -> Kalender Akademik (Grid bulan berjalan + Timeline kegiatan)
 class WaliAcademicScreen extends StatefulWidget {
   const WaliAcademicScreen({super.key, required this.state});
 
@@ -26,42 +26,98 @@ class WaliAcademicScreen extends StatefulWidget {
 }
 
 class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
-  String _selectedSemester = '2026/2027 Ganjil';
   String _selectedDay = 'Semua';
-  int _selectedCalendarDay = 17;
-
-  static const List<String> _semesters = [
-    '2026/2027 Ganjil',
-    '2025/2026 Genap',
-  ];
+  String _selectedSemester = 'Semua';
+  int _selectedCalendarDay = DateTime.now().day;
 
   static const List<String> _days = [
     'Semua',
     'Sabtu',
-    'Ahad',
+    'Minggu',
     'Senin',
     'Selasa',
     'Rabu',
     'Kamis',
   ];
 
+  String _monthTitle(DateTime now) {
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return '${months[now.month - 1]} ${now.year}';
+  }
+
+  String _shortMonth(DateTime now) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agt',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return months[now.month - 1];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final student = widget.state.activeStudent;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final subTab = widget.state.academicSubTab;
-    final filteredGrades = widget.state.reportGrades
-        .where((g) => g.semesterLabel == _selectedSemester)
-        .toList();
+    final student = widget.state.activeStudent;
+    final now = DateTime.now();
+    final isInitialLoading =
+        widget.state.isLoading && !widget.state.isConnectedToBackend;
+    final hasError = widget.state.lastSyncError != null &&
+        !widget.state.isConnectedToBackend &&
+        widget.state.weeklySchedule.isEmpty &&
+        widget.state.reportGrades.isEmpty;
+
+    final semesterOptions = <String>{
+      'Semua',
+      ...widget.state.reportGrades
+          .map((g) => g.semesterLabel)
+          .where((s) => s.trim().isNotEmpty),
+    }.toList();
+
+    final effectiveSem = semesterOptions.contains(_selectedSemester)
+        ? _selectedSemester
+        : 'Semua';
+
+    final filteredGrades = effectiveSem == 'Semua'
+        ? widget.state.reportGrades
+        : widget.state.reportGrades
+            .where((g) => g.semesterLabel == effectiveSem)
+            .toList();
+
     final filteredSchedule = _selectedDay == 'Semua'
         ? widget.state.weeklySchedule
         : widget.state.weeklySchedule
-            .where((s) => s.day == _selectedDay)
+            .where((item) => item.day == _selectedDay)
             .toList();
+
+    final mutedColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
     return Column(
       children: [
         SmkRoundedHeader(
-          bottomRadius: 24,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -72,10 +128,10 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Akademik',
+                          'Akademik Siswa',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -121,162 +177,165 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
           ),
         ),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s16,
-              AppSpacing.s16,
-              108,
-            ),
-            children: [
-              SmoothEntrance(
-                key: ValueKey<int>(subTab),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (subTab == 0) ...[
-                      _buildReportHeaderCard(student),
-                      const SizedBox(height: AppSpacing.s12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final sem in _semesters) ...[
-                              _DayOrSemChip(
-                                label: sem,
-                                selected: _selectedSemester == sem,
-                                onTap: () =>
-                                    setState(() => _selectedSemester = sem),
-                              ),
-                              const SizedBox(width: AppSpacing.s8),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.s16),
-                      _GradeComparisonChart(grades: filteredGrades),
-                      const SizedBox(height: AppSpacing.s16),
-                      const SectionHeader(title: 'Rincian Nilai Mata Pelajaran'),
-                      const SizedBox(height: AppSpacing.s8),
-                      for (final grade in filteredGrades) ...[
-                        _GradeDetailCard(grade: grade),
-                        const SizedBox(height: AppSpacing.s12),
-                      ],
-                    ] else if (subTab == 1) ...[
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final day in _days) ...[
-                              _DayOrSemChip(
-                                label: day,
-                                selected: _selectedDay == day,
-                                onTap: () => setState(() => _selectedDay = day),
-                              ),
-                              const SizedBox(width: AppSpacing.s8),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.s12),
-                      Text(
-                        'Hari aktif belajar Sabtu - Kamis (Jumat libur mingguan).',
-                        style: AppTypography.caption,
-                      ),
-                      const SizedBox(height: AppSpacing.s12),
-                      for (final item in filteredSchedule) ...[
-                        StripeCard(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 68,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: AppSpacing.s8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: item.day == 'Kamis'
-                                      ? AppColors.brandSoft
-                                      : AppColors.surfaceSubtle,
-                                  borderRadius: BorderRadius.circular(
-                                    AppSpacing.radiusButton,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      item.day,
-                                      style: AppTypography.label.copyWith(
-                                        fontSize: 12,
-                                        color: item.day == 'Kamis'
-                                            ? AppColors.brandPrimary
-                                            : AppColors.neutral900,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.jpSlot,
-                                      style: AppTypography.minLabel,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.s12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.subject,
-                                      style: AppTypography.title,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${item.timeRange} WIB • ${item.room}',
-                                      style: AppTypography.mono,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.teacher,
-                                      style: AppTypography.caption,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.s12),
-                      ],
-                    ] else ...[
-                      _buildAcademicCalendarGrid(),
-                      const SizedBox(height: AppSpacing.s20),
-                      for (var idx = 0;
-                          idx < widget.state.academicEvents.length;
-                          idx++) ...[
-                        _CalendarTimelineEntry(
-                          event: widget.state.academicEvents[idx],
-                          isFirst: idx == 0,
-                          isLast: idx == widget.state.academicEvents.length - 1,
-                          highlighted: _selectedCalendarDay >=
-                                  widget.state.academicEvents[idx].startDay &&
-                              _selectedCalendarDay <=
-                                  widget.state.academicEvents[idx].endDay,
-                        ),
-                      ],
-                    ],
-                  ],
-                ),
+          child: RefreshIndicator(
+            color: AppColors.brandPrimary,
+            onRefresh: widget.state.syncFromServer,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s16,
+                116,
               ),
-            ],
+              children: [
+                if (isInitialLoading)
+                  const SkeletonListView(itemCount: 4)
+                else if (hasError)
+                  ErrorStateCard(
+                    message: widget.state.lastSyncError!,
+                    onRetry: widget.state.syncFromServer,
+                  )
+                else
+                  SmoothEntrance(
+                    key: ValueKey<int>(subTab),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (subTab == 0) ...[
+                          _buildReportHeaderCard(student, isDark)
+                              .animateStaggered(0),
+                          const SizedBox(height: AppSpacing.s12),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final sem in semesterOptions) ...[
+                                  _DayOrSemChip(
+                                    label: sem,
+                                    selected: effectiveSem == sem,
+                                    onTap: () => setState(
+                                      () => _selectedSemester = sem,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.s8),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s16),
+                          if (filteredGrades.isEmpty)
+                            EmptyStateCard(
+                              title: 'Belum Ada Nilai Rapor',
+                              description:
+                                  'Nilai formatif, praktik, UTS, dan UAS akan tampil setelah guru menginput penilaian.',
+                              actionLabel: 'Muat Ulang',
+                              onActionTap: widget.state.syncFromServer,
+                            )
+                          else ...[
+                            _GradeComparisonChart(
+                              grades: filteredGrades,
+                              isDark: isDark,
+                            ).animateStaggered(1),
+                            const SizedBox(height: AppSpacing.s16),
+                            const SectionHeader(
+                              title: 'Rincian Nilai Mata Pelajaran',
+                            ).animateStaggered(2),
+                            const SizedBox(height: AppSpacing.s8),
+                            for (var i = 0; i < filteredGrades.length; i++) ...[
+                              _GradeDetailCard(
+                                grade: filteredGrades[i],
+                                isDark: isDark,
+                              ).animateStaggered(3 + i),
+                              const SizedBox(height: AppSpacing.s12),
+                            ],
+                          ],
+                        ] else if (subTab == 1) ...[
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final day in _days) ...[
+                                  _DayOrSemChip(
+                                    label: day,
+                                    selected: _selectedDay == day,
+                                    onTap: () =>
+                                        setState(() => _selectedDay = day),
+                                  ),
+                                  const SizedBox(width: AppSpacing.s8),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s12),
+                          Text(
+                            'Hari aktif belajar Sabtu - Kamis (Jumat libur mingguan).',
+                            style: AppTypography.caption.copyWith(
+                              color: mutedColor,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s12),
+                          if (filteredSchedule.isEmpty)
+                            EmptyStateCard(
+                              title: 'Jadwal Tidak Ditemukan',
+                              description:
+                                  'Belum ada jadwal pelajaran pada hari $_selectedDay.',
+                              actionLabel: 'Lihat Semua Hari',
+                              onActionTap: () =>
+                                  setState(() => _selectedDay = 'Semua'),
+                            )
+                          else
+                            for (var i = 0;
+                                i < filteredSchedule.length;
+                                i++) ...[
+                              _ScheduleItemCard(
+                                item: filteredSchedule[i],
+                                isDark: isDark,
+                              ).animateStaggered(i),
+                              const SizedBox(height: AppSpacing.s12),
+                            ],
+                        ] else ...[
+                          _buildAcademicCalendarGrid(now, isDark)
+                              .animateStaggered(0),
+                          const SizedBox(height: AppSpacing.s20),
+                          if (widget.state.academicEvents.isEmpty)
+                            EmptyStateCard(
+                              title: 'Belum Ada Agenda Akademik',
+                              description:
+                                  'Kalender ujian, kegiatan sekolah, dan hari libur resmi akan ditampilkan di sini.',
+                              actionLabel: 'Muat Ulang',
+                              onActionTap: widget.state.syncFromServer,
+                            )
+                          else
+                            for (var idx = 0;
+                                idx < widget.state.academicEvents.length;
+                                idx++)
+                              _CalendarTimelineEntry(
+                                event: widget.state.academicEvents[idx],
+                                monthShort: _shortMonth(now),
+                                yearLabel: '${now.year}',
+                                isFirst: idx == 0,
+                                isLast:
+                                    idx == widget.state.academicEvents.length - 1,
+                                highlighted: _selectedCalendarDay >=
+                                        widget.state.academicEvents[idx]
+                                            .startDay &&
+                                    _selectedCalendarDay <=
+                                        widget.state.academicEvents[idx].endDay,
+                              ).animateStaggered(1 + idx),
+                        ],
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildReportHeaderCard(StudentProfile student) {
+  Widget _buildReportHeaderCard(StudentProfile student, bool isDark) {
     return StripeCard(
       child: Row(
         children: [
@@ -284,13 +343,21 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Capaian Semester ${student.semester}',
-                    style: AppTypography.caption),
+                Text(
+                  'Capaian Semester ${student.semester}',
+                  style: AppTypography.caption.copyWith(
+                    color: isDark
+                        ? AppColors.textDarkSecondary
+                        : AppColors.neutral500,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.s4),
                 Text(
                   student.gpa,
                   style: AppTypography.metricValue.copyWith(
-                    color: AppColors.brandPrimary,
+                    color: isDark
+                        ? AppColors.brandAccentYellow
+                        : AppColors.brandPrimary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.s8),
@@ -316,8 +383,12 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
               const SizedBox(height: AppSpacing.s8),
               StatusBadge(
                 label: 'Pelanggaran ${student.violationPoints}',
-                textColor: AppColors.neutral700,
-                backgroundColor: AppColors.surfaceSubtle,
+                textColor: isDark
+                    ? AppColors.textDarkPrimary
+                    : AppColors.neutral700,
+                backgroundColor: isDark
+                    ? AppColors.surfaceElevatedDark
+                    : AppColors.surfaceSubtle,
                 isMono: true,
               ),
             ],
@@ -327,12 +398,21 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
     );
   }
 
-  Widget _buildAcademicCalendarGrid() {
+  Widget _buildAcademicCalendarGrid(DateTime now, bool isDark) {
     const daysHeader = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
-    // Desember 2026: tgl 1 jatuh hari Selasa -> 2 hari Nov sebelumnya (29, 30) & 2 hari Jan berikutnya (1, 2)
-    const leadingPrevDays = [29, 30];
-    const trailingNextDays = [1, 2];
-    const totalDays = 31;
+    final firstOfMonth = DateTime(now.year, now.month, 1);
+    final leadingCount = firstOfMonth.weekday % 7;
+    final daysInMonth = DateUtils.getDaysInMonth(now.year, now.month);
+    final prevMonthLastDay = DateTime(now.year, now.month, 0).day;
+    final totalCells = ((leadingCount + daysInMonth + 6) ~/ 7) * 7;
+    final trailingCount = totalCells - leadingCount - daysInMonth;
+
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final mutedColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
     Color? colorForDay(int day) {
       for (final ev in widget.state.academicEvents) {
@@ -349,17 +429,17 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
     }
 
     final cells = <Widget>[
-      for (final prevDay in leadingPrevDays)
+      for (var i = 0; i < leadingCount; i++)
         Center(
           child: Text(
-            '$prevDay',
+            '${prevMonthLastDay - leadingCount + i + 1}',
             style: AppTypography.mono.copyWith(
               fontSize: 12,
-              color: AppColors.neutral400.withValues(alpha: 0.65),
+              color: AppColors.neutral400.withValues(alpha: 0.55),
             ),
           ),
         ),
-      for (var day = 1; day <= totalDays; day++)
+      for (var day = 1; day <= daysInMonth; day++)
         Builder(
           builder: (context) {
             final dotColor = colorForDay(day);
@@ -374,12 +454,16 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                   gradient: selected ? AppColors.headerEmeraldGradient : null,
                   color: selected
                       ? null
-                      : Colors.white.withValues(alpha: 0.65),
+                      : (isDark
+                          ? AppColors.surfaceElevatedDark
+                          : Colors.white.withValues(alpha: 0.65)),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
                     color: selected
                         ? AppColors.brandAccentYellow.withValues(alpha: 0.72)
-                        : Colors.white.withValues(alpha: 0.90),
+                        : (isDark
+                            ? AppColors.hairlineDark
+                            : Colors.white.withValues(alpha: 0.90)),
                   ),
                   boxShadow: selected ? AppSpacing.elevation1 : null,
                 ),
@@ -390,9 +474,8 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                       '$day',
                       style: AppTypography.mono.copyWith(
                         fontSize: 12.5,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w500,
-                        color: selected ? Colors.white : AppColors.neutral900,
+                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                        color: selected ? Colors.white : titleColor,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -414,13 +497,13 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
             );
           },
         ),
-      for (final nextDay in trailingNextDays)
+      for (var nextDay = 1; nextDay <= trailingCount; nextDay++)
         Center(
           child: Text(
             '$nextDay',
             style: AppTypography.mono.copyWith(
               fontSize: 12,
-              color: AppColors.neutral400.withValues(alpha: 0.65),
+              color: AppColors.neutral400.withValues(alpha: 0.55),
             ),
           ),
         ),
@@ -429,18 +512,17 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Bar Header Kalender atas (mengikuti layout Gambar 3)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Desember 2026',
+                  _monthTitle(now),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: AppColors.neutral900,
+                    color: titleColor,
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                   ),
@@ -449,7 +531,7 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
               Text(
                 '${widget.state.academicEvents.length} agenda • Tgl $_selectedCalendarDay',
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.neutral700,
+                  color: subColor,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -459,7 +541,7 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
         const SizedBox(height: AppSpacing.s12),
         GlassContainer(
           borderRadius: 22,
-          fillColor: Colors.white.withValues(alpha: 0.72),
+          fillColor: Colors.white.withValues(alpha: 0.74),
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             children: [
@@ -473,7 +555,7 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                             style: AppTypography.minLabel.copyWith(
                               fontSize: 10,
                               letterSpacing: 0.4,
-                              color: AppColors.neutral500,
+                              color: mutedColor,
                             ),
                           ),
                         ),
@@ -510,6 +592,82 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
   }
 }
 
+class _ScheduleItemCard extends StatelessWidget {
+  const _ScheduleItemCard({required this.item, required this.isDark});
+
+  final LessonScheduleItem item;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final accentColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+
+    return StripeCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 68,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+            decoration: BoxDecoration(
+              color: item.day == 'Kamis'
+                  ? (isDark ? AppColors.surfaceElevatedDark : AppColors.brandSoft)
+                  : (isDark
+                      ? AppColors.surfaceElevatedDark
+                      : AppColors.surfaceSubtle),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+            ),
+            alignment: Alignment.center,
+            child: Column(
+              children: [
+                Text(
+                  item.day,
+                  style: AppTypography.label.copyWith(
+                    fontSize: 12,
+                    color: item.day == 'Kamis' ? accentColor : titleColor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.jpSlot,
+                  style: AppTypography.minLabel.copyWith(color: subColor),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.subject,
+                  style: AppTypography.title.copyWith(color: titleColor),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${item.timeRange} WIB • ${item.room}',
+                  style: AppTypography.mono.copyWith(color: subColor),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.teacher,
+                  style: AppTypography.caption.copyWith(color: subColor),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DayOrSemChip extends StatelessWidget {
   const _DayOrSemChip({
     required this.label,
@@ -523,9 +681,10 @@ class _DayOrSemChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return TactilePress(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: 999,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
@@ -535,19 +694,25 @@ class _DayOrSemChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: selected ? AppColors.headerEmeraldGradient : null,
-          color: selected ? null : Colors.white.withValues(alpha: 0.72),
+          color: selected
+              ? null
+              : (isDark
+                  ? AppColors.surfaceElevatedDark
+                  : Colors.white.withValues(alpha: 0.72)),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected
                 ? AppColors.brandAccentYellow.withValues(alpha: 0.45)
-                : AppColors.glassBorderLight,
+                : (isDark ? AppColors.hairlineDark : AppColors.glassBorderLight),
           ),
         ),
         child: Text(
           label,
           style: AppTypography.label.copyWith(
             fontSize: 12,
-            color: selected ? Colors.white : AppColors.neutral700,
+            color: selected
+                ? Colors.white
+                : (isDark ? AppColors.textDarkSecondary : AppColors.neutral700),
           ),
         ),
       ),
@@ -556,12 +721,18 @@ class _DayOrSemChip extends StatelessWidget {
 }
 
 class _GradeDetailCard extends StatelessWidget {
-  const _GradeDetailCard({required this.grade});
+  const _GradeDetailCard({required this.grade, required this.isDark});
 
   final SubjectGrade grade;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+
     return StripeCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,11 +744,14 @@ class _GradeDetailCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(grade.subject, style: AppTypography.h2),
+                    Text(
+                      grade.subject,
+                      style: AppTypography.h2.copyWith(color: titleColor),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${grade.category} • ${grade.teacher}',
-                      style: AppTypography.caption,
+                      style: AppTypography.caption.copyWith(color: subColor),
                     ),
                   ],
                 ),
@@ -628,18 +802,29 @@ class _GradeDetailCard extends StatelessWidget {
 class _CalendarTimelineEntry extends StatelessWidget {
   const _CalendarTimelineEntry({
     required this.event,
+    required this.monthShort,
+    required this.yearLabel,
     required this.isFirst,
     required this.isLast,
     this.highlighted = false,
   });
 
   final AcademicCalendarEvent event;
+  final String monthShort;
+  final String yearLabel;
   final bool isFirst;
   final bool isLast;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final lineColor = isDark ? AppColors.hairlineDark : AppColors.neutral200;
+
     final semantic = switch (event.category) {
       'Libur' => (
           fg: AppColors.danger,
@@ -668,15 +853,14 @@ class _CalendarTimelineEntry extends StatelessWidget {
     };
 
     final dayBadge = event.startDay == event.endDay
-        ? '${event.startDay} Des'
-        : '${event.startDay}-${event.endDay} Des';
+        ? '${event.startDay} $monthShort'
+        : '${event.startDay}-${event.endDay} $monthShort';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header tanggal di atas entri timeline (mengikuti gaya Gambar 3)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.s8),
             child: Row(
@@ -686,8 +870,8 @@ class _CalendarTimelineEntry extends StatelessWidget {
                     event.dateRange.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.neutral900,
+                    style: TextStyle(
+                      color: titleColor,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.4,
@@ -698,8 +882,8 @@ class _CalendarTimelineEntry extends StatelessWidget {
                 Text(
                   highlighted ? 'Dipilih' : semantic.toneLabel,
                   style: AppTypography.caption.copyWith(
-                    color: highlighted ? AppColors.brandPrimary : AppColors.neutral500,
-                    fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
+                    color: semantic.fg,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -709,7 +893,6 @@ class _CalendarTimelineEntry extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Rel timeline vertikal + titik cincin berwarna
                 SizedBox(
                   width: 24,
                   child: Column(
@@ -717,9 +900,7 @@ class _CalendarTimelineEntry extends StatelessWidget {
                       Expanded(
                         child: Container(
                           width: 1.5,
-                          color: isFirst
-                              ? Colors.transparent
-                              : AppColors.neutral200,
+                          color: isFirst ? Colors.transparent : lineColor,
                         ),
                       ),
                       Container(
@@ -727,19 +908,14 @@ class _CalendarTimelineEntry extends StatelessWidget {
                         height: 12,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
-                          border: Border.all(
-                            color: semantic.fg,
-                            width: 2.5,
-                          ),
+                          color: isDark ? AppColors.surfaceDark : Colors.white,
+                          border: Border.all(color: semantic.fg, width: 2.5),
                         ),
                       ),
                       Expanded(
                         child: Container(
                           width: 1.5,
-                          color: isLast
-                              ? Colors.transparent
-                              : AppColors.neutral200,
+                          color: isLast ? Colors.transparent : lineColor,
                         ),
                       ),
                     ],
@@ -751,11 +927,10 @@ class _CalendarTimelineEntry extends StatelessWidget {
                     padding: const EdgeInsets.all(AppSpacing.s12),
                     borderRadius: 16,
                     fillColor: highlighted
-                        ? Colors.white.withValues(alpha: 0.90)
-                        : Colors.white.withValues(alpha: 0.76),
-                    borderColor: highlighted
-                        ? semantic.fg.withValues(alpha: 0.45)
-                        : AppColors.glassBorderLight,
+                        ? (isDark
+                            ? AppColors.surfaceElevatedDark
+                            : Colors.white.withValues(alpha: 0.94))
+                        : Colors.white.withValues(alpha: 0.80),
                     child: Row(
                       children: [
                         Container(
@@ -781,6 +956,7 @@ class _CalendarTimelineEntry extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.title.copyWith(
+                                  color: titleColor,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -789,7 +965,9 @@ class _CalendarTimelineEntry extends StatelessWidget {
                                 '${event.category} • ${event.location}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.caption,
+                                style: AppTypography.caption.copyWith(
+                                  color: subColor,
+                                ),
                               ),
                             ],
                           ),
@@ -808,8 +986,9 @@ class _CalendarTimelineEntry extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '2026',
+                              yearLabel,
                               style: AppTypography.minLabel.copyWith(
+                                color: subColor,
                                 letterSpacing: 0,
                               ),
                             ),
@@ -829,17 +1008,31 @@ class _CalendarTimelineEntry extends StatelessWidget {
 }
 
 class _GradeComparisonChart extends StatelessWidget {
-  const _GradeComparisonChart({required this.grades});
+  const _GradeComparisonChart({
+    required this.grades,
+    required this.isDark,
+  });
 
   final List<SubjectGrade> grades;
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final accentColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+
     return StripeCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Perbandingan Nilai Antar Mapel', style: AppTypography.title),
+          Text(
+            'Perbandingan Nilai Antar Mapel',
+            style: AppTypography.title.copyWith(color: titleColor),
+          ),
           const SizedBox(height: AppSpacing.s12),
           for (final grade in grades) ...[
             Row(
@@ -850,9 +1043,7 @@ class _GradeComparisonChart extends StatelessWidget {
                     grade.subject,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.neutral700,
-                    ),
+                    style: AppTypography.caption.copyWith(color: subColor),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s8),
@@ -863,10 +1054,10 @@ class _GradeComparisonChart extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: (grade.finalScore / 100).clamp(0.0, 1.0),
                       minHeight: 8,
-                      backgroundColor: AppColors.surfaceSubtle,
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.brandPrimary,
-                      ),
+                      backgroundColor: isDark
+                          ? AppColors.surfaceElevatedDark
+                          : AppColors.surfaceSubtle,
+                      valueColor: AlwaysStoppedAnimation<Color>(accentColor),
                     ),
                   ),
                 ),
@@ -878,6 +1069,7 @@ class _GradeComparisonChart extends StatelessWidget {
                     textAlign: TextAlign.end,
                     style: AppTypography.mono.copyWith(
                       fontWeight: FontWeight.w600,
+                      color: titleColor,
                     ),
                   ),
                 ),
@@ -899,15 +1091,18 @@ class _SubScoreBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.s12,
         vertical: AppSpacing.s8,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
+        color: isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-        border: Border.all(color: AppColors.hairline),
+        border: Border.all(
+          color: isDark ? AppColors.hairlineDark : AppColors.hairline,
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -917,7 +1112,10 @@ class _SubScoreBox extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption,
+              style: AppTypography.caption.copyWith(
+                color:
+                    isDark ? AppColors.textDarkSecondary : AppColors.neutral500,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.s4),
@@ -925,7 +1123,7 @@ class _SubScoreBox extends StatelessWidget {
             value,
             style: AppTypography.mono.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.neutral900,
+              color: isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
             ),
           ),
         ],
@@ -942,6 +1140,7 @@ class _LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -951,7 +1150,12 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(label, style: AppTypography.caption),
+        Text(
+          label,
+          style: AppTypography.caption.copyWith(
+            color: isDark ? AppColors.textDarkSecondary : AppColors.neutral500,
+          ),
+        ),
       ],
     );
   }

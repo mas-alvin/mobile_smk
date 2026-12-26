@@ -24,14 +24,15 @@ class StripeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return GlassContainer(
       padding: padding,
       borderRadius: borderRadius,
       blurSigma: elevated ? 16 : 12,
-      fillColor: elevated
-          ? Colors.white.withValues(alpha: 0.80)
-          : AppColors.glassFillLight,
-      borderColor: AppColors.glassBorderLight,
+      fillColor: isDark
+          ? (elevated ? AppColors.surfaceElevatedDark : AppColors.surfaceDark)
+          : (elevated ? Colors.white.withValues(alpha: 0.80) : AppColors.glassFillLight),
+      borderColor: isDark ? AppColors.glassBorderDarkCard : AppColors.glassBorderLight,
       stripeColor: stripeColor,
       onTap: onTap,
       child: child,

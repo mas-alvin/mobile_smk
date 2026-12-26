@@ -71,10 +71,13 @@ class PrecisionSegmentedControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: darkSurface ? AppColors.brandPrimaryHover : AppColors.neutral200,
+        color: darkSurface
+            ? AppColors.brandPrimaryHover
+            : (isDark ? AppColors.surfaceElevatedDark : AppColors.neutral200),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -86,17 +89,19 @@ class PrecisionSegmentedControl extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => onChanged(index),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(
                     vertical: 10,
                     horizontal: 6,
                   ),
                   decoration: BoxDecoration(
-                    color:
-                        isSelected ? AppColors.surfaceCard : Colors.transparent,
+                    color: isSelected
+                        ? (isDark ? AppColors.brandEmerald : AppColors.surfaceCard)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(999),
                     boxShadow:
-                        isSelected && !darkSurface ? AppSpacing.elevation1 : null,
+                        isSelected && !darkSurface && !isDark ? AppSpacing.elevation1 : null,
                   ),
                   alignment: Alignment.center,
                   child: Text(
@@ -107,10 +112,10 @@ class PrecisionSegmentedControl extends StatelessWidget {
                       fontSize: 12.5,
                       fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                       color: isSelected
-                          ? AppColors.brandPrimary
+                          ? (isDark ? Colors.white : AppColors.brandPrimary)
                           : (darkSurface
                               ? AppColors.brandSoft
-                              : AppColors.neutral700),
+                              : (isDark ? AppColors.textDarkSecondary : AppColors.neutral700)),
                     ),
                   ),
                 ),

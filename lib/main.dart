@@ -110,16 +110,23 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
       );
     }
 
-    return MaterialApp(
-      title: 'Smart SMK',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeOutCubic,
-        child: activeChild,
-      ),
+    return ListenableBuilder(
+      listenable: _appState,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Smart SMK',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: _appState.themeMode,
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeOutCubic,
+            child: activeChild,
+          ),
+        );
+      },
     );
   }
 }

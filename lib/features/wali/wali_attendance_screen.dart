@@ -5,12 +5,16 @@ import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
+import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/core/widgets/stripe_card.dart';
+import 'package:mobile_smk/features/wali/widgets/home_permission_sheet.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Halaman Presensi & Perizinan Mobile Wali Murid (istilah manusiawi: Scan Masuk, Tidak Hadir).
+/// Tab Presensi Anak & Perizinan:
+/// 3 segmen sejajar (Gerbang / Mapel / Izin), kalender bulanan dinamis,
+/// timeline scan gerbang, shimmer/empty/error states, dan Dark Mode.
 class WaliAttendanceScreen extends StatefulWidget {
   const WaliAttendanceScreen({super.key, required this.state});
 
@@ -21,175 +25,224 @@ class WaliAttendanceScreen extends StatefulWidget {
 }
 
 class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
-  int _segmentIndex = 0; // 0: Scan Masuk, 1: Per Mapel, 2: Riwayat Izin
-  int _selectedDay = 2;
+  int _segmentIndex = 0; // 0: Gerbang, 1: Mapel, 2: Izin
+  int _selectedDay = DateTime.now().day;
+
+  String _monthTitle(DateTime now) {
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return '${months[now.month - 1]} ${now.year}';
+  }
+
+  String _shortMonth(DateTime now) {
+    const shortMonths = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agt',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return shortMonths[now.month - 1];
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final student = widget.state.activeStudent;
+    final now = DateTime.now();
+    final isInitialLoading =
+        widget.state.isLoading && !widget.state.isConnectedToBackend;
+    final hasSyncError = widget.state.lastSyncError != null &&
+        !widget.state.isConnectedToBackend &&
+        widget.state.gateLogs.isEmpty;
 
     return Column(
       children: [
         SmkRoundedHeader(
-          bottomRadius: 24,
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Presensi & Izin',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Presensi & Perizinan',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${student.name} • ${student.rombel}',
+                          style: AppTypography.caption.copyWith(
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${student.name} • NISN ${student.nisn}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.caption.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  StatusBadge(
+                    label: '${student.attendancePercent} Hadir',
+                    textColor: AppColors.brandDarkPine,
+                    backgroundColor: AppColors.brandAccentYellow,
+                    isMono: true,
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.s8),
-              AmtYellowPillButton(
-                label: 'Ajukan Izin',
-                icon: Icons.add_circle_outline,
-                onTap: () => showAjukanIzinSheet(context, widget.state),
+              const SizedBox(height: AppSpacing.s12),
+              PrecisionSegmentedControl(
+                darkSurface: true,
+                labels: const ['Gerbang', 'Mapel', 'Izin'],
+                selectedIndex: _segmentIndex,
+                onChanged: (idx) => setState(() => _segmentIndex = idx),
               ),
             ],
           ),
         ),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s16,
-              AppSpacing.s16,
-              108,
-            ),
-            children: [
-              PrecisionSegmentedControl(
-                labels: const ['Scan Masuk', 'Per Mapel', 'Riwayat Izin'],
-                selectedIndex: _segmentIndex,
-                onChanged: (idx) => setState(() => _segmentIndex = idx),
+          child: RefreshIndicator(
+            color: AppColors.brandPrimary,
+            onRefresh: widget.state.syncFromServer,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s16,
+                116,
               ),
-              const SizedBox(height: AppSpacing.s16),
-              if (_segmentIndex == 0) ...[
-                _buildCalendarCard(),
-                const SizedBox(height: AppSpacing.s12),
-                _buildSummaryStrip(),
-                const SizedBox(height: AppSpacing.s16),
-                const SectionHeader(title: 'Timeline Scan Gerbang — Desember 2026'),
-                const SizedBox(height: AppSpacing.s12),
-                for (var idx = 0; idx < widget.state.gateLogs.length; idx++)
-                  _GateLogTimelineCard(
-                    log: widget.state.gateLogs[idx],
-                    isFirst: idx == 0,
-                    isLast: idx == widget.state.gateLogs.length - 1,
-                  ),
-              ] else if (_segmentIndex == 1) ...[
-                const SectionHeader(title: 'Presensi Per Mata Pelajaran'),
-                const SizedBox(height: AppSpacing.s8),
-                for (final subject in widget.state.subjectLogs) ...[
-                  StripeCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                subject.subject,
-                                style: AppTypography.h2,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            StatusBadge(
-                              label: subject.meetingCode,
-                              textColor: AppColors.neutral700,
-                              backgroundColor: AppColors.neutral50,
-                              isMono: true,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.s4),
-                        Text(
-                          'Pengampu: ${subject.teacher}',
-                          style: AppTypography.caption,
-                        ),
-                        const SizedBox(height: AppSpacing.s4),
-                        Text(
-                          'Materi: ${subject.topic}',
-                          style: AppTypography.body.copyWith(fontSize: 14),
-                        ),
-                        const SizedBox(height: AppSpacing.s8),
-                        const Divider(),
-                        const SizedBox(height: AppSpacing.s8),
-                        Row(
-                          children: [
-                            Text(
-                              subject.timeRangeWib,
-                              style: AppTypography.mono,
-                            ),
-                            const Spacer(),
-                            StatusBadge(
-                              label: subject.status.label,
-                              textColor: subject.status.color,
-                              backgroundColor: subject.status.background,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+              children: [
+                if (isInitialLoading)
+                  const SkeletonListView(itemCount: 4)
+                else if (hasSyncError)
+                  ErrorStateCard(
+                    message: widget.state.lastSyncError!,
+                    onRetry: widget.state.syncFromServer,
+                  )
+                else if (_segmentIndex == 0) ...[
+                  _buildCalendarCard(context, now, isDark).animateStaggered(0),
                   const SizedBox(height: AppSpacing.s12),
+                  _buildSummaryStrip(now, isDark).animateStaggered(1),
+                  const SizedBox(height: AppSpacing.s16),
+                  SectionHeader(
+                    title: 'Timeline Scan Gerbang — ${_monthTitle(now)}',
+                  ).animateStaggered(2),
+                  const SizedBox(height: AppSpacing.s12),
+                  if (widget.state.gateLogs.isEmpty)
+                    EmptyStateCard(
+                      title: 'Belum Ada Scan Gerbang',
+                      description:
+                          'Catatan tap kartu RFID di gerbang sekolah akan tampil otomatis setelah siswa melakukan scan.',
+                      actionLabel: 'Muat Ulang',
+                      onActionTap: widget.state.syncFromServer,
+                    )
+                  else
+                    for (var idx = 0;
+                        idx < widget.state.gateLogs.length;
+                        idx++)
+                      _GateLogTimelineCard(
+                        log: widget.state.gateLogs[idx],
+                        isFirst: idx == 0,
+                        isLast: idx == widget.state.gateLogs.length - 1,
+                      ).animateStaggered(3 + idx),
+                ] else if (_segmentIndex == 1) ...[
+                  const SectionHeader(title: 'Presensi Per Mata Pelajaran')
+                      .animateStaggered(0),
+                  const SizedBox(height: AppSpacing.s8),
+                  if (widget.state.subjectLogs.isEmpty)
+                    EmptyStateCard(
+                      title: 'Belum Ada Jurnal Mapel',
+                      description:
+                          'Kehadiran siswa per jam pelajaran akan muncul setelah guru mengisi jurnal kelas.',
+                      actionLabel: 'Muat Ulang',
+                      onActionTap: widget.state.syncFromServer,
+                    )
+                  else
+                    for (var i = 0; i < widget.state.subjectLogs.length; i++) ...[
+                      _SubjectAttendanceTile(
+                        subject: widget.state.subjectLogs[i],
+                        isDark: isDark,
+                      ).animateStaggered(1 + i),
+                      const SizedBox(height: AppSpacing.s12),
+                    ],
+                ] else ...[
+                  _buildPermissionHistory(isDark),
                 ],
-              ] else ...[
-                _buildPermissionHistory(),
               ],
-            ],
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildCalendarCard() {
+  Widget _buildCalendarCard(BuildContext context, DateTime now, bool isDark) {
     const daysHeader = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
-    const leadingPrevDays = [29, 30];
-    const trailingNextDays = [1, 2];
     final statuses = widget.state.decemberCalendarStatuses;
+    final firstOfMonth = DateTime(now.year, now.month, 1);
+    // Sunday-first offset: weekday 7 (Sunday) -> 0, Monday 1 -> 1, ..., Saturday 6 -> 6.
+    final leadingCount = firstOfMonth.weekday % 7;
+    final daysInMonth = DateUtils.getDaysInMonth(now.year, now.month);
+    final prevMonthDate = DateTime(now.year, now.month, 0);
+    final prevDaysCount = prevMonthDate.day;
+    final totalCells = ((leadingCount + daysInMonth + 6) ~/ 7) * 7;
+
+    final hadirCount = statuses.values
+        .where((s) => s == AttendanceStatus.hadir)
+        .length;
+
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final mutedColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Desember 2026',
+                _monthTitle(now),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: AppColors.neutral900,
+                  color: titleColor,
                   fontSize: 19,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
             Text(
-              'Tgl $_selectedDay • Hadir 21',
+              'Tgl $_selectedDay • Hadir $hadirCount',
               style: AppTypography.caption.copyWith(
-                color: AppColors.neutral700,
+                color: subColor,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -198,7 +251,7 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
         const SizedBox(height: AppSpacing.s12),
         GlassContainer(
           borderRadius: 22,
-          fillColor: Colors.white.withValues(alpha: 0.72),
+          fillColor: Colors.white.withValues(alpha: 0.74),
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             children: [
@@ -212,7 +265,7 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                             style: AppTypography.minLabel.copyWith(
                               fontSize: 10,
                               letterSpacing: 0.4,
-                              color: AppColors.neutral500,
+                              color: mutedColor,
                             ),
                           ),
                         ),
@@ -230,28 +283,29 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                   crossAxisSpacing: 6,
                   childAspectRatio: 1.0,
                 ),
-                itemCount: 35,
+                itemCount: totalCells,
                 itemBuilder: (context, index) {
-                  if (index < leadingPrevDays.length) {
+                  if (index < leadingCount) {
+                    final prevDay = prevDaysCount - leadingCount + index + 1;
                     return Center(
                       child: Text(
-                        '${leadingPrevDays[index]}',
+                        '$prevDay',
                         style: AppTypography.mono.copyWith(
                           fontSize: 12,
-                          color: AppColors.neutral400.withValues(alpha: 0.65),
+                          color: AppColors.neutral400.withValues(alpha: 0.55),
                         ),
                       ),
                     );
                   }
-                  final day = index - 1;
-                  if (day > 31) {
-                    final nextDay = trailingNextDays[day - 32];
+                  final day = index - leadingCount + 1;
+                  if (day > daysInMonth) {
+                    final nextDay = day - daysInMonth;
                     return Center(
                       child: Text(
                         '$nextDay',
                         style: AppTypography.mono.copyWith(
                           fontSize: 12,
-                          color: AppColors.neutral400.withValues(alpha: 0.65),
+                          color: AppColors.neutral400.withValues(alpha: 0.55),
                         ),
                       ),
                     );
@@ -271,13 +325,17 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                             isSelected ? AppColors.headerEmeraldGradient : null,
                         color: isSelected
                             ? null
-                            : Colors.white.withValues(alpha: 0.65),
+                            : (isDark
+                                ? AppColors.surfaceElevatedDark
+                                : Colors.white.withValues(alpha: 0.65)),
                         borderRadius: BorderRadius.circular(11),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.brandAccentYellow
                                   .withValues(alpha: 0.72)
-                              : Colors.white.withValues(alpha: 0.90),
+                              : (isDark
+                                  ? AppColors.hairlineDark
+                                  : Colors.white.withValues(alpha: 0.90)),
                         ),
                         boxShadow: isSelected ? AppSpacing.elevation1 : null,
                       ),
@@ -291,9 +349,7 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                               fontWeight: isSelected
                                   ? FontWeight.w600
                                   : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.neutral900,
+                              color: isSelected ? Colors.white : titleColor,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -332,24 +388,34 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
     );
   }
 
-  Widget _buildSummaryStrip() {
+  Widget _buildSummaryStrip(DateTime now, bool isDark) {
+    final statuses = widget.state.decemberCalendarStatuses.values;
+    final hadir = statuses.where((s) => s == AttendanceStatus.hadir).length;
+    final telat = statuses.where((s) => s == AttendanceStatus.terlambat).length;
+    final izin = statuses
+        .where((s) => s == AttendanceStatus.izin || s == AttendanceStatus.sakit)
+        .length;
+    final alpa = statuses.where((s) => s == AttendanceStatus.alpa).length;
+
     return StripeCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              '21 Hadir • 1 Telat • 1 Izin • 1 Tidak Hadir',
+              '$hadir Hadir • $telat Telat • $izin Izin • $alpa Alpa',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.label.copyWith(color: AppColors.neutral900),
+              style: AppTypography.label.copyWith(
+                color: isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
+              ),
             ),
           ),
           const SizedBox(width: 8),
           Text(
-            'Tgl $_selectedDay Des',
+            'Tgl $_selectedDay ${_shortMonth(now)}',
             style: AppTypography.label.copyWith(
-              color: AppColors.brandPrimary,
+              color: isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -358,402 +424,194 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
     );
   }
 
-  Widget _buildPermissionHistory() {
+  Widget _buildPermissionHistory(bool isDark) {
+    final list = widget.state.permissions;
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final inactiveLine = isDark ? AppColors.hairlineDark : AppColors.neutral200;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () => showAjukanIzinSheet(context, widget.state),
-            icon: const Icon(Icons.upload_file_rounded, size: 18),
-            label: const Text('Ajukan Izin Online (Sakit / Keluarga)'),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s16),
-        const SectionHeader(title: 'Riwayat Pengajuan Izin'),
-        const SizedBox(height: AppSpacing.s8),
-        for (final prm in widget.state.permissions) ...[
-          StripeCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(prm.type, style: AppTypography.h2)),
-                    const SizedBox(width: 8),
-                    StatusBadge(
-                      label: prm.statusLabel,
-                      textColor: prm.currentStep == 2
-                          ? AppColors.success
-                          : AppColors.info,
-                      backgroundColor: prm.currentStep == 2
-                          ? AppColors.successBg
-                          : AppColors.infoBg,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                Text(
-                  '${prm.dateRange} • ${prm.attachmentName}',
-                  style: AppTypography.mono,
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                Text(prm.reason, style: AppTypography.body),
-                const SizedBox(height: AppSpacing.s12),
-                const Divider(),
-                const SizedBox(height: AppSpacing.s8),
-                Row(
-                  children: [
-                    _StepChip(label: 'Dikirim', active: prm.currentStep >= 0),
-                    _StepLine(
-                      color: prm.currentStep >= 1
-                          ? (prm.currentStep == 2
-                              ? AppColors.success
-                              : AppColors.info)
-                          : AppColors.neutral200,
-                    ),
-                    _StepChip(
-                      label: 'Ditinjau Wali',
-                      active: prm.currentStep >= 1,
-                      isInfo: prm.currentStep == 1,
-                    ),
-                    _StepLine(
-                      color: prm.currentStep >= 2
-                          ? AppColors.success
-                          : AppColors.neutral200,
-                    ),
-                    _StepChip(
-                      label: 'Disetujui BK',
-                      active: prm.currentStep >= 2,
-                    ),
-                  ],
-                ),
-              ],
+        TactilePress(
+          onTap: () => showAjukanIzinSheet(context, widget.state),
+          borderRadius: AppSpacing.radiusButton,
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => showAjukanIzinSheet(context, widget.state),
+              icon: const Icon(Icons.upload_file_rounded, size: 18),
+              label: const Text('Ajukan Izin Online (Sakit / Keluarga)'),
             ),
           ),
-          const SizedBox(height: AppSpacing.s12),
-        ],
+        ).animateStaggered(0),
+        const SizedBox(height: AppSpacing.s16),
+        const SectionHeader(title: 'Riwayat Pengajuan Izin')
+            .animateStaggered(1),
+        const SizedBox(height: AppSpacing.s8),
+        if (list.isEmpty)
+          EmptyStateCard(
+            title: 'Belum Ada Pengajuan Izin',
+            description:
+                'Riwayat pengajuan izin sakit atau keperluan keluarga siswa akan tampil di sini.',
+            actionLabel: 'Ajukan Izin Baru',
+            onActionTap: () => showAjukanIzinSheet(context, widget.state),
+          )
+        else
+          for (var i = 0; i < list.length; i++) ...[
+            StripeCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          list[i].type,
+                          style: AppTypography.h2.copyWith(color: titleColor),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      StatusBadge(
+                        label: list[i].statusLabel,
+                        textColor: list[i].currentStep == 2
+                            ? AppColors.success
+                            : AppColors.info,
+                        backgroundColor: list[i].currentStep == 2
+                            ? AppColors.successBg
+                            : AppColors.infoBg,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    '${list[i].dateRange} • ${list[i].attachmentName}',
+                    style: AppTypography.mono.copyWith(color: subColor),
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    list[i].reason,
+                    style: AppTypography.body.copyWith(color: subColor),
+                  ),
+                  const SizedBox(height: AppSpacing.s12),
+                  const Divider(),
+                  const SizedBox(height: AppSpacing.s8),
+                  Row(
+                    children: [
+                      _StepChip(
+                        label: 'Dikirim',
+                        active: list[i].currentStep >= 0,
+                      ),
+                      _StepLine(
+                        color: list[i].currentStep >= 1
+                            ? (list[i].currentStep == 2
+                                ? AppColors.success
+                                : AppColors.info)
+                            : inactiveLine,
+                      ),
+                      _StepChip(
+                        label: 'Ditinjau Wali',
+                        active: list[i].currentStep >= 1,
+                        isInfo: list[i].currentStep == 1,
+                      ),
+                      _StepLine(
+                        color: list[i].currentStep >= 2
+                            ? AppColors.success
+                            : inactiveLine,
+                      ),
+                      _StepChip(
+                        label: 'Disetujui BK',
+                        active: list[i].currentStep >= 2,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ).animateStaggered(2 + i),
+            const SizedBox(height: AppSpacing.s12),
+          ],
       ],
     );
   }
 }
 
-/// Modal bottom sheet Pengajuan Izin / Sakit Online (Date Picker + Validasi).
-void showAjukanIzinSheet(BuildContext context, AppState state) {
-  final availableTypes = state.permissionTypes;
-  String selectedType = availableTypes.isNotEmpty
-      ? availableTypes.first.name
-      : 'Izin Sakit';
-  int? selectedTypeId =
-      availableTypes.isNotEmpty ? availableTypes.first.id : null;
-  String selectedFile = 'surat_dokter_raziqin.jpg';
-  DateTime startDate = DateTime.now();
-  DateTime endDate = DateTime.now();
-  String? reasonError;
-  final reasonController = TextEditingController();
+class _SubjectAttendanceTile extends StatelessWidget {
+  const _SubjectAttendanceTile({
+    required this.subject,
+    required this.isDark,
+  });
 
-  String formatDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  final SubjectAttendanceLog subject;
+  final bool isDark;
 
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    constraints: const BoxConstraints(minWidth: double.infinity),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (ctx) {
-      return StatefulBuilder(
-        builder: (ctx, setModalState) {
-          final formattedRange = startDate.isAtSameMomentAs(endDate)
-              ? formatDate(startDate)
-              : '${formatDate(startDate)} - ${formatDate(endDate)}';
+  @override
+  Widget build(BuildContext context) {
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final mutedColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom,
-            ),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              child: Container(
-                width: double.infinity,
-                color: Colors.white.withValues(alpha: 0.98),
-                  child: SafeArea(
-                    top: false,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.s20,
-                        AppSpacing.s12,
-                        AppSpacing.s20,
-                        AppSpacing.s24,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(
-                            child: Container(
-                              width: 40,
-                              height: 4,
-                              margin: const EdgeInsets.only(
-                                bottom: AppSpacing.s12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.neutral200,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            ),
-                          ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Ajukan Izin / Sakit',
-                          style: AppTypography.h2,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Tutup',
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    'Siswa: ${state.activeStudent.name} (${state.activeStudent.rombel} • NISN ${state.activeStudent.nisn})',
-                    style: AppTypography.caption,
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  Text('Jenis Perizinan', style: AppTypography.label),
-                  const SizedBox(height: AppSpacing.s8),
-                  Wrap(
-                    spacing: AppSpacing.s8,
-                    runSpacing: AppSpacing.s8,
-                    children: [
-                      for (final opt in availableTypes)
-                        ChoiceChip(
-                          label: Text(opt.name),
-                          selected: selectedType == opt.name,
-                          selectedColor: AppColors.brandSoft,
-                          shape: const StadiumBorder(),
-                          onSelected: (_) => setModalState(() {
-                            selectedType = opt.name;
-                            selectedTypeId = opt.id;
-                          }),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  Text('Rentang Tanggal Izin', style: AppTypography.label),
-                  const SizedBox(height: AppSpacing.s8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: ctx,
-                              initialDate: startDate,
-                              firstDate: DateTime(2026, 7, 1),
-                              lastDate: DateTime(2027, 6, 30),
-                            );
-                            if (picked != null) {
-                              setModalState(() {
-                                startDate = picked;
-                                if (endDate.isBefore(picked)) {
-                                  endDate = picked;
-                                }
-                              });
-                            }
-                          },
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusButton),
-                          child: Container(
-                            padding: const EdgeInsets.all(AppSpacing.s12),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.radiusButton,
-                              ),
-                              border: Border.all(color: AppColors.hairline),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Mulai', style: AppTypography.minLabel),
-                                const SizedBox(height: 2),
-                                Text(
-                                  formatDate(startDate),
-                                  style: AppTypography.mono.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s8),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: ctx,
-                              initialDate: endDate.isBefore(startDate)
-                                  ? startDate
-                                  : endDate,
-                              firstDate: startDate,
-                              lastDate: DateTime(2027, 6, 30),
-                            );
-                            if (picked != null) {
-                              setModalState(() => endDate = picked);
-                            }
-                          },
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusButton),
-                          child: Container(
-                            padding: const EdgeInsets.all(AppSpacing.s12),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceSubtle,
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.radiusButton,
-                              ),
-                              border: Border.all(color: AppColors.hairline),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Sampai', style: AppTypography.minLabel),
-                                const SizedBox(height: 2),
-                                Text(
-                                  formatDate(endDate),
-                                  style: AppTypography.mono.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  Text('Keterangan / Alasan', style: AppTypography.label),
-                  const SizedBox(height: AppSpacing.s8),
-                  TextField(
-                    controller: reasonController,
-                    maxLines: 3,
-                    onChanged: (_) {
-                      if (reasonError != null) {
-                        setModalState(() => reasonError = null);
-                      }
-                    },
-                    decoration: InputDecoration(
-                      errorText: reasonError,
-                      hintText:
-                          'Tuliskan kondisi sakit atau keperluan izin siswa...',
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  Text(
-                    'Lampiran Surat Keterangan (Opsional)',
-                    style: AppTypography.label,
-                  ),
-                  const SizedBox(height: AppSpacing.s8),
-                  InkWell(
-                    onTap: () {
-                      setModalState(() {
-                        selectedFile = selectedFile == 'surat_dokter_raziqin.jpg'
-                            ? 'surat_wali_raziqin.jpg'
-                            : 'surat_dokter_raziqin.jpg';
-                      });
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(AppSpacing.s12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceSubtle,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusButton),
-                        border: Border.all(color: AppColors.hairline),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.cloud_upload_outlined,
-                            color: AppColors.brandPrimary,
-                          ),
-                          const SizedBox(width: AppSpacing.s12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  selectedFile,
-                                  style: AppTypography.mono.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  'Ketuk untuk mengganti berkas lampiran',
-                                  style: AppTypography.caption,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        final cleanReason = reasonController.text.trim();
-                        if (cleanReason.isEmpty) {
-                          setModalState(() {
-                            reasonError = 'Keterangan izin wajib diisi.';
-                          });
-                          return;
-                        }
-                        state.submitPermission(
-                          type: selectedType,
-                          dateRange: formattedRange,
-                          reason: cleanReason,
-                          attachmentName: selectedFile,
-                          startDate: startDate,
-                          endDate: endDate,
-                          permissionTypeId: selectedTypeId,
-                        );
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Pengajuan izin berhasil dikirim ke Wali Kelas & BK.',
-                            ),
-                          ),
-                        );
-                      },
-                      child: const Text('Kirim Pengajuan Izin'),
-                    ),
-                  ),
-                        ],
-                      ),
-                    ),
-                  ),
+    return StripeCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  subject.subject,
+                  style: AppTypography.h2.copyWith(color: titleColor),
                 ),
               ),
-          );
-        },
-      );
-    },
-  );
+              const SizedBox(width: 8),
+              StatusBadge(
+                label: subject.meetingCode,
+                textColor: isDark
+                    ? AppColors.textDarkPrimary
+                    : AppColors.neutral700,
+                backgroundColor: isDark
+                    ? AppColors.surfaceElevatedDark
+                    : AppColors.neutral50,
+                isMono: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            'Pengampu: ${subject.teacher}',
+            style: AppTypography.caption.copyWith(color: mutedColor),
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            'Materi: ${subject.topic}',
+            style: AppTypography.body.copyWith(fontSize: 14, color: subColor),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          const Divider(),
+          const SizedBox(height: AppSpacing.s8),
+          Row(
+            children: [
+              Text(
+                subject.timeRangeWib,
+                style: AppTypography.mono.copyWith(color: subColor),
+              ),
+              const Spacer(),
+              StatusBadge(
+                label: subject.status.label,
+                textColor: subject.status.color,
+                backgroundColor: subject.status.background,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _GateLogTimelineCard extends StatelessWidget {
@@ -769,6 +627,13 @@ class _GateLogTimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final lineColor = isDark ? AppColors.hairlineDark : AppColors.neutral200;
+
     final semanticIcon = switch (log.status) {
       AttendanceStatus.hadir => Icons.check_circle_outline_rounded,
       AttendanceStatus.terlambat => Icons.warning_amber_rounded,
@@ -790,8 +655,8 @@ class _GateLogTimelineCard extends StatelessWidget {
                     log.dateLabel.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.neutral900,
+                    style: TextStyle(
+                      color: titleColor,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.4,
@@ -820,9 +685,7 @@ class _GateLogTimelineCard extends StatelessWidget {
                       Expanded(
                         child: Container(
                           width: 1.5,
-                          color: isFirst
-                              ? Colors.transparent
-                              : AppColors.neutral200,
+                          color: isFirst ? Colors.transparent : lineColor,
                         ),
                       ),
                       Container(
@@ -830,7 +693,7 @@ class _GateLogTimelineCard extends StatelessWidget {
                         height: 12,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          color: isDark ? AppColors.surfaceDark : Colors.white,
                           border: Border.all(
                             color: log.status.color,
                             width: 2.5,
@@ -840,9 +703,7 @@ class _GateLogTimelineCard extends StatelessWidget {
                       Expanded(
                         child: Container(
                           width: 1.5,
-                          color: isLast
-                              ? Colors.transparent
-                              : AppColors.neutral200,
+                          color: isLast ? Colors.transparent : lineColor,
                         ),
                       ),
                     ],
@@ -875,22 +736,23 @@ class _GateLogTimelineCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Masuk ${log.tapInWib}',
+                                log.gateName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.title.copyWith(
+                                style: TextStyle(
+                                  color: titleColor,
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${log.gateName} • ${log.note}',
-                                maxLines: 2,
+                                log.note,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.caption,
+                                style: AppTypography.caption.copyWith(
+                                  color: subColor,
+                                ),
                               ),
                             ],
                           ),
@@ -898,19 +760,36 @@ class _GateLogTimelineCard extends StatelessWidget {
                         const SizedBox(width: AppSpacing.s8),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
+                            Text(
+                              log.tapInWib.replaceAll(' WIB', ''),
+                              style: AppTypography.mono.copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: titleColor,
+                              ),
+                            ),
+                            Text(
+                              'Masuk',
+                              style: AppTypography.minLabel.copyWith(
+                                color: subColor,
+                                letterSpacing: 0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
                             Text(
                               log.tapOutWib.replaceAll(' WIB', ''),
                               style: AppTypography.mono.copyWith(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.neutral900,
+                                color: titleColor,
                               ),
                             ),
                             Text(
                               'Pulang',
                               style: AppTypography.minLabel.copyWith(
+                                color: subColor,
                                 letterSpacing: 0,
                               ),
                             ),
@@ -937,6 +816,7 @@ class _LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -946,7 +826,12 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
-        Text(label, style: AppTypography.caption),
+        Text(
+          label,
+          style: AppTypography.caption.copyWith(
+            color: isDark ? AppColors.textDarkSecondary : AppColors.neutral500,
+          ),
+        ),
       ],
     );
   }
@@ -965,11 +850,12 @@ class _StepChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = !active
-        ? AppColors.neutral50
+        ? (isDark ? AppColors.surfaceElevatedDark : AppColors.neutral50)
         : (isInfo ? AppColors.infoBg : AppColors.successBg);
     final fg = !active
-        ? AppColors.neutral500
+        ? (isDark ? AppColors.textDarkSecondary : AppColors.neutral500)
         : (isInfo ? AppColors.info : AppColors.success);
 
     return Container(
