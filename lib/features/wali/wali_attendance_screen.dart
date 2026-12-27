@@ -861,7 +861,8 @@ class _GateLogTimelineCard extends StatelessWidget {
                   child: GlassContainer(
                     padding: const EdgeInsets.all(AppSpacing.s12),
                     borderRadius: 16,
-                    fillColor: Colors.white.withValues(alpha: 0.80),
+                    fillColor: Colors.white,
+                    borderColor: AppColors.neutral200,
                     child: Row(
                       children: [
                         Container(

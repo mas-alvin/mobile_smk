@@ -548,7 +548,8 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
         const SizedBox(height: AppSpacing.s12),
         GlassContainer(
           borderRadius: 22,
-          fillColor: Colors.white.withValues(alpha: 0.74),
+          fillColor: Colors.white,
+          borderColor: AppColors.neutral200,
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             children: [
@@ -936,8 +937,8 @@ class _CalendarTimelineEntry extends StatelessWidget {
                     fillColor: highlighted
                         ? (isDark
                             ? AppColors.surfaceElevatedDark
-                            : Colors.white.withValues(alpha: 0.94))
-                        : Colors.white.withValues(alpha: 0.80),
+                            : Colors.white)
+                        : Colors.white,
                     child: Row(
                       children: [
                         Container(

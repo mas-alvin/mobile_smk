@@ -58,40 +58,42 @@ class _StaticMeshBackground extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          top: -72,
-          right: -64,
-          child: Container(
-            width: 240,
-            height: 240,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColors.brandEmerald.withValues(alpha: isDark ? 0.14 : 0.22),
-                  AppColors.brandEmerald.withValues(alpha: 0.0),
-                ],
+        if (isDark) ...[
+          Positioned(
+            top: -72,
+            right: -64,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.brandEmerald.withValues(alpha: 0.14),
+                    AppColors.brandEmerald.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          bottom: 120,
-          left: -72,
-          child: Container(
-            width: 260,
-            height: 260,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColors.brandAccentYellow.withValues(alpha: isDark ? 0.08 : 0.28),
-                  AppColors.brandAccentYellow.withValues(alpha: 0.0),
-                ],
+          Positioned(
+            bottom: 120,
+            left: -72,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.brandAccentYellow.withValues(alpha: 0.08),
+                    AppColors.brandAccentYellow.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

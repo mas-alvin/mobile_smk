@@ -60,7 +60,7 @@ abstract final class AppColors {
   static const Color glassBorderLight = Color(0xFFE2E8F0);
   static const Color glassFillDark = Color(0x22FFFFFF);
   static const Color glassBorderDark = Color(0x38FFFFFF);
-  static const Color hairline = Color(0x16062C1E);
+  static const Color hairline = Color(0xFFE2E8F0);
 
   // Semantic Status
   static const Color success = Color(0xFF0D7A43);
@@ -90,8 +90,8 @@ abstract final class AppColors {
   static const Color neutral700 = Color(0xFF3E5249);
   static const Color neutral500 = Color(0xFF60746B);
   static const Color neutral400 = Color(0xFF8DA198);
-  static const Color neutral200 = Color(0xFFD6E2DC);
-  static const Color neutral50 = Color(0xFFF2F7F4);
+  static const Color neutral200 = Color(0xFFE2E8F0);
+  static const Color neutral50 = Color(0xFFF8FAFC);
 
   // Backward-compatible semantic aliases
   static const Color surfaceCanvas = canvasMobile;

@@ -78,9 +78,9 @@ class SkeletonListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark ? const Color(0xFF172F25) : const Color(0xFFE1ECE6);
+    final baseColor = isDark ? const Color(0xFF172F25) : const Color(0xFFE2E8F0);
     final highlightColor =
-        isDark ? const Color(0xFF234738) : const Color(0xFFF5FAF7);
+        isDark ? const Color(0xFF234738) : const Color(0xFFF8FAFC);
     final cardColor = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
     final borderColor = isDark ? AppColors.hairlineDark : AppColors.neutral200;
 

@@ -735,7 +735,7 @@ class _FilterChip extends StatelessWidget {
               ? null
               : (isDark
                   ? AppColors.surfaceElevatedDark
-                  : Colors.white.withValues(alpha: 0.72)),
+                  : Colors.white),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected

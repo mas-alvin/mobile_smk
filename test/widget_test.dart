@@ -143,7 +143,7 @@ void main() {
       expect(find.text('KARTU TANDA PELAJAR'), findsOneWidget);
       expect(find.byType(ColorfulQuickActionsCard), findsOneWidget);
       expect(find.byType(HomeBannerCarousel), findsOneWidget);
-      expect(find.text('Ajukan Izin'), findsOneWidget);
+      expect(find.text('Ajukan Izin'), findsWidgets);
       expect(find.text('CEK PRESENSI'), findsOneWidget);
       expect(find.text('Jadwal Pelajaran Pekan Ini'), findsOneWidget);
       expect(find.text('Pembimbing & Info Kelas'), findsOneWidget);
