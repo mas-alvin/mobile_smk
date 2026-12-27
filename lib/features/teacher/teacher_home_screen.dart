@@ -2,12 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/colorful_quick_actions_card.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
+import 'package:mobile_smk/features/teacher/teacher_biodata_screen.dart';
 import 'package:mobile_smk/features/teacher/teacher_meeting_detail_screen.dart';
+import 'package:mobile_smk/features/wali/adzan_schedule_screen.dart';
+import 'package:mobile_smk/features/wali/qibla_compass_screen.dart';
+import 'package:mobile_smk/features/wali/widgets/home_banner_carousel.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
 /// Beranda Portal Guru Smart SMK terhubung langsung ke backend smk-pro.
@@ -222,84 +227,92 @@ class TeacherHomeScreen extends StatelessWidget {
                       ),
                     ],
                   ).animateStaggered(0),
-                  const SizedBox(height: AppSpacing.s16),
-                  GlassContainer(
-                    padding: const EdgeInsets.all(AppSpacing.s16),
-                    borderRadius: 20,
-                    fillColor: Colors.white.withValues(alpha: 0.84),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Aksi Cepat Guru',
-                          style: AppTypography.label.copyWith(color: subColor),
-                        ),
-                        const SizedBox(height: AppSpacing.s12),
-                        TactilePress(
-                          onTap: onOpenJournal,
-                          borderRadius: AppSpacing.radiusButton,
-                          child: ElevatedButton.icon(
-                            onPressed: onOpenJournal,
-                            icon: const Icon(
-                              Icons.fact_check_outlined,
-                              size: 18,
-                            ),
-                            label: const Text('Buka Absensi & Jurnal Mapel'),
+                  const SizedBox(height: AppSpacing.s12),
+                  ColorfulQuickActionsCard(
+                    items: [
+                      QuickActionItem(
+                        icon: Icons.fact_check_rounded,
+                        label: 'Isi Jurnal',
+                        accentColor: const Color(0xFFEE4D2D),
+                        secondaryColor: const Color(0xFFFF7337),
+                        style: QuickActionStyle.solidGradient,
+                        badgeText: 'AKTIF',
+                        badgeColor: const Color(0xFFB91C1C),
+                        onTap: onOpenJournal ?? () => state.setTeacherTabIndex(1),
+                      ),
+                      QuickActionItem(
+                        icon: Icons.label_important_rounded,
+                        label: 'Rekap Label',
+                        accentColor: const Color(0xFF00897B),
+                        style: QuickActionStyle.cleanOutlined,
+                        topRightDotColor: const Color(0xFFF59E0B),
+                        onTap: () => Navigator.of(context).push(
+                          SmoothPageRoute<void>(
+                            builder: (_) => TeacherLabelRecapScreen(state: state),
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.s8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TactilePress(
-                                onTap: () => Navigator.of(context).push(
-                                  SmoothPageRoute<void>(
-                                    builder: (_) =>
-                                        TeacherLabelRecapScreen(state: state),
-                                  ),
-                                ),
-                                borderRadius: AppSpacing.radiusButton,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => Navigator.of(context).push(
-                                    SmoothPageRoute<void>(
-                                      builder: (_) =>
-                                          TeacherLabelRecapScreen(state: state),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.label_important_outline_rounded,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Rekap Label'),
-                                ),
-                              ),
+                      ),
+                      QuickActionItem(
+                        icon: Icons.person_outline_rounded,
+                        label: 'Profil Guru',
+                        accentColor: const Color(0xFF2563EB),
+                        style: QuickActionStyle.softTinted,
+                        onTap: onOpenProfile ?? () => state.setTeacherTabIndex(2),
+                      ),
+                      QuickActionItem(
+                        icon: Icons.edit_note_rounded,
+                        label: 'Edit Biodata',
+                        accentColor: const Color(0xFFD97706),
+                        secondaryColor: const Color(0xFFF59E0B),
+                        style: QuickActionStyle.solidGradient,
+                        onTap: () => Navigator.of(context).push(
+                          SmoothPageRoute<void>(
+                            builder: (_) => TeacherBiodataScreen(
+                              state: state,
+                              heroTag: 'teacher-home-avatar',
                             ),
-                            const SizedBox(width: AppSpacing.s8),
-                            Expanded(
-                              child: TactilePress(
-                                onTap: onOpenProfile,
-                                borderRadius: AppSpacing.radiusButton,
-                                child: OutlinedButton.icon(
-                                  onPressed: onOpenProfile,
-                                  icon: const Icon(
-                                    Icons.person_outline_rounded,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Profil Guru'),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                      QuickActionItem(
+                        icon: Icons.explore_rounded,
+                        label: 'Kompas Kiblat',
+                        accentColor: const Color(0xFF7C3AED),
+                        style: QuickActionStyle.softTinted,
+                        onTap: () => Navigator.of(context).push(
+                          SmoothPageRoute<void>(
+                            builder: (_) => const QiblaCompassScreen(),
+                          ),
+                        ),
+                      ),
+                      QuickActionItem(
+                        icon: Icons.mosque_rounded,
+                        label: 'Waktu Azan',
+                        accentColor: const Color(0xFFE11D48),
+                        secondaryColor: const Color(0xFFF43F5E),
+                        style: QuickActionStyle.solidGradient,
+                        badgeText: '5 WAKTU',
+                        badgeColor: const Color(0xFF881337),
+                        onTap: () => Navigator.of(context).push(
+                          SmoothPageRoute<void>(
+                            builder: (_) => const AdzanScheduleScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ).animateStaggered(1),
+                  const SizedBox(height: AppSpacing.s12),
+                  TeacherBannerCarousel(
+                    state: state,
+                    onOpenJournal: onOpenJournal,
+                    onOpenProfile: onOpenProfile,
+                  ).animateStaggered(2),
                   const SizedBox(height: AppSpacing.s20),
                   SectionHeader(
                     title: 'Jadwal Mengajar Anda',
                     actionLabel: 'Lihat Semua',
                     onActionTap: onOpenJournal,
-                  ).animateStaggered(2),
+                  ).animateStaggered(3),
                   const SizedBox(height: AppSpacing.s8),
                   if (schedules.isEmpty)
                     EmptyStateCard(
@@ -325,8 +338,10 @@ class TeacherHomeScreen extends StatelessWidget {
                           borderRadius: AppSpacing.radiusCard,
                           child: GlassContainer(
                             padding: const EdgeInsets.all(AppSpacing.s16),
-                            borderRadius: AppSpacing.radiusCard,
-                            fillColor: Colors.white.withValues(alpha: 0.84),
+                            borderRadius: 18,
+                            fillColor: isDark
+                                ? AppColors.surfaceDark
+                                : Colors.white.withValues(alpha: 0.92),
                             child: Row(
                               children: [
                                 Container(
@@ -384,7 +399,7 @@ class TeacherHomeScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                        ).animateStaggered(3 + i),
+                        ).animateStaggered(4 + i),
                       ),
                     ],
                 ],
@@ -417,7 +432,9 @@ class _TeacherStatTile extends StatelessWidget {
     return GlassContainer(
       padding: const EdgeInsets.all(AppSpacing.s16),
       borderRadius: 18,
-      fillColor: Colors.white.withValues(alpha: 0.84),
+      fillColor: isDark
+          ? AppColors.surfaceDark
+          : Colors.white.withValues(alpha: 0.92),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

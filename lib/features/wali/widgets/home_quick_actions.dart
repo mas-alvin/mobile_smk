@@ -1,14 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_smk/core/theme/app_colors.dart';
-import 'package:mobile_smk/core/theme/app_spacing.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
+import 'package:mobile_smk/core/widgets/colorful_quick_actions_card.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/features/wali/adzan_schedule_screen.dart';
 import 'package:mobile_smk/features/wali/qibla_compass_screen.dart';
 import 'package:mobile_smk/features/wali/widgets/home_permission_sheet.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Grid Akses Cepat 2x3 dengan TactilePress & SmoothPageRoute.
+/// Akses Cepat horizontal multi-warna untuk Beranda Siswa / Wali,
+/// mengikuti tata letak 5 ikon terlihat penuh + item ke-6 mengintip + indikator gulir kapsul.
 class HomeQuickActions extends StatelessWidget {
   const HomeQuickActions({super.key, required this.state});
 
@@ -16,179 +15,76 @@ class HomeQuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final headerColor =
-        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Akses Cepat',
-          style: TextStyle(
-            color: headerColor,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _QuickGlassTile(
-                  icon: Icons.assignment_outlined,
-                  label: 'Ajukan Izin',
-                  accentYellow: true,
-                  onTap: () => showAjukanIzinSheet(context, state),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: _QuickGlassTile(
-                  icon: Icons.school_outlined,
-                  label: 'Nilai Rapor',
-                  onTap: () => state.openAcademicSubTab(0),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: _QuickGlassTile(
-                  icon: Icons.schedule_outlined,
-                  label: 'Jadwal',
-                  onTap: () => state.openAcademicSubTab(1),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s8),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _QuickGlassTile(
-                  icon: Icons.calendar_month_outlined,
-                  label: 'Kalender',
-                  onTap: () => state.openAcademicSubTab(2),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: _QuickGlassTile(
-                  icon: Icons.explore_outlined,
-                  label: 'Kompas',
-                  onTap: () => Navigator.of(context).push(
-                    SmoothPageRoute<void>(
-                      builder: (_) => const QiblaCompassScreen(),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: _QuickGlassTile(
-                  icon: Icons.mosque_outlined,
-                  label: 'Waktu Azan',
-                  onTap: () => Navigator.of(context).push(
-                    SmoothPageRoute<void>(
-                      builder: (_) => const AdzanScheduleScreen(),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _QuickGlassTile extends StatelessWidget {
-  const _QuickGlassTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.accentYellow = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool accentYellow;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final labelColor =
-        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-
-    return TactilePress(
-      onTap: onTap,
-      borderRadius: AppSpacing.radiusCard,
-      child: GlassContainer(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.s12,
-          horizontal: AppSpacing.s8,
-        ),
-        borderRadius: AppSpacing.radiusCard,
-        fillColor: Colors.white.withValues(alpha: 0.80),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: accentYellow
-                      ? AppColors.amtYellowGradient
-                      : LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: isDark
-                              ? [
-                                  AppColors.surfaceElevatedDark,
-                                  AppColors.brandPrimary,
-                                ]
-                              : [
-                                  AppColors.brandSoft,
-                                  AppColors.brandSoftAccent,
-                                ],
-                        ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: accentYellow
-                      ? AppColors.brandDarkPine
-                      : (isDark
-                          ? AppColors.brandAccentYellow
-                          : AppColors.brandPrimary),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: labelColor,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+    final items = [
+      QuickActionItem(
+        icon: Icons.assignment_turned_in_rounded,
+        label: 'Ajukan Izin',
+        accentColor: const Color(0xFFEE4D2D),
+        secondaryColor: const Color(0xFFFF7337),
+        style: QuickActionStyle.solidGradient,
+        badgeText: 'ONLINE',
+        badgeColor: const Color(0xFFB91C1C),
+        onTap: () => showAjukanIzinSheet(context, state),
+      ),
+      QuickActionItem(
+        icon: Icons.workspace_premium_rounded,
+        label: 'Nilai Rapor',
+        accentColor: const Color(0xFF00897B),
+        style: QuickActionStyle.cleanOutlined,
+        topRightDotColor: const Color(0xFFF59E0B),
+        onTap: () => state.openAcademicSubTab(0),
+      ),
+      QuickActionItem(
+        icon: Icons.event_note_rounded,
+        label: 'Jadwal Mapel',
+        accentColor: const Color(0xFF2563EB),
+        style: QuickActionStyle.softTinted,
+        onTap: () => state.openAcademicSubTab(1),
+      ),
+      QuickActionItem(
+        icon: Icons.calendar_month_rounded,
+        label: 'Kalender Sekolah',
+        accentColor: const Color(0xFFD97706),
+        secondaryColor: const Color(0xFFF59E0B),
+        style: QuickActionStyle.solidGradient,
+        onTap: () => state.openAcademicSubTab(2),
+      ),
+      QuickActionItem(
+        icon: Icons.explore_rounded,
+        label: 'Kompas Kiblat',
+        accentColor: const Color(0xFF7C3AED),
+        style: QuickActionStyle.softTinted,
+        onTap: () => Navigator.of(context).push(
+          SmoothPageRoute<void>(
+            builder: (_) => const QiblaCompassScreen(),
           ),
         ),
       ),
-    );
+      QuickActionItem(
+        icon: Icons.mosque_rounded,
+        label: 'Waktu Azan',
+        accentColor: const Color(0xFFE11D48),
+        secondaryColor: const Color(0xFFF43F5E),
+        style: QuickActionStyle.solidGradient,
+        badgeText: '5 WAKTU',
+        badgeColor: const Color(0xFF881337),
+        onTap: () => Navigator.of(context).push(
+          SmoothPageRoute<void>(
+            builder: (_) => const AdzanScheduleScreen(),
+          ),
+        ),
+      ),
+      QuickActionItem(
+        icon: Icons.smart_toy_rounded,
+        label: 'Tanya Agent',
+        accentColor: const Color(0xFF0284C7),
+        style: QuickActionStyle.cleanOutlined,
+        badgeText: 'LIVE',
+        badgeColor: const Color(0xFF047857),
+        onTap: () => state.openAmtAgent(subTab: 1),
+      ),
+    ];
+
+    return ColorfulQuickActionsCard(items: items);
   }
 }

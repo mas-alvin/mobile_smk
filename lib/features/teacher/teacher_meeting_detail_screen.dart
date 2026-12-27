@@ -128,7 +128,7 @@ class _TeacherSubjectMeetingsScreenState
           child: Column(
             children: [
               SmkRoundedHeader(
-                bottomRadius: 24,
+                bottomRadius: 0,
                 child: Row(
                   children: [
                     IconButton(
@@ -872,7 +872,7 @@ class _TeacherMeetingDetailScreenState
           child: Column(
             children: [
               SmkRoundedHeader(
-                bottomRadius: 24,
+                bottomRadius: 0,
                 child: Row(
                   children: [
                     IconButton(
@@ -1291,7 +1291,7 @@ class _TeacherLabelRecapScreenState extends State<TeacherLabelRecapScreen> {
           child: Column(
             children: [
               SmkRoundedHeader(
-                bottomRadius: 24,
+                bottomRadius: 0,
                 child: Column(
                   children: [
                     Row(

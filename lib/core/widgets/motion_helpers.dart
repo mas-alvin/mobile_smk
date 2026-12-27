@@ -135,13 +135,13 @@ class _TactilePressState extends State<TactilePress> {
   }
 }
 
-/// Header gradasi Hijau Zamrud & sorot hangat Kuning AMT dengan sudut bawah membulat.
+/// Header gradasi Hijau Zamrud & sorot hangat Kuning AMT (default rata `bottomRadius = 0`).
 class SmkRoundedHeader extends StatelessWidget {
   const SmkRoundedHeader({
     super.key,
     required this.child,
     this.padding,
-    this.bottomRadius = 28,
+    this.bottomRadius = 0,
   });
 
   final Widget child;

@@ -4,235 +4,225 @@ import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
-import 'package:mobile_smk/core/widgets/state_views.dart';
+import 'package:mobile_smk/core/widgets/profile_ui_kit.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
+import 'package:mobile_smk/core/widgets/theme_and_sync_sheets.dart';
 import 'package:mobile_smk/features/wali/wali_biodata_screen.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Tab Profil Siswa & Wali:
-/// Header gelombang Hijau Zamrud + foto 3x4 dengan transisi Hero menuju Detail & Edit Biodata,
-/// pengaturan tema (Terang/Gelap/Sistem), preferensi notifikasi, dan sinkronisasi server.
+/// Tab Akun Saya untuk Siswa / Wali dengan tata letak Settings modern
+/// (kartu profil atas, banner sorotan, daftar pengaturan terkelompok, & switch Mode Gelap langsung).
 class WaliProfileScreen extends StatelessWidget {
   const WaliProfileScreen({super.key, required this.state});
 
   final AppState state;
 
-  String _themeLabel(ThemeMode mode) => switch (mode) {
-        ThemeMode.light => 'Mode Terang',
-        ThemeMode.dark => 'Mode Gelap',
-        ThemeMode.system => 'Ikuti Sistem',
-      };
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final student = state.activeStudent;
-    final topPad = MediaQuery.of(context).padding.top;
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-    final dividerColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
+    final accountSub = student.ssoAccount.trim().isNotEmpty
+        ? student.ssoAccount
+        : 'NISN ${student.nisn} • ${student.rombel}';
+
+    void openOverview() {
+      Navigator.of(context).push(
+        SmoothPageRoute<void>(
+          builder: (_) => WaliProfileOverviewScreen(state: state),
+        ),
+      );
+    }
 
     return RefreshIndicator(
       color: AppColors.brandPrimary,
       onRefresh: state.syncFromServer,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
+      child: Column(
         children: [
-          Stack(
-            alignment: Alignment.bottomCenter,
-            clipBehavior: Clip.none,
-            children: [
-              ClipPath(
-                clipper: _WaveHeaderClipper(),
-                child: Container(
-                  width: double.infinity,
-                  height: topPad + 168,
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.headerEmeraldGradient,
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: -32,
-                        right: -24,
-                        child: Container(
-                          width: 170,
-                          height: 170,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                AppColors.brandAccentYellow
-                                    .withValues(alpha: 0.22),
-                                AppColors.brandAccentYellow
-                                    .withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -52,
-                child: TactilePress(
-                  onTap: () => Navigator.of(context).push(
-                    SmoothPageRoute<void>(
-                      builder: (_) => WaliBiodataScreen(
-                        state: state,
-                        heroTag: 'profile-photo-avatar',
-                      ),
-                    ),
-                  ),
-                  borderRadius: 16,
-                  child: Hero(
-                    tag: 'profile-photo-avatar',
-                    child: Container(
-                      width: 90,
-                      height: 120, // Ukuran pas foto 3x4
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: isDark ? AppColors.surfaceDark : Colors.white,
-                        border: Border.all(
-                          color: AppColors.brandAccentYellow,
-                          width: 2.2,
-                        ),
-                        boxShadow: AppSpacing.elevation2,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(11),
-                        child: StudentPhotoImage(
-                          photoAsset: student.photoAsset,
-                          photoUrl: student.photoUrl,
-                          cacheWidth: 280,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          const ProfileMinimalAppBar(
+            title: 'Akun Saya',
+            showBackButton: false,
           ),
-          const SizedBox(height: 62),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
-            child: Column(
+          Expanded(
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s8,
+                AppSpacing.s16,
+                116,
+              ),
               children: [
-                Text(
-                  student.name,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.h1.copyWith(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w600,
-                    color: titleColor,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${student.rombel} • NISN ${student.nisn}',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 13,
-                    color: subColor,
-                  ),
-                ),
-              ],
-            ),
-          ).animateStaggered(0),
-          const SizedBox(height: AppSpacing.s20),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              0,
-              AppSpacing.s16,
-              116,
-            ),
-            child: Column(
-              children: [
-                GlassContainer(
-                  padding: EdgeInsets.zero,
-                  borderRadius: 20,
-                  fillColor: Colors.white.withValues(alpha: 0.78),
-                  child: Column(
-                    children: [
-                      _ProfileMenuRow(
-                        icon: Icons.badge_outlined,
-                        label: 'Detail & Edit Biodata',
-                        onTap: () => Navigator.of(context).push(
-                          SmoothPageRoute<void>(
-                            builder: (_) => WaliBiodataScreen(
-                              state: state,
-                              heroTag: 'profile-photo-avatar',
+                // Kartu identitas pengguna (klik untuk membuka Detail Profil)
+                TactilePress(
+                  onTap: openOverview,
+                  borderRadius: 18,
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: borderColor),
+                      boxShadow: isDark ? const [] : AppSpacing.elevation1,
+                    ),
+                    child: Row(
+                      children: [
+                        Hero(
+                          tag: 'profile-photo-avatar',
+                          child: Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.brandAccentYellow,
+                                width: 1.8,
+                              ),
+                            ),
+                            child: ClipOval(
+                              child: StudentPhotoImage(
+                                photoAsset: student.photoAsset,
+                                photoUrl: student.photoUrl,
+                                cacheWidth: 160,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Divider(color: dividerColor, height: 1),
-                      _ProfileMenuRow(
-                        icon: Icons.school_outlined,
-                        label: 'Data Akademik & Wali Kelas',
-                        onTap: () => _openAcademicInfoSheet(context),
-                      ),
-                      Divider(color: dividerColor, height: 1),
-                      _ProfileMenuRow(
-                        icon: Icons.qr_code_2_rounded,
-                        label: 'Identitas & Kartu RFID',
-                        trailingText: student.rfidUid,
-                        onTap: () => _openRfidIdentitySheet(context),
-                      ),
-                    ],
+                        const SizedBox(width: AppSpacing.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                student.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.title.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: titleColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                accountSub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption.copyWith(
+                                  color: subColor,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: subColor,
+                        ),
+                      ],
+                    ),
                   ),
+                ).animateStaggered(0),
+                const SizedBox(height: AppSpacing.s12),
+                SettingsHighlightBanner(
+                  title: 'Biodata & Kartu Pelajar Resmi',
+                  subtitle:
+                      '${student.rombel} • Ketuk untuk lihat ringkasan profil & perbarui identitas siswa.',
+                  onTap: openOverview,
                 ).animateStaggered(1),
-                const SizedBox(height: AppSpacing.s12),
-                GlassContainer(
-                  padding: EdgeInsets.zero,
-                  borderRadius: 20,
-                  fillColor: Colors.white.withValues(alpha: 0.78),
-                  child: Column(
-                    children: [
-                      _ProfileMenuRow(
-                        icon: isDark
-                            ? Icons.dark_mode_outlined
-                            : Icons.light_mode_outlined,
-                        label: 'Tema Tampilan',
-                        trailingText: _themeLabel(state.themeMode),
-                        onTap: () => _openThemePickerSheet(context),
+                const SizedBox(height: AppSpacing.s20),
+                SettingsSectionGroup(
+                  title: 'Pengaturan Umum',
+                  rows: [
+                    SettingsMenuRow(
+                      icon: Icons.person_outline_rounded,
+                      label: 'Detail Profil Siswa',
+                      onTap: openOverview,
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.edit_note_rounded,
+                      label: 'Edit Biodata & Kata Sandi',
+                      onTap: () => Navigator.of(context).push(
+                        SmoothPageRoute<void>(
+                          builder: (_) => WaliBiodataScreen(
+                            state: state,
+                            heroTag: 'profile-photo-avatar',
+                          ),
+                        ),
                       ),
-                      Divider(color: dividerColor, height: 1),
-                      _ProfileMenuRow(
-                        icon: Icons.notifications_none_rounded,
-                        label: 'Preferensi Notifikasi',
-                        trailingText: state.notifyOnTime ? 'Aktif' : 'Sebagian',
-                        onTap: () => _openNotificationSheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.notifications_none_rounded,
+                      label: 'Preferensi Notifikasi',
+                      trailingText: state.notifyOnTime ? 'Aktif' : 'Sebagian',
+                      onTap: () => _openNotificationSheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.qr_code_2_rounded,
+                      label: 'Identitas & Kartu RFID',
+                      trailingText: student.rfidUid,
+                      onTap: () => _openRfidIdentitySheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.school_outlined,
+                      label: 'Data Akademik & Wali Kelas',
+                      trailingText: student.rombel,
+                      onTap: () => _openAcademicInfoSheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.dark_mode_outlined,
+                      label: 'Mode Gelap',
+                      switchValue: isDark,
+                      onSwitchChanged: (enabled) => state.setThemeMode(
+                        enabled ? ThemeMode.dark : ThemeMode.light,
                       ),
-                      Divider(color: dividerColor, height: 1),
-                      _ProfileMenuRow(
-                        icon: Icons.sync_rounded,
-                        label: 'Sinkronisasi & Server SMK Pro',
-                        trailingText: state.lastSyncedAt.isEmpty
-                            ? 'Belum'
-                            : state.lastSyncedAt,
-                        onTap: () => _openSchoolSyncSheet(context),
-                      ),
-                    ],
-                  ),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.brightness_auto_outlined,
+                      label: 'Tema Sistem & Server SMK Pro',
+                      trailingText: state.lastSyncedAt.isEmpty
+                          ? themeModeLabel(state.themeMode)
+                          : state.lastSyncedAt,
+                      onTap: () => _openSystemAndSyncMenu(context),
+                    ),
+                  ],
                 ).animateStaggered(2),
-                const SizedBox(height: AppSpacing.s12),
-                GlassContainer(
-                  padding: EdgeInsets.zero,
-                  borderRadius: 20,
-                  fillColor: Colors.white.withValues(alpha: 0.78),
-                  child: _ProfileMenuRow(
-                    icon: Icons.logout_rounded,
-                    label: 'Keluar dari Aplikasi',
-                    isDestructive: true,
-                    onTap: () => _confirmSignOut(context),
-                  ),
+                const SizedBox(height: AppSpacing.s20),
+                SettingsSectionGroup(
+                  title: 'Dukungan & Lainnya',
+                  rows: [
+                    SettingsMenuRow(
+                      icon: Icons.support_agent_rounded,
+                      label: 'Tanya Amt Agent',
+                      onTap: () => state.openAmtAgent(subTab: 1),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.help_outline_rounded,
+                      label: 'Pusat Bantuan',
+                      onTap: () => _openHelpSheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.info_outline_rounded,
+                      label: 'Info Aplikasi Smart SMK',
+                      trailingText: 'v1.0.0',
+                      onTap: () => _openAboutSheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.logout_rounded,
+                      label: 'Keluar dari Akun',
+                      isDestructive: true,
+                      onTap: () => _confirmSignOut(context),
+                    ),
+                  ],
                 ).animateStaggered(3),
               ],
             ),
@@ -242,136 +232,61 @@ class WaliProfileScreen extends StatelessWidget {
     );
   }
 
-  void _openThemePickerSheet(BuildContext context) {
-    _showFrostedSheet(
+  void _openSystemAndSyncMenu(BuildContext context) {
+    final student = state.activeStudent;
+    showAdaptiveFrostedSheet(
       context: context,
-      child: ListenableBuilder(
-        listenable: state,
-        builder: (sheetCtx, _) {
-          final isDark = Theme.of(sheetCtx).brightness == Brightness.dark;
-          final titleColor =
-              isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-          final subColor =
-              isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-
-          Widget buildOption({
-            required ThemeMode mode,
-            required String title,
-            required String subtitle,
-            required IconData icon,
-          }) {
-            final selected = state.themeMode == mode;
-            return TactilePress(
+      child: Builder(
+        builder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Tema & Server SMK Pro',
+              style: AppTypography.h2.copyWith(
+                color: Theme.of(ctx).brightness == Brightness.dark
+                    ? AppColors.textDarkPrimary
+                    : AppColors.neutral900,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.palette_outlined),
+              title: const Text('Pilih Mode Tema (Terang/Gelap/Sistem)'),
+              trailing: Text(themeModeLabel(state.themeMode)),
               onTap: () {
-                state.setThemeMode(mode);
-                Navigator.pop(sheetCtx);
+                Navigator.pop(ctx);
+                showThemePickerSheet(context, state);
               },
-              borderRadius: AppSpacing.radiusButton,
-              child: Container(
-                margin: const EdgeInsets.only(bottom: AppSpacing.s8),
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? (isDark
-                          ? AppColors.brandPrimary.withValues(alpha: 0.4)
-                          : AppColors.brandSoft)
-                      : (isDark
-                          ? AppColors.surfaceElevatedDark
-                          : AppColors.surfaceSubtle),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-                  border: Border.all(
-                    color: selected
-                        ? (isDark
-                            ? AppColors.brandAccentYellow
-                            : AppColors.brandPrimary)
-                        : (isDark ? AppColors.hairlineDark : AppColors.hairline),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      icon,
-                      color: selected
-                          ? (isDark
-                              ? AppColors.brandAccentYellow
-                              : AppColors.brandPrimary)
-                          : subColor,
-                    ),
-                    const SizedBox(width: AppSpacing.s12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: AppTypography.title.copyWith(
-                              color: titleColor,
-                            ),
-                          ),
-                          Text(
-                            subtitle,
-                            style: AppTypography.caption.copyWith(
-                              color: subColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (selected)
-                      Icon(
-                        Icons.check_circle_rounded,
-                        color: isDark
-                            ? AppColors.brandAccentYellow
-                            : AppColors.brandPrimary,
-                      ),
-                  ],
-                ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.sync_rounded),
+              title: const Text('Sinkronisasi & Pengaturan Server'),
+              trailing: Text(
+                state.lastSyncedAt.isEmpty ? '-' : state.lastSyncedAt,
               ),
-            );
-          }
-
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Tema Tampilan',
-                style: AppTypography.h2.copyWith(color: titleColor),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Pilih tampilan aplikasi yang paling nyaman untuk mata Anda.',
-                style: AppTypography.caption.copyWith(color: subColor),
-              ),
-              const SizedBox(height: AppSpacing.s16),
-              buildOption(
-                mode: ThemeMode.system,
-                title: 'Ikuti Pengaturan Sistem',
-                subtitle: 'Otomatis mengikuti mode terang/gelap ponsel',
-                icon: Icons.brightness_auto_outlined,
-              ),
-              buildOption(
-                mode: ThemeMode.light,
-                title: 'Mode Terang',
-                subtitle: 'Glassmorphism zamrud terang klasik',
-                icon: Icons.light_mode_outlined,
-              ),
-              buildOption(
-                mode: ThemeMode.dark,
-                title: 'Mode Gelap',
-                subtitle: 'Nuansa zamrud malam hemat daya',
-                icon: Icons.dark_mode_outlined,
-              ),
-            ],
-          );
-        },
+              onTap: () {
+                Navigator.pop(ctx);
+                showServerSyncSheet(
+                  context: context,
+                  state: state,
+                  subtitle: student.institutionName,
+                  addressLabel: student.institutionAddress,
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
 
   void _openAcademicInfoSheet(BuildContext context) {
     final student = state.activeStudent;
-    _showGlassInfoSheet(
+    _showInfoSheet(
       context: context,
       title: 'Data Akademik Siswa',
       subtitle: '${student.institutionName} • ${student.academicYear}',
@@ -387,7 +302,7 @@ class WaliProfileScreen extends StatelessWidget {
 
   void _openRfidIdentitySheet(BuildContext context) {
     final student = state.activeStudent;
-    _showGlassInfoSheet(
+    _showInfoSheet(
       context: context,
       title: 'Identitas & Kartu RFID',
       subtitle: 'Kartu pelajar terhubung ke gerbang Smart SMK',
@@ -401,193 +316,42 @@ class WaliProfileScreen extends StatelessWidget {
     );
   }
 
-  void _openSchoolSyncSheet(BuildContext context) {
+  void _openHelpSheet(BuildContext context) {
+    _showInfoSheet(
+      context: context,
+      title: 'Pusat Bantuan Smart SMK',
+      subtitle: 'Informasi layanan portal siswa & wali',
+      rows: [
+        ('Sinkron Data', 'Tarik layar ke bawah pada tab mana saja'),
+        ('Ubah Biodata', 'Ketuk Kartu Pelajar di Beranda atau Edit Profil'),
+        ('Pengajuan Izin', 'Gunakan menu Ajukan Izin di Beranda / Presensi'),
+        ('Bantuan Cepat', 'Gunakan tab Amt Agent untuk konsultasi otomatis'),
+      ],
+    );
+  }
+
+  void _openAboutSheet(BuildContext context) {
     final student = state.activeStudent;
-    final urlController = TextEditingController(text: state.apiBaseUrl);
-    _showFrostedSheet(
+    _showInfoSheet(
       context: context,
-      child: ListenableBuilder(
-        listenable: state,
-        builder: (sheetCtx, _) {
-          final isDark = Theme.of(sheetCtx).brightness == Brightness.dark;
-          final titleColor =
-              isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-          final subColor =
-              isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-          final divColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
-
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Sinkronisasi & Info Sekolah',
-                style: AppTypography.h2.copyWith(color: titleColor),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                student.institutionName,
-                style: AppTypography.caption.copyWith(color: subColor),
-              ),
-              const SizedBox(height: AppSpacing.s16),
-              _SheetInfoRow(
-                label: 'Status Koneksi',
-                value: state.isConnectedToBackend && !state.isOffline
-                    ? 'Terhubung Langsung'
-                    : 'Mode Offline (Cache Lokal)',
-              ),
-              Divider(color: divColor, height: 16),
-              _SheetInfoRow(
-                label: 'Sinkronisasi Terakhir',
-                value:
-                    state.lastSyncedAt.isEmpty ? '-' : state.lastSyncedAt,
-              ),
-              Divider(color: divColor, height: 16),
-              _SheetInfoRow(
-                label: 'Alamat Sekolah',
-                value: student.institutionAddress,
-              ),
-              const SizedBox(height: AppSpacing.s16),
-              Text(
-                'URL Backend SMK Pro',
-                style: AppTypography.label.copyWith(color: titleColor),
-              ),
-              const SizedBox(height: AppSpacing.s8),
-              TextField(
-                controller: urlController,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                  hintText: 'https://smk.sobatpermata.my.id',
-                  prefixIcon: Icon(Icons.dns_outlined, size: 18),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        state.setApiBaseUrl(urlController.text);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content:
-                                Text('URL server disimpan: ${state.apiBaseUrl}'),
-                          ),
-                        );
-                      },
-                      child: const Text('Simpan URL'),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: state.isLoading
-                          ? null
-                          : () async {
-                              state.setApiBaseUrl(urlController.text);
-                              final ok = await state.syncFromServer();
-                              if (!sheetCtx.mounted) return;
-                              Navigator.pop(sheetCtx);
-                              if (ok && context.mounted) {
-                                await showSuccessLottieDialog(
-                                  context,
-                                  title: 'Sinkronisasi Berhasil',
-                                  subtitle:
-                                      'Seluruh data portal siswa sudah diperbarui.',
-                                );
-                              } else if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      state.lastSyncError ??
-                                          'Server belum terjangkau, menggunakan cache lokal.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                      child: Text(
-                        state.isLoading ? 'Menyinkronkan...' : 'Sinkronkan',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
+      title: 'Tentang Smart SMK',
+      subtitle: student.institutionName,
+      rows: [
+        ('Aplikasi', 'Smart SMK Mobile Portal'),
+        ('Versi', '1.0.0'),
+        ('Backend', state.apiBaseUrl),
+        ('Lokasi', student.institutionAddress),
+      ],
     );
   }
 
-  void _showFrostedSheet({
-    required BuildContext context,
-    required Widget child,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      constraints: const BoxConstraints(minWidth: double.infinity),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            child: Container(
-              width: double.infinity,
-              color: isDark
-                  ? AppColors.surfaceDark.withValues(alpha: 0.98)
-                  : Colors.white.withValues(alpha: 0.98),
-              child: SafeArea(
-                top: false,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s20,
-                    AppSpacing.s12,
-                    AppSpacing.s20,
-                    AppSpacing.s24,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: AppSpacing.s16),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? AppColors.hairlineDark
-                                : AppColors.neutral200,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                      ),
-                      child,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showGlassInfoSheet({
+  void _showInfoSheet({
     required BuildContext context,
     required String title,
     required String subtitle,
     required List<(String, String)> rows,
   }) {
-    _showFrostedSheet(
+    showAdaptiveFrostedSheet(
       context: context,
       child: Builder(
         builder: (ctx) {
@@ -611,7 +375,34 @@ class WaliProfileScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.s16),
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0) Divider(color: divColor, height: 16),
-                _SheetInfoRow(label: rows[i].$1, value: rows[i].$2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        rows[i].$1,
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 13,
+                          color: subColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        rows[i].$2.trim().isEmpty ? '-' : rows[i].$2,
+                        textAlign: TextAlign.end,
+                        style: AppTypography.title.copyWith(
+                          fontSize: 13,
+                          color: titleColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ],
           );
@@ -621,7 +412,7 @@ class WaliProfileScreen extends StatelessWidget {
   }
 
   void _openNotificationSheet(BuildContext context) {
-    _showFrostedSheet(
+    showAdaptiveFrostedSheet(
       context: context,
       child: ListenableBuilder(
         listenable: state,
@@ -638,7 +429,7 @@ class WaliProfileScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Notifikasi Pesan Absensi',
+                'Preferensi Notifikasi',
                 style: AppTypography.h2.copyWith(color: titleColor),
               ),
               const SizedBox(height: 2),
@@ -720,144 +511,308 @@ class WaliProfileScreen extends StatelessWidget {
   }
 }
 
-class _WaveHeaderClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final path = Path()
-      ..lineTo(0, size.height - 16)
-      ..cubicTo(
-        size.width * 0.25,
-        size.height + 10,
-        size.width * 0.60,
-        size.height - 44,
-        size.width,
-        size.height - 52,
-      )
-      ..lineTo(size.width, 0)
-      ..close();
-    return path;
-  }
+/// Halaman Detail Profil Siswa bergaya sampul kampus + avatar bulat + 3 statistik + tombol Edit Profil.
+class WaliProfileOverviewScreen extends StatefulWidget {
+  const WaliProfileOverviewScreen({super.key, required this.state});
+
+  final AppState state;
 
   @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+  State<WaliProfileOverviewScreen> createState() =>
+      _WaliProfileOverviewScreenState();
 }
 
-class _ProfileMenuRow extends StatelessWidget {
-  const _ProfileMenuRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.trailingText,
-    this.isDestructive = false,
-  });
+class _WaliProfileOverviewScreenState extends State<WaliProfileOverviewScreen> {
+  int _tabIndex = 0;
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final String? trailingText;
-  final bool isDestructive;
+  @override
+  void initState() {
+    super.initState();
+    widget.state.fetchDetailedProfile();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconColor = isDestructive
-        ? AppColors.danger
-        : (isDark ? AppColors.brandAccentYellow : AppColors.neutral700);
-    final textColor = isDestructive
-        ? AppColors.danger
-        : (isDark ? AppColors.textDarkPrimary : AppColors.neutral900);
-    final trailColor =
+    final s = widget.state.activeStudent;
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
+    final activeTabColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+    final mutedColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
-          vertical: 15,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: iconColor),
-            const SizedBox(width: AppSpacing.s16),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.title.copyWith(
-                  color: textColor,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+    return Scaffold(
+      backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
+      body: ListenableBuilder(
+        listenable: widget.state,
+        builder: (context, _) {
+          final student = widget.state.activeStudent;
+          final genderLabel =
+              student.gender.toUpperCase() == 'P' ? 'Perempuan' : 'Laki-laki';
+
+          return RefreshIndicator(
+            color: AppColors.brandPrimary,
+            onRefresh: () async {
+              await widget.state.syncFromServer();
+              await widget.state.fetchDetailedProfile();
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+              children: [
+                ProfileCoverAvatarHeader(
+                  heroTag: 'profile-photo-avatar',
+                  displayName: student.name,
+                  photoAsset: student.photoAsset,
+                  photoUrl: student.photoUrl,
+                  isFullBleed: true,
+                  showBackOnCover: true,
+                  statusBadgeText: student.todayStatus,
                 ),
-              ),
-            ),
-            if (trailingText != null) ...[
-              const SizedBox(width: AppSpacing.s8),
-              Flexible(
-                child: Text(
-                  trailingText!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption.copyWith(
-                    color: trailColor,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(height: AppSpacing.s12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
+                    children: [
+                      ProfileTagChip(
+                        icon: Icons.school_outlined,
+                        label: student.rombel,
+                      ),
+                      ProfileTagChip(
+                        icon: Icons.workspace_premium_outlined,
+                        label: student.jurusanCode,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-            const SizedBox(width: AppSpacing.s4),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: isDestructive ? AppColors.danger : trailColor,
+                const SizedBox(height: AppSpacing.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: ProfileThreeStatStrip(
+                    stats: [
+                      (value: student.attendancePercent, label: 'Kehadiran'),
+                      (value: '${student.presentDaysCount}', label: 'Hari Hadir'),
+                      (
+                        value: '+${student.achievementPoints}',
+                        label: 'Prestasi',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TactilePress(
+                          onTap: () => Navigator.of(context).push(
+                            SmoothPageRoute<void>(
+                              builder: (_) => WaliBiodataScreen(
+                                state: widget.state,
+                                heroTag: 'profile-photo-avatar',
+                              ),
+                            ),
+                          ),
+                          borderRadius: 999,
+                          child: Container(
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: AppColors.brandPrimary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.edit_outlined,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Edit Profil',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s12),
+                      TactilePress(
+                        onTap: () => Navigator.pop(context),
+                        borderRadius: 14,
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: borderColor),
+                          ),
+                          child: Icon(
+                            Icons.settings_outlined,
+                            size: 21,
+                            color: activeTabColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s20),
+                // Sub-tabs garis bawah mirip referensi Post | My Club | Sport Mates
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 3; i++)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _tabIndex = i),
+                            child: Column(
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  child: Text(
+                                    const ['Biodata', 'Wali & Kontak', 'Akademik'][i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: _tabIndex == i
+                                          ? activeTabColor
+                                          : mutedColor,
+                                      fontSize: 13,
+                                      fontWeight: _tabIndex == i
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  height: 2.5,
+                                  decoration: BoxDecoration(
+                                    color: _tabIndex == i
+                                        ? activeTabColor
+                                        : borderColor,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.s20),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: borderColor),
+                      boxShadow: isDark ? const [] : AppSpacing.elevation1,
+                    ),
+                    child: StandardReadOnlyInfoList(
+                      rows: switch (_tabIndex) {
+                        0 => [
+                            (label: 'Nama Lengkap', value: s.name, mono: false),
+                            (label: 'NISN', value: s.nisn, mono: true),
+                            (
+                              label: 'Jenis Kelamin',
+                              value: genderLabel,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Tempat Lahir',
+                              value: s.birthPlace,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Tanggal Lahir',
+                              value: s.birthDate,
+                              mono: true,
+                            ),
+                            (label: 'Agama', value: s.religion, mono: false),
+                            (label: 'Alamat', value: s.address, mono: false),
+                          ],
+                        1 => [
+                            (label: 'No. HP Siswa', value: s.phone, mono: true),
+                            (
+                              label: 'Nama Wali',
+                              value: s.guardianName,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Hubungan Wali',
+                              value: s.guardianRelation,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Pekerjaan Wali',
+                              value: s.guardianJob,
+                              mono: false,
+                            ),
+                            (
+                              label: 'No. HP Wali',
+                              value: s.guardianPhone,
+                              mono: true,
+                            ),
+                            (
+                              label: 'Akun SSO',
+                              value: s.ssoAccount,
+                              mono: false,
+                            ),
+                          ],
+                        _ => [
+                            (label: 'Rombel', value: s.rombel, mono: false),
+                            (
+                              label: 'Kompetensi Keahlian',
+                              value: s.jurusan,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Unit Penempatan',
+                              value: s.unitLabel,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Wali Kelas',
+                              value: s.homeroomTeacher,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Konselor BK',
+                              value: s.bkCounselor,
+                              mono: false,
+                            ),
+                            (label: 'UID RFID', value: s.rfidUid, mono: true),
+                          ],
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
-    );
-  }
-}
-
-class _SheetInfoRow extends StatelessWidget {
-  const _SheetInfoRow({
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 2,
-          child: Text(
-            label,
-            style: AppTypography.caption.copyWith(
-              fontSize: 13,
-              color: isDark ? AppColors.textDarkSecondary : AppColors.neutral500,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(
-          flex: 3,
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: AppTypography.title.copyWith(
-              fontSize: 13,
-              color: isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -892,7 +847,8 @@ class _NotificationToggleRow extends StatelessWidget {
             Icon(
               icon,
               size: 18,
-              color: isDark ? AppColors.textDarkSecondary : AppColors.neutral500,
+              color:
+                  isDark ? AppColors.textDarkSecondary : AppColors.neutral500,
             ),
             const SizedBox(width: AppSpacing.s12),
             Expanded(

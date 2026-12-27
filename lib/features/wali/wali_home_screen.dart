@@ -2,10 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
-import 'package:mobile_smk/core/widgets/notification_card.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/features/wali/wali_biodata_screen.dart';
-import 'package:mobile_smk/features/wali/widgets/home_attendance_card.dart';
+import 'package:mobile_smk/features/wali/widgets/home_banner_carousel.dart';
 import 'package:mobile_smk/features/wali/widgets/home_header_card.dart';
 import 'package:mobile_smk/features/wali/widgets/home_permission_sheet.dart';
 import 'package:mobile_smk/features/wali/widgets/home_quick_actions.dart';
@@ -13,47 +12,30 @@ import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
 /// Beranda Portal Wali Siswa Smart SMK:
-/// seluruh widget terpecah rapi dengan Shimmer loading, Lottie EmptyState, ErrorState + retry,
-/// transisi bertahap `animateStaggered`, serta sinkronisasi 100% dari backend smk-pro.
+/// 1) Header salam & status gerbang,
+/// 2) Kartu Tanda Pelajar asli (klik langsung ke Detail & Edit Biodata),
+/// 3) Akses Cepat multi-warna + Banner Carousel gambar asli,
+/// 4) Jadwal Pelajaran Pekan Ini, Pembimbing Kelas, dan Agenda Sekolah.
 class WaliHomeScreen extends StatelessWidget {
   const WaliHomeScreen({super.key, required this.state});
 
   final AppState state;
 
-  String _currentMonthYearLabel() {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
-    ];
-    final now = DateTime.now();
-    return '${months[now.month - 1]} ${now.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final student = state.activeStudent;
-    final periodLabel = _currentMonthYearLabel();
-    final latestMessages = state.notifications.take(3).toList();
-    final isInitialLoading = state.isLoading && !state.isConnectedToBackend && student.name == '-';
+    final isInitialLoading = state.isLoading &&
+        !state.isConnectedToBackend &&
+        student.name == '-';
     final hasSyncError = state.lastSyncError != null &&
         !state.isConnectedToBackend &&
         student.name == '-';
 
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-    final iconColor =
-        isDark ? AppColors.textDarkSecondary : AppColors.neutral700;
+    final schedules = state.weeklySchedule.take(6).toList();
+    final events = state.academicEvents.take(3).toList();
 
     return RefreshIndicator(
       color: AppColors.brandPrimary,
@@ -65,7 +47,7 @@ class WaliHomeScreen extends StatelessWidget {
           HomeHeaderCardSection(
             student: student,
             unreadCount: state.unreadNotificationsCount,
-            periodLabel: periodLabel,
+            periodLabel: '${student.semester} ${student.academicYear}',
             onTapNotifications: () => state.openAmtAgent(subTab: 0),
             onTapSignOut: state.signOut,
             onTapScanHistory: () => state.setWaliTabIndex(1),
@@ -79,7 +61,6 @@ class WaliHomeScreen extends StatelessWidget {
               ),
             ),
           ),
-
           Transform.translate(
             offset: const Offset(0, -88),
             child: Stack(
@@ -104,10 +85,8 @@ class WaliHomeScreen extends StatelessWidget {
                               ]
                             : [
                                 const Color(0xFFF4FAF6),
-                                const Color(0xFFF6FAEE)
-                                    .withValues(alpha: 0.78),
-                                const Color(0xFFEAF5EF)
-                                    .withValues(alpha: 0.36),
+                                const Color(0xFFF6FAEE).withValues(alpha: 0.78),
+                                const Color(0xFFEAF5EF).withValues(alpha: 0.36),
                                 Colors.transparent,
                               ],
                         stops: const [0.0, 0.20, 0.52, 1.0],
@@ -147,48 +126,35 @@ class WaliHomeScreen extends StatelessWidget {
                             ),
                           ),
                         ).animateStaggered(0),
-                        const SizedBox(height: AppSpacing.s24),
+                        const SizedBox(height: AppSpacing.s12),
                         HomeQuickActions(state: state).animateStaggered(1),
-                        const SizedBox(height: AppSpacing.s24),
+                        const SizedBox(height: AppSpacing.s12),
+                        HomeBannerCarousel(state: state).animateStaggered(2),
+                        const SizedBox(height: AppSpacing.s20),
+
+                        // Bagian Bawah Baru #1: Jadwal Pelajaran Pekan Ini (Swipeable Card Strip)
                         Row(
                           children: [
-                            Icon(
-                              Icons.verified_outlined,
-                              color: iconColor,
-                              size: 18,
-                            ),
-                            const SizedBox(width: AppSpacing.s8),
-                            Expanded(
-                              child: Text(
-                                'Kehadiran $periodLabel',
-                                style: TextStyle(
-                                  color: titleColor,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF2563EB)
+                                    .withValues(alpha: isDark ? 0.24 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                Icons.menu_book_rounded,
+                                color: isDark
+                                    ? AppColors.brandAccentYellow
+                                    : const Color(0xFF2563EB),
+                                size: 15,
                               ),
                             ),
-                          ],
-                        ).animateStaggered(2),
-                        const SizedBox(height: AppSpacing.s12),
-                        HomeAttendanceCard(
-                          student: student,
-                          subjectLogs: state.subjectLogs,
-                          calendarStatuses: state.decemberCalendarStatuses,
-                          onTapGate: () => state.setWaliTabIndex(1),
-                        ).animateStaggered(3),
-                        const SizedBox(height: AppSpacing.s24),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.notifications_none_rounded,
-                              color: iconColor,
-                              size: 18,
-                            ),
                             const SizedBox(width: AppSpacing.s8),
                             Expanded(
                               child: Text(
-                                'Pesan Sistem Sekolah',
+                                'Jadwal Pelajaran Pekan Ini',
                                 style: TextStyle(
                                   color: titleColor,
                                   fontSize: 15,
@@ -197,43 +163,147 @@ class WaliHomeScreen extends StatelessWidget {
                               ),
                             ),
                             TextButton(
-                              onPressed: () => state.openAmtAgent(subTab: 0),
-                              child: const Text('Semua Pesan'),
+                              onPressed: () => state.openAcademicSubTab(1),
+                              child: const Text('Lihat Semua'),
                             ),
                           ],
-                        ).animateStaggered(4),
+                        ).animateStaggered(3),
                         const SizedBox(height: AppSpacing.s8),
-                        if (latestMessages.isEmpty)
+                        if (schedules.isEmpty)
                           const EmptyStateCard(
-                            title: 'Belum Ada Pesan Terbaru',
+                            title: 'Belum Ada Jadwal Aktif',
                             description:
-                                'Notifikasi presensi gerbang, keterlambatan, dan informasi dari sekolah akan tampil di sini.',
-                          )
+                                'Slot mata pelajaran rombel Anda akan muncul otomatis setelah sinkronisasi jadwal.',
+                          ).animateStaggered(4)
                         else
-                          for (var i = 0; i < latestMessages.length; i++) ...[
-                            NotificationCard(
-                              title: latestMessages[i].title,
-                              description: latestMessages[i].body,
-                              categoryLabel: latestMessages[i].categoryLabel,
-                              timestamp: latestMessages[i].timestampWib,
-                              tone: latestMessages[i].category ==
-                                      NotificationCategory.tidakHadir
-                                  ? NotificationTone.critical
-                                  : (latestMessages[i].category ==
-                                          NotificationCategory.terlambat
-                                      ? NotificationTone.warning
-                                      : NotificationTone.info),
-                              icon: latestMessages[i].icon,
-                              isUnread: latestMessages[i].isUnread,
-                              onTap: () {
-                                state.markNotificationRead(
-                                  latestMessages[i].id,
-                                );
-                                state.openAmtAgent(subTab: 0);
-                              },
-                            ).animateStaggered(5 + i),
-                            const SizedBox(height: AppSpacing.s12),
+                          SizedBox(
+                            height: 128,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              itemCount: schedules.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: AppSpacing.s12),
+                              itemBuilder: (context, index) => _ScheduleHighlightCard(
+                                item: schedules[index],
+                                index: index,
+                                isDark: isDark,
+                                onTap: () => state.openAcademicSubTab(1),
+                              ),
+                            ),
+                          ).animateStaggered(4),
+                        const SizedBox(height: AppSpacing.s20),
+
+                        // Bagian Bawah Baru #2: Pembimbing & Info Kelas (2-Kolom Bento)
+                        Row(
+                          children: [
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: AppColors.brandEmerald
+                                    .withValues(alpha: isDark ? 0.24 : 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                Icons.supervisor_account_rounded,
+                                color: isDark
+                                    ? AppColors.brandAccentYellow
+                                    : AppColors.brandEmerald,
+                                size: 15,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.s8),
+                            Expanded(
+                              child: Text(
+                                'Pembimbing & Info Kelas',
+                                style: TextStyle(
+                                  color: titleColor,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                           ],
+                        ).animateStaggered(5),
+                        const SizedBox(height: AppSpacing.s12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _MentorBentoTile(
+                                title: 'Wali Kelas',
+                                personName: student.homeroomTeacher,
+                                subtitle: student.rombel,
+                                icon: Icons.co_present_rounded,
+                                accentColor: const Color(0xFF00897B),
+                                isDark: isDark,
+                                onTap: () => state.openAcademicSubTab(0),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.s12),
+                            Expanded(
+                              child: _MentorBentoTile(
+                                title: 'Konselor BK',
+                                personName: student.bkCounselor,
+                                subtitle: 'Bimbingan Siswa',
+                                icon: Icons.volunteer_activism_rounded,
+                                accentColor: const Color(0xFFD97706),
+                                isDark: isDark,
+                                onTap: () => state.openAmtAgent(subTab: 1),
+                              ),
+                            ),
+                          ],
+                        ).animateStaggered(6),
+
+                        // Bagian Bawah Baru #3: Agenda Sekolah Terdekat (jika ada di Kalender Akademik)
+                        if (events.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.s20),
+                          Row(
+                            children: [
+                              Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF7C3AED)
+                                      .withValues(alpha: isDark ? 0.24 : 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Icon(
+                                  Icons.event_available_rounded,
+                                  color: isDark
+                                      ? AppColors.brandAccentYellow
+                                      : const Color(0xFF7C3AED),
+                                  size: 15,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.s8),
+                              Expanded(
+                                child: Text(
+                                  'Agenda Sekolah Terdekat',
+                                  style: TextStyle(
+                                    color: titleColor,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => state.openAcademicSubTab(2),
+                                child: const Text('Kalender'),
+                              ),
+                            ],
+                          ).animateStaggered(7),
+                          const SizedBox(height: AppSpacing.s8),
+                          for (var i = 0; i < events.length; i++) ...[
+                            _AgendaEventStrip(
+                              event: events[i],
+                              isDark: isDark,
+                              onTap: () => state.openAcademicSubTab(2),
+                            ).animateStaggered(8 + i),
+                            if (i < events.length - 1)
+                              const SizedBox(height: AppSpacing.s8),
+                          ],
+                        ],
                       ],
                     ],
                   ),
@@ -242,6 +312,330 @@ class WaliHomeScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ScheduleHighlightCard extends StatelessWidget {
+  const _ScheduleHighlightCard({
+    required this.item,
+    required this.index,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final LessonScheduleItem item;
+  final int index;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  static const List<Color> _accents = [
+    Color(0xFF00897B),
+    Color(0xFF2563EB),
+    Color(0xFFD97706),
+    Color(0xFF7C3AED),
+    Color(0xFF0284C7),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _accents[index % _accents.length];
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+
+    return TactilePress(
+      onTap: onTap,
+      borderRadius: 18,
+      child: Container(
+        width: 220,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderColor),
+          boxShadow: isDark ? const [] : AppSpacing.elevation1,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: isDark ? 0.24 : 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${item.day} • ${item.jpSlot}',
+                    style: TextStyle(
+                      color: isDark ? AppColors.brandAccentYellow : accent,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  item.subjectCode,
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              item.subject,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: titleColor,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
+            ),
+            Row(
+              children: [
+                Icon(Icons.schedule_rounded, size: 13, color: subColor),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    '${item.timeRange} • ${item.room}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: subColor,
+                      fontSize: 11,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MentorBentoTile extends StatelessWidget {
+  const _MentorBentoTile({
+    required this.title,
+    required this.personName,
+    required this.subtitle,
+    required this.icon,
+    required this.accentColor,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final String title;
+  final String personName;
+  final String subtitle;
+  final IconData icon;
+  final Color accentColor;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+
+    return TactilePress(
+      onTap: onTap,
+      borderRadius: 18,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderColor),
+          boxShadow: isDark ? const [] : AppSpacing.elevation1,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: isDark ? 0.24 : 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 17,
+                    color:
+                        isDark ? AppColors.brandAccentYellow : accentColor,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: subColor,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            Text(
+              personName.trim().isEmpty ? '-' : personName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: titleColor,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: subColor,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AgendaEventStrip extends StatelessWidget {
+  const _AgendaEventStrip({
+    required this.event,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final AcademicCalendarEvent event;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final accent = switch (event.category.toLowerCase()) {
+      'libur' => AppColors.danger,
+      'ujian' => const Color(0xFFD97706),
+      'pkl' => const Color(0xFF2563EB),
+      _ => AppColors.brandEmerald,
+    };
+
+    return TactilePress(
+      onTap: onTap,
+      borderRadius: 18,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderColor),
+          boxShadow: isDark ? const [] : AppSpacing.elevation1,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: isDark ? 0.24 : 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.calendar_today_rounded,
+                size: 19,
+                color: isDark ? AppColors.brandAccentYellow : accent,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: titleColor,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${event.dateRange} • ${event.location}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: subColor,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: isDark ? 0.24 : 0.10),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                event.category,
+                style: TextStyle(
+                  color: isDark ? AppColors.brandAccentYellow : accent,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

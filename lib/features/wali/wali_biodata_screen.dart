@@ -6,14 +6,14 @@ import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/change_password_card.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/profile_ui_kit.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
-import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Halaman Detail & Edit Biodata Siswa Lengkap (selaras form website smk-pro)
-/// tersinkron penuh ke `POST /api/mobile/v1/profile` dan `PUT /api/mobile/v1/profile/password`.
+/// Halaman Edit Profil Siswa dengan tata letak modern (top bar minimal, sampul sekolah,
+/// foto bulat tumpang-tindih + pensil edit, input lembut 1 kolom per baris, & tombol simpan kapsul).
 class WaliBiodataScreen extends StatefulWidget {
   const WaliBiodataScreen({
     super.key,
@@ -29,6 +29,15 @@ class WaliBiodataScreen extends StatefulWidget {
 }
 
 class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
+  static const List<String> _religionOptions = [
+    'Islam',
+    'Kristen',
+    'Katolik',
+    'Hindu',
+    'Buddha',
+    'Konghucu',
+  ];
+
   final GlobalKey<FormState> _biodataKey = GlobalKey<FormState>();
 
   late final TextEditingController _fullNameCtrl;
@@ -44,6 +53,7 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
   late String _gender;
   late String _religion;
   String? _photoBase64;
+  bool _isSyncing = false;
   bool _isSaving = false;
   String? _saveError;
 
@@ -53,7 +63,7 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
     final s = widget.state.activeStudent;
     _fullNameCtrl = TextEditingController(text: s.name == '-' ? '' : s.name);
     _birthPlaceCtrl = TextEditingController(text: s.birthPlace);
-    _birthDateCtrl = TextEditingController(text: s.birthDate);
+    _birthDateCtrl = TextEditingController(text: _cleanIsoDate(s.birthDate));
     _phoneCtrl = TextEditingController(text: s.phone);
     _addressCtrl = TextEditingController(text: s.address);
     _guardianNameCtrl = TextEditingController(text: s.guardianName);
@@ -62,8 +72,72 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
     );
     _guardianJobCtrl = TextEditingController(text: s.guardianJob);
     _guardianPhoneCtrl = TextEditingController(text: s.guardianPhone);
-    _gender = (s.gender.toUpperCase() == 'P') ? 'P' : 'L';
-    _religion = s.religion.isEmpty ? 'Islam' : s.religion;
+    _gender = _normalizeGender(s.gender);
+    _religion = _matchReligion(s.religion);
+    _syncFromBackend();
+  }
+
+  String _normalizeGender(Object? raw) {
+    final clean = (raw ?? '').toString().trim().toUpperCase();
+    if (clean == 'P' ||
+        clean == 'FEMALE' ||
+        clean == 'PEREMPUAN' ||
+        clean == 'WANITA' ||
+        clean == 'PUTRI') {
+      return 'P';
+    }
+    return 'L';
+  }
+
+  String _matchReligion(Object? raw) {
+    final clean = (raw ?? '').toString().trim().toLowerCase();
+    for (final opt in _religionOptions) {
+      if (opt.toLowerCase() == clean) return opt;
+    }
+    if (clean == 'protestan') return 'Kristen';
+    if (clean == 'budha') return 'Buddha';
+    return 'Islam';
+  }
+
+  String _cleanIsoDate(Object? raw) {
+    final s = (raw ?? '').toString().trim();
+    if (s.isEmpty || s == '-') return '';
+    if (s.contains('T')) return s.split('T').first;
+    if (s.contains(' ')) return s.split(' ').first;
+    return s;
+  }
+
+  Future<void> _syncFromBackend() async {
+    setState(() => _isSyncing = true);
+    final profile = await widget.state.fetchDetailedProfile();
+    if (!mounted) return;
+    if (profile != null) {
+      final fullName = (profile['full_name'] ?? '').toString().trim();
+      final guardianRelation =
+          (profile['guardian_relation'] ?? '').toString().trim();
+      setState(() {
+        if (fullName.isNotEmpty && fullName != '-') {
+          _fullNameCtrl.text = fullName;
+        }
+        _gender = _normalizeGender(profile['gender']);
+        _birthPlaceCtrl.text = (profile['birth_place'] ?? '').toString().trim();
+        _birthDateCtrl.text = _cleanIsoDate(profile['birth_date']);
+        _religion = _matchReligion(profile['religion']);
+        _phoneCtrl.text = (profile['phone'] ?? '').toString().trim();
+        _addressCtrl.text = (profile['address'] ?? '').toString().trim();
+        _guardianNameCtrl.text =
+            (profile['guardian_name'] ?? '').toString().trim();
+        _guardianRelationCtrl.text =
+            guardianRelation.isNotEmpty ? guardianRelation : 'Ayah Kandung';
+        _guardianJobCtrl.text =
+            (profile['guardian_job'] ?? '').toString().trim();
+        _guardianPhoneCtrl.text =
+            (profile['guardian_phone'] ?? '').toString().trim();
+      });
+    }
+    if (mounted) {
+      setState(() => _isSyncing = false);
+    }
   }
 
   @override
@@ -95,6 +169,22 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
     setState(() {
       _photoBase64 = 'data:$mime;base64,${base64Encode(bytes)}';
     });
+  }
+
+  Future<void> _pickBirthDate() async {
+    final parsed =
+        DateTime.tryParse(_birthDateCtrl.text) ?? DateTime(2009, 1, 1);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: parsed,
+      firstDate: DateTime(1990),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      final m = picked.month.toString().padLeft(2, '0');
+      final d = picked.day.toString().padLeft(2, '0');
+      _birthDateCtrl.text = '${picked.year}-$m-$d';
+    }
   }
 
   Future<void> _saveBiodata() async {
@@ -134,8 +224,8 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
 
     await showSuccessLottieDialog(
       context,
-      title: 'Biodata Disimpan',
-      subtitle: 'Perubahan data siswa & foto profil berhasil disinkronkan.',
+      title: 'Profil Disimpan',
+      subtitle: 'Perubahan biodata siswa & foto profil berhasil disinkronkan.',
     );
     if (mounted) Navigator.pop(context);
   }
@@ -144,369 +234,179 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final s = widget.state.activeStudent;
-    final titleColor =
-        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-    final subColor =
-        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
-      body: GlassMeshBackdrop(
-        child: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              SmkRoundedHeader(
-                bottomRadius: 24,
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Kembali',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.s8),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Detail & Edit Biodata Siswa',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            'Sinkronisasi Data Pokok SMK Al-Mujtama\'',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            const ProfileMinimalAppBar(title: 'Edit Profil'),
+            if (_isSyncing)
+              const LinearProgressIndicator(
+                minHeight: 2.5,
+                color: AppColors.brandPrimary,
+                backgroundColor: AppColors.brandSoft,
               ),
-              Expanded(
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.brandPrimary,
+                onRefresh: _syncFromBackend,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s16,
-                    AppSpacing.s16,
-                    AppSpacing.s16,
-                    AppSpacing.s24,
-                  ),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s32),
                   children: [
-                    // Kartu Foto 3x4 (Hero smooth transition) + Ganti Foto
-                    GlassContainer(
-                      padding: const EdgeInsets.all(AppSpacing.s16),
-                      borderRadius: 22,
-                      fillColor: Colors.white.withValues(alpha: 0.86),
-                      child: Row(
-                        children: [
-                          Hero(
-                            tag: widget.heroTag,
-                            child: Container(
-                              width: 75,
-                              height: 100, // Rasio 3x4
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                color: Colors.white,
-                                border: Border.all(
-                                  color: AppColors.brandAccentYellow,
-                                  width: 2,
-                                ),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(11),
-                                child: StudentPhotoImage(
-                                  photoAsset: s.photoAsset,
-                                  photoUrl: _photoBase64 ?? s.photoUrl,
-                                  cacheWidth: 260,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.s16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  s.name,
-                                  style: AppTypography.h2.copyWith(
-                                    color: titleColor,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'NISN ${s.nisn} • ${s.rombel}',
-                                  style: AppTypography.caption.copyWith(
-                                    color: subColor,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.s8),
-                                Wrap(
-                                  spacing: AppSpacing.s8,
-                                  runSpacing: AppSpacing.s8,
-                                  children: [
-                                    StatusBadge(
-                                      label: s.jurusanCode,
-                                      textColor: AppColors.brandDarkPine,
-                                      backgroundColor:
-                                          AppColors.brandAccentYellow,
-                                      isMono: true,
-                                    ),
-                                    OutlinedButton.icon(
-                                      onPressed: _isSaving ? null : _pickPhoto,
-                                      icon: const Icon(
-                                        Icons.photo_camera_outlined,
-                                        size: 16,
-                                      ),
-                                      label: const Text('Ganti Foto'),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    ProfileCoverAvatarHeader(
+                      heroTag: widget.heroTag,
+                      displayName: s.name,
+                      photoAsset: s.photoAsset,
+                      photoUrl: _photoBase64 ?? s.photoUrl,
+                      isFullBleed: false,
+                      showBackOnCover: false,
+                      onTapEditPhoto: _isSaving ? null : _pickPhoto,
                     ).animateStaggered(0),
-                    const SizedBox(height: AppSpacing.s16),
-
-                    // Form Biodata Siswa
-                    GlassContainer(
-                      padding: const EdgeInsets.all(AppSpacing.s20),
-                      borderRadius: 22,
-                      fillColor: Colors.white.withValues(alpha: 0.86),
+                    const SizedBox(height: AppSpacing.s4),
+                    Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
+                      child: Text(
+                        'NISN ${s.nisn} • ${s.rombel}',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.caption.copyWith(
+                          color: isDark
+                              ? AppColors.textDarkSecondary
+                              : AppColors.neutral500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s16,
+                      ),
                       child: Form(
                         key: _biodataKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'Identitas Pribadi Siswa',
-                              style: AppTypography.h2.copyWith(
-                                color: titleColor,
-                              ),
-                            ),
+                            StandardFormSectionCard(
+                              title: 'Identitas Pribadi Siswa',
+                              subtitle:
+                                  'Setiap kolom tersusun rapi satu baris ke bawah sesuai database.',
+                              icon: Icons.badge_outlined,
+                              children: [
+                                StandardTextFieldBlock(
+                                  label: 'Nama Lengkap Siswa',
+                                  controller: _fullNameCtrl,
+                                  hintText: 'Masukkan nama lengkap siswa',
+                                  prefixIcon: Icons.person_outline_rounded,
+                                  enabled: !_isSaving,
+                                  requiredField: true,
+                                  validator: (val) =>
+                                      (val ?? '').trim().length < 2
+                                          ? 'Nama lengkap minimal 2 karakter.'
+                                          : null,
+                                ),
+                                StandardGenderSelector(
+                                  value: _gender,
+                                  enabled: !_isSaving,
+                                  onChanged: (val) =>
+                                      setState(() => _gender = val),
+                                ),
+                                StandardTextFieldBlock(
+                                  label: 'Tempat Lahir',
+                                  controller: _birthPlaceCtrl,
+                                  hintText: 'Contoh: Pamekasan',
+                                  prefixIcon: Icons.location_city_outlined,
+                                  enabled: !_isSaving,
+                                ),
+                                StandardTextFieldBlock(
+                                  label: 'Tanggal Lahir (YYYY-MM-DD)',
+                                  controller: _birthDateCtrl,
+                                  hintText: 'Pilih tanggal lahir',
+                                  prefixIcon: Icons.cake_outlined,
+                                  suffixIcon: Icons.calendar_today_outlined,
+                                  enabled: !_isSaving,
+                                  readOnly: true,
+                                  onTap: _isSaving ? null : _pickBirthDate,
+                                ),
+                                StandardDropdownBlock<String>(
+                                  key: ValueKey<String>('religion-$_religion'),
+                                  label: 'Agama',
+                                  value: _religion,
+                                  prefixIcon: Icons.mosque_outlined,
+                                  enabled: !_isSaving,
+                                  items: _religionOptions
+                                      .map(
+                                        (e) => DropdownMenuItem(
+                                          value: e,
+                                          child: Text(e),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => _religion = v);
+                                    }
+                                  },
+                                ),
+                                StandardTextFieldBlock(
+                                  label: 'No. HP / WhatsApp Siswa',
+                                  controller: _phoneCtrl,
+                                  hintText: '08xxxxxxxxxx',
+                                  prefixIcon: Icons.phone_outlined,
+                                  keyboardType: TextInputType.phone,
+                                  enabled: !_isSaving,
+                                ),
+                                StandardTextFieldBlock(
+                                  label: 'Alamat Lengkap Domisili',
+                                  controller: _addressCtrl,
+                                  hintText:
+                                      'Masukkan alamat lengkap beserta Dusun/RT/RW',
+                                  prefixIcon: Icons.home_outlined,
+                                  maxLines: 3,
+                                  enabled: !_isSaving,
+                                ),
+                              ],
+                            ).animateStaggered(1),
                             const SizedBox(height: AppSpacing.s16),
-                            TextFormField(
-                              controller: _fullNameCtrl,
-                              enabled: !_isSaving,
-                              decoration: const InputDecoration(
-                                labelText: 'Nama Lengkap Siswa',
-                                prefixIcon:
-                                    Icon(Icons.badge_outlined, size: 18),
-                              ),
-                              validator: (val) => (val ?? '').trim().length < 2
-                                  ? 'Nama lengkap minimal 2 karakter.'
-                                  : null,
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            Text(
-                              'Jenis Kelamin',
-                              style: AppTypography.label.copyWith(
-                                color: subColor,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s8),
-                            Wrap(
-                              spacing: AppSpacing.s8,
+                            StandardFormSectionCard(
+                              title: 'Data Orang Tua / Wali',
+                              subtitle:
+                                  'Kontak darurat dan identitas wali yang terdaftar.',
+                              icon: Icons.family_restroom_outlined,
                               children: [
-                                ChoiceChip(
-                                  label: const Text('Laki-laki'),
-                                  selected: _gender == 'L',
-                                  onSelected: _isSaving
-                                      ? null
-                                      : (_) => setState(() => _gender = 'L'),
+                                StandardTextFieldBlock(
+                                  label: 'Nama Orang Tua / Wali',
+                                  controller: _guardianNameCtrl,
+                                  hintText: 'Masukkan nama lengkap orang tua/wali',
+                                  prefixIcon: Icons.person_outline_rounded,
+                                  enabled: !_isSaving,
                                 ),
-                                ChoiceChip(
-                                  label: const Text('Perempuan'),
-                                  selected: _gender == 'P',
-                                  onSelected: _isSaving
-                                      ? null
-                                      : (_) => setState(() => _gender = 'P'),
+                                StandardTextFieldBlock(
+                                  label: 'Hubungan Wali',
+                                  controller: _guardianRelationCtrl,
+                                  hintText: 'Contoh: Ayah Kandung / Ibu / Wali',
+                                  prefixIcon: Icons.group_outlined,
+                                  enabled: !_isSaving,
+                                ),
+                                StandardTextFieldBlock(
+                                  label: 'Pekerjaan Wali',
+                                  controller: _guardianJobCtrl,
+                                  hintText: 'Contoh: Wiraswasta / Petani / Guru',
+                                  prefixIcon: Icons.work_outline_rounded,
+                                  enabled: !_isSaving,
+                                ),
+                                StandardTextFieldBlock(
+                                  label: 'No. HP / WhatsApp Wali',
+                                  controller: _guardianPhoneCtrl,
+                                  hintText: '08xxxxxxxxxx',
+                                  prefixIcon: Icons.contact_phone_outlined,
+                                  keyboardType: TextInputType.phone,
+                                  enabled: !_isSaving,
                                 ),
                               ],
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _birthPlaceCtrl,
-                                    enabled: !_isSaving,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Tempat Lahir',
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.s8),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _birthDateCtrl,
-                                    enabled: !_isSaving,
-                                    readOnly: true,
-                                    onTap: _isSaving
-                                        ? null
-                                        : () async {
-                                            final parsed = DateTime.tryParse(
-                                                    _birthDateCtrl.text) ??
-                                                DateTime(2009, 1, 1);
-                                            final picked = await showDatePicker(
-                                              context: context,
-                                              initialDate: parsed,
-                                              firstDate: DateTime(1990),
-                                              lastDate: DateTime.now(),
-                                            );
-                                            if (picked != null) {
-                                              final m = picked.month
-                                                  .toString()
-                                                  .padLeft(2, '0');
-                                              final d = picked.day
-                                                  .toString()
-                                                  .padLeft(2, '0');
-                                              _birthDateCtrl.text =
-                                                  '${picked.year}-$m-$d';
-                                            }
-                                          },
-                                    decoration: const InputDecoration(
-                                      labelText: 'Tgl Lahir (YYYY-MM-DD)',
-                                      suffixIcon: Icon(
-                                        Icons.calendar_today_outlined,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            DropdownButtonFormField<String>(
-                              initialValue: [
-                                'Islam',
-                                'Kristen',
-                                'Katolik',
-                                'Hindu',
-                                'Buddha',
-                                'Konghucu',
-                              ].contains(_religion)
-                                  ? _religion
-                                  : 'Islam',
-                              decoration: const InputDecoration(
-                                labelText: 'Agama',
-                                prefixIcon:
-                                    Icon(Icons.mosque_outlined, size: 18),
-                              ),
-                              items: const [
-                                'Islam',
-                                'Kristen',
-                                'Katolik',
-                                'Hindu',
-                                'Buddha',
-                                'Konghucu',
-                              ]
-                                  .map(
-                                    (e) => DropdownMenuItem(
-                                      value: e,
-                                      child: Text(e),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: _isSaving
-                                  ? null
-                                  : (v) {
-                                      if (v != null) {
-                                        setState(() => _religion = v);
-                                      }
-                                    },
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            TextFormField(
-                              controller: _phoneCtrl,
-                              enabled: !_isSaving,
-                              keyboardType: TextInputType.phone,
-                              decoration: const InputDecoration(
-                                labelText: 'No. HP / WhatsApp Siswa',
-                                prefixIcon: Icon(Icons.phone_outlined, size: 18),
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            TextFormField(
-                              controller: _addressCtrl,
-                              enabled: !_isSaving,
-                              maxLines: 2,
-                              decoration: const InputDecoration(
-                                labelText: 'Alamat Lengkap Domisili',
-                                prefixIcon:
-                                    Icon(Icons.home_outlined, size: 18),
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s20),
-                            Text(
-                              'Data Wali & Orang Tua',
-                              style: AppTypography.h2.copyWith(
-                                color: titleColor,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            TextFormField(
-                              controller: _guardianNameCtrl,
-                              enabled: !_isSaving,
-                              decoration: const InputDecoration(
-                                labelText: 'Nama Orang Tua / Wali',
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _guardianRelationCtrl,
-                                    enabled: !_isSaving,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Hubungan Wali',
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.s8),
-                                Expanded(
-                                  child: TextFormField(
-                                    controller: _guardianJobCtrl,
-                                    enabled: !_isSaving,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Pekerjaan Wali',
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            TextFormField(
-                              controller: _guardianPhoneCtrl,
-                              enabled: !_isSaving,
-                              keyboardType: TextInputType.phone,
-                              decoration: const InputDecoration(
-                                labelText: 'No. HP / WhatsApp Wali',
-                                prefixIcon: Icon(
-                                  Icons.contact_phone_outlined,
-                                  size: 18,
-                                ),
-                              ),
-                            ),
+                            ).animateStaggered(2),
                             if (_saveError != null) ...[
                               const SizedBox(height: AppSpacing.s12),
                               Text(
@@ -522,14 +422,12 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
                             TactilePress(
                               enabled: !_isSaving,
                               onTap: _isSaving ? null : _saveBiodata,
-                              borderRadius: AppSpacing.radiusButton,
+                              borderRadius: 999,
                               child: Container(
-                                height: AppSpacing.minTouchTarget,
+                                height: 48,
                                 decoration: BoxDecoration(
-                                  gradient: AppColors.headerEmeraldGradient,
-                                  borderRadius: BorderRadius.circular(
-                                    AppSpacing.radiusButton,
-                                  ),
+                                  color: AppColors.brandPrimary,
+                                  borderRadius: BorderRadius.circular(999),
                                 ),
                                 alignment: Alignment.center,
                                 child: _isSaving
@@ -542,26 +440,62 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
                                         ),
                                       )
                                     : const Text(
-                                        'Simpan Perubahan Biodata',
+                                        'Simpan Perubahan',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14.5,
                                         ),
                                       ),
                               ),
-                            ),
+                            ).animateStaggered(3),
+                            const SizedBox(height: AppSpacing.s16),
+                            StandardFormSectionCard(
+                              title: 'Data Akademik & Sistem',
+                              subtitle:
+                                  'Informasi resmi kelas dan identitas akademik dari database.',
+                              icon: Icons.school_outlined,
+                              children: [
+                                StandardReadOnlyInfoList(
+                                  rows: [
+                                    (label: 'NISN', value: s.nisn, mono: true),
+                                    (label: 'Rombel', value: s.rombel, mono: false),
+                                    (
+                                      label: 'Kompetensi Keahlian',
+                                      value: s.jurusan,
+                                      mono: false,
+                                    ),
+                                    (
+                                      label: 'Unit Penempatan',
+                                      value: s.unitLabel,
+                                      mono: false,
+                                    ),
+                                    (
+                                      label: 'UID Kartu RFID',
+                                      value: s.rfidUid,
+                                      mono: true,
+                                    ),
+                                    (
+                                      label: 'Akun SSO',
+                                      value: s.ssoAccount,
+                                      mono: false,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ).animateStaggered(4),
+                            const SizedBox(height: AppSpacing.s16),
+                            ChangePasswordCard(state: widget.state)
+                                .animateStaggered(5),
                           ],
                         ),
                       ),
-                    ).animateStaggered(1),
-                    const SizedBox(height: AppSpacing.s16),
-                    ChangePasswordCard(state: widget.state).animateStaggered(2),
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

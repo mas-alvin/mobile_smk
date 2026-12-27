@@ -146,7 +146,7 @@ class _QiblaCompassScreenState extends State<QiblaCompassScreen> {
           child: Column(
             children: [
               SmkRoundedHeader(
-                bottomRadius: 24,
+                bottomRadius: 0,
                 child: Row(
                   children: [
                     Tooltip(

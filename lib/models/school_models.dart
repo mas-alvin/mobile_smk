@@ -11,6 +11,53 @@ enum NotificationCategory {
   perizinan,
 }
 
+String _normalizeGender(Object? raw, {Object? unit}) {
+  final clean = (raw ?? '').toString().trim().toUpperCase();
+  if (clean == 'P' ||
+      clean == 'FEMALE' ||
+      clean == 'PEREMPUAN' ||
+      clean == 'WANITA' ||
+      clean == 'PUTRI') {
+    return 'P';
+  }
+  if (clean == 'L' ||
+      clean == 'MALE' ||
+      clean == 'LAKI-LAKI' ||
+      clean == 'PRIA' ||
+      clean == 'PUTRA') {
+    return 'L';
+  }
+  final unitStr = (unit ?? '').toString().trim().toLowerCase();
+  return unitStr == 'putri' ? 'P' : 'L';
+}
+
+String _normalizeIsoDate(Object? raw) {
+  final s = (raw ?? '').toString().trim();
+  if (s.isEmpty || s == '-') return '';
+  if (s.contains('T')) return s.split('T').first;
+  if (s.contains(' ')) return s.split(' ').first;
+  return s;
+}
+
+String _normalizeReligion(Object? raw) {
+  switch ((raw ?? '').toString().trim().toLowerCase()) {
+    case 'kristen':
+    case 'protestan':
+      return 'Kristen';
+    case 'katolik':
+      return 'Katolik';
+    case 'hindu':
+      return 'Hindu';
+    case 'buddha':
+    case 'budha':
+      return 'Buddha';
+    case 'konghucu':
+      return 'Konghucu';
+    default:
+      return 'Islam';
+  }
+}
+
 class StudentProfile {
   const StudentProfile({
     required this.nisn,
@@ -49,6 +96,7 @@ class StudentProfile {
     this.guardianRelation = 'Ayah Kandung',
     this.guardianJob = '',
     this.guardianPhone = '',
+    this.ssoAccount = '',
     this.berlakuSd = '-',
     this.institutionName = 'SMK Al-Mujtama\'',
     this.institutionAddress = 'Pamekasan, Jawa Timur',
@@ -119,15 +167,16 @@ class StudentProfile {
       isPresentToday: json['is_present_today'] == true,
       birthPlaceDate: (json['birth_place_date'] ?? '-').toString(),
       birthPlace: (json['birth_place'] ?? '').toString(),
-      birthDate: (json['birth_date'] ?? '').toString(),
-      gender: (json['gender'] ?? 'L').toString(),
-      religion: (json['religion'] ?? 'Islam').toString(),
+      birthDate: _normalizeIsoDate(json['birth_date']),
+      gender: _normalizeGender(json['gender'], unit: json['unit_label']),
+      religion: _normalizeReligion(json['religion']),
       phone: (json['phone'] ?? '').toString(),
       address: (json['address'] ?? '').toString(),
       guardianName: (json['guardian_name'] ?? '').toString(),
       guardianRelation: (json['guardian_relation'] ?? 'Ayah Kandung').toString(),
       guardianJob: (json['guardian_job'] ?? '').toString(),
       guardianPhone: (json['guardian_phone'] ?? '').toString(),
+      ssoAccount: (json['sso_account'] ?? '').toString(),
       berlakuSd: (json['berlaku_sd'] ?? '-').toString(),
       institutionName:
           (json['institution_name'] ?? 'SMK Al-Mujtama\'').toString(),
@@ -136,6 +185,72 @@ class StudentProfile {
       photoUrl: (rawPhotoUrl != null && rawPhotoUrl.isNotEmpty)
           ? rawPhotoUrl
           : null,
+    );
+  }
+
+  StudentProfile copyWithBiodata(Map<String, dynamic> profile) {
+    final rawPhoto = profile['photo_url']?.toString().trim();
+    final fullName = (profile['full_name'] ?? '').toString().trim();
+    final bp = (profile['birth_place'] ?? '').toString().trim();
+    final bd = _normalizeIsoDate(profile['birth_date']);
+    final bpd = (bp.isNotEmpty || bd.isNotEmpty)
+        ? '${bp.isNotEmpty ? bp : '-'}, ${bd.isNotEmpty ? bd : '-'}'
+        : birthPlaceDate;
+    return StudentProfile(
+      nisn: nisn,
+      name: fullName.isNotEmpty ? fullName : name,
+      shortName: shortName,
+      rombel: (profile['class_name'] ?? '').toString().trim().isNotEmpty &&
+              (profile['class_name'] ?? '').toString().trim() != '-'
+          ? profile['class_name'].toString().trim()
+          : rombel,
+      unitLabel: (profile['unit_placement'] ?? '').toString().trim().isNotEmpty
+          ? profile['unit_placement'].toString().trim()
+          : unitLabel,
+      jurusan: (profile['major_name'] ?? '').toString().trim().isNotEmpty &&
+              (profile['major_name'] ?? '').toString().trim() != '-'
+          ? profile['major_name'].toString().trim()
+          : jurusan,
+      jurusanCode: jurusanCode,
+      rfidUid: (profile['rfid_uid'] ?? '').toString().trim().isNotEmpty
+          ? profile['rfid_uid'].toString().trim()
+          : rfidUid,
+      academicYear: academicYear,
+      semester: semester,
+      todayStatus: todayStatus,
+      todayTimeWib: todayTimeWib,
+      gateName: gateName,
+      homeroomTeacher: homeroomTeacher,
+      bkCounselor: bkCounselor,
+      attendancePercent: attendancePercent,
+      presentDaysCount: presentDaysCount,
+      effectiveDaysCount: effectiveDaysCount,
+      lateCount: lateCount,
+      absentCount: absentCount,
+      achievementPoints: achievementPoints,
+      violationPoints: violationPoints,
+      gpa: gpa,
+      competencyPredicate: competencyPredicate,
+      isPresentToday: isPresentToday,
+      birthPlaceDate: bpd,
+      birthPlace: bp,
+      birthDate: bd,
+      gender: _normalizeGender(profile['gender'], unit: profile['unit_placement']),
+      religion: _normalizeReligion(profile['religion']),
+      phone: (profile['phone'] ?? '').toString(),
+      address: (profile['address'] ?? '').toString(),
+      guardianName: (profile['guardian_name'] ?? '').toString(),
+      guardianRelation: (profile['guardian_relation'] ?? '').toString().isNotEmpty
+          ? profile['guardian_relation'].toString()
+          : guardianRelation,
+      guardianJob: (profile['guardian_job'] ?? '').toString(),
+      guardianPhone: (profile['guardian_phone'] ?? '').toString(),
+      ssoAccount: (profile['sso_account'] ?? ssoAccount).toString(),
+      berlakuSd: berlakuSd,
+      institutionName: institutionName,
+      institutionAddress: institutionAddress,
+      photoAsset: photoAsset,
+      photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : photoUrl,
     );
   }
 
@@ -175,6 +290,7 @@ class StudentProfile {
   final String guardianRelation;
   final String guardianJob;
   final String guardianPhone;
+  final String ssoAccount;
   final String berlakuSd;
   final String institutionName;
   final String institutionAddress;
@@ -564,6 +680,7 @@ class TeacherProfile {
   const TeacherProfile({
     required this.nip,
     required this.name,
+    this.gender = 'L',
     required this.unit,
     required this.mainSubject,
     required this.roleTitle,
@@ -603,6 +720,7 @@ class TeacherProfile {
     return TeacherProfile(
       nip: (json['nip'] ?? '-').toString(),
       name: (json['name'] ?? '-').toString(),
+      gender: _normalizeGender(json['gender'], unit: json['unit']),
       unit: (json['unit'] ?? '-').toString(),
       mainSubject: (json['main_subject'] ?? '-').toString(),
       roleTitle: (json['role_title'] ?? 'Guru Pengampu').toString(),
@@ -611,7 +729,7 @@ class TeacherProfile {
       phone: (json['phone'] ?? '').toString(),
       address: (json['address'] ?? '').toString(),
       birthPlace: (json['birth_place'] ?? '').toString(),
-      birthDate: (json['birth_date'] ?? '').toString(),
+      birthDate: _normalizeIsoDate(json['birth_date']),
       ssoAccount: (json['sso_account'] ?? '').toString(),
       rfidUid: (json['rfid_uid'] ?? 'BELUM-TAUT').toString(),
       todayStatus: (json['today_status'] ?? 'Belum Tap Gerbang').toString(),
@@ -621,8 +739,40 @@ class TeacherProfile {
     );
   }
 
+  TeacherProfile copyWithBiodata(Map<String, dynamic> profile) {
+    final rawPhoto = profile['photo_url']?.toString().trim();
+    final fullName = (profile['full_name'] ?? '').toString().trim();
+    return TeacherProfile(
+      nip: nip,
+      name: fullName.isNotEmpty ? fullName : name,
+      gender: _normalizeGender(profile['gender'], unit: profile['unit_placement']),
+      unit: (profile['unit_placement'] ?? '').toString().trim().isNotEmpty
+          ? profile['unit_placement'].toString().trim()
+          : unit,
+      mainSubject: (profile['main_subject'] ?? '').toString().trim().isNotEmpty
+          ? profile['main_subject'].toString().trim()
+          : mainSubject,
+      roleTitle: (profile['role_title'] ?? '').toString().trim().isNotEmpty
+          ? profile['role_title'].toString().trim()
+          : roleTitle,
+      education: (profile['education'] ?? '').toString(),
+      employmentStatus:
+          (profile['employment_status'] ?? employmentStatus).toString(),
+      phone: (profile['phone'] ?? '').toString(),
+      address: (profile['address'] ?? '').toString(),
+      birthPlace: (profile['birth_place'] ?? '').toString(),
+      birthDate: _normalizeIsoDate(profile['birth_date']),
+      ssoAccount: (profile['sso_account'] ?? ssoAccount).toString(),
+      rfidUid: (profile['rfid_uid'] ?? rfidUid).toString(),
+      todayStatus: todayStatus,
+      todayTimeWib: todayTimeWib,
+      photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : photoUrl,
+    );
+  }
+
   final String nip;
   final String name;
+  final String gender;
   final String unit;
   final String mainSubject;
   final String roleTitle;

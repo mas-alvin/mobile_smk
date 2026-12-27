@@ -66,11 +66,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/logo_al_mujtama.png
-    - assets/images/smart_smk_icon.jpg
-    - assets/images/santri_abdullah.jpg
-    - assets/images/ahlan_banner_mascots.jpg
-    - assets/images/welcome_onboarding.jpg
+    - assets/images/
     - assets/lottie/empty_state.json
     - assets/lottie/success_check.json
 

@@ -552,6 +552,29 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>?> fetchDetailedProfile() async {
+    if (_authToken == null) return null;
+    try {
+      final res = await _apiService.fetchProfile(token: _authToken!);
+      final rawProfile = res['profile'];
+      if (rawProfile is Map<String, dynamic>) {
+        if (_userRole == 'teacher') {
+          teacher = teacher.copyWithBiodata(rawProfile);
+        } else {
+          student = student.copyWithBiodata(rawProfile);
+        }
+        _isOffline = false;
+        notifyListeners();
+        return rawProfile;
+      }
+      return null;
+    } on SmkApiResponseException {
+      return null;
+    } on SmkApiConnectionException {
+      return null;
+    }
+  }
+
   Future<String?> updateUserProfile(Map<String, dynamic> payload) async {
     if (_authToken == null) return 'Sesi tidak valid. Silakan login kembali.';
     try {

@@ -4,12 +4,15 @@ import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/profile_ui_kit.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/theme_and_sync_sheets.dart';
 import 'package:mobile_smk/features/teacher/teacher_biodata_screen.dart';
+import 'package:mobile_smk/features/teacher/teacher_meeting_detail_screen.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Tab Profil Guru dengan foto 3x4 beranimasi Hero menuju halaman Edit Biodata Guru,
-/// pengatur tema terang/gelap, serta sinkronisasi server SMK Pro.
+/// Tab Akun Saya untuk Guru dengan tata letak Settings modern,
+/// kartu profil atas, banner sorotan, switch Mode Gelap langsung, dan menu kepegawaian.
 class TeacherProfileScreen extends StatelessWidget {
   const TeacherProfileScreen({super.key, required this.state});
 
@@ -19,195 +22,252 @@ class TeacherProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final teacher = state.activeTeacher;
-    final topPad = MediaQuery.of(context).padding.top;
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-    final dividerColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
+    final subAccount = teacher.ssoAccount.trim().isNotEmpty
+        ? teacher.ssoAccount
+        : 'NIP ${teacher.nip} • ${teacher.roleTitle}';
+
+    void openOverview() {
+      Navigator.of(context).push(
+        SmoothPageRoute<void>(
+          builder: (_) => TeacherProfileOverviewScreen(state: state),
+        ),
+      );
+    }
 
     return RefreshIndicator(
       color: AppColors.brandPrimary,
       onRefresh: state.syncFromServer,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
+      child: Column(
         children: [
-          Stack(
-            alignment: Alignment.bottomCenter,
-            clipBehavior: Clip.none,
-            children: [
-              ClipPath(
-                clipper: _WaveHeaderClipper(),
-                child: Container(
-                  width: double.infinity,
-                  height: topPad + 168,
-                  decoration: const BoxDecoration(
-                    gradient: AppColors.headerEmeraldGradient,
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -52,
-                child: TactilePress(
-                  onTap: () => Navigator.of(context).push(
-                    SmoothPageRoute<void>(
-                      builder: (_) => TeacherBiodataScreen(
-                        state: state,
-                        heroTag: 'teacher-photo-avatar',
-                      ),
-                    ),
-                  ),
-                  borderRadius: 16,
-                  child: Hero(
-                    tag: 'teacher-photo-avatar',
-                    child: Container(
-                      width: 90,
-                      height: 120, // Ukuran pas foto 3x4
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: isDark ? AppColors.surfaceDark : Colors.white,
-                        border: Border.all(
-                          color: AppColors.brandAccentYellow,
-                          width: 2.2,
-                        ),
-                        boxShadow: AppSpacing.elevation2,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(11),
-                        child: StudentPhotoImage(
-                          photoUrl: teacher.photoUrl,
-                          cacheWidth: 280,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          const ProfileMinimalAppBar(
+            title: 'Akun Guru',
+            showBackButton: false,
           ),
-          const SizedBox(height: 62),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
-            child: Column(
+          Expanded(
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s8,
+                AppSpacing.s16,
+                116,
+              ),
               children: [
-                Text(
-                  teacher.name,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.h1.copyWith(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w600,
-                    color: titleColor,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${teacher.roleTitle} • NIP ${teacher.nip}',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(
-                    fontSize: 13,
-                    color: subColor,
-                  ),
-                ),
-              ],
-            ),
-          ).animateStaggered(0),
-          const SizedBox(height: AppSpacing.s20),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              0,
-              AppSpacing.s16,
-              116,
-            ),
-            child: Column(
-              children: [
-                GlassContainer(
-                  padding: EdgeInsets.zero,
-                  borderRadius: 20,
-                  fillColor: Colors.white.withValues(alpha: 0.78),
-                  child: Column(
-                    children: [
-                      _MenuTile(
-                        icon: Icons.badge_outlined,
-                        label: 'Detail & Edit Biodata Guru',
-                        onTap: () => Navigator.of(context).push(
-                          SmoothPageRoute<void>(
-                            builder: (_) => TeacherBiodataScreen(
-                              state: state,
-                              heroTag: 'teacher-photo-avatar',
+                TactilePress(
+                  onTap: openOverview,
+                  borderRadius: 18,
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: borderColor),
+                      boxShadow: isDark ? const [] : AppSpacing.elevation1,
+                    ),
+                    child: Row(
+                      children: [
+                        Hero(
+                          tag: 'teacher-photo-avatar',
+                          child: Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.brandAccentYellow,
+                                width: 1.8,
+                              ),
+                            ),
+                            child: ClipOval(
+                              child: StudentPhotoImage(
+                                photoUrl: teacher.photoUrl,
+                                cacheWidth: 160,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Divider(color: dividerColor, height: 1),
-                      _MenuTile(
-                        icon: Icons.school_outlined,
-                        label: 'Info Kepegawaian & Mapel',
-                        trailingText: teacher.mainSubject,
-                        onTap: () => _openEmploymentSheet(context),
-                      ),
-                      Divider(color: dividerColor, height: 1),
-                      _MenuTile(
-                        icon: Icons.qr_code_2_rounded,
-                        label: 'Kartu RFID Guru',
-                        trailingText: teacher.rfidUid,
-                        onTap: () => _openEmploymentSheet(context),
-                      ),
-                    ],
+                        const SizedBox(width: AppSpacing.s12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                teacher.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.title.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: titleColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subAccount,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption.copyWith(
+                                  color: subColor,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: subColor,
+                        ),
+                      ],
+                    ),
                   ),
-                ).animateStaggered(1),
+                ).animateStaggered(0),
                 const SizedBox(height: AppSpacing.s12),
-                GlassContainer(
-                  padding: EdgeInsets.zero,
-                  borderRadius: 20,
-                  fillColor: Colors.white.withValues(alpha: 0.78),
-                  child: Column(
-                    children: [
-                      _MenuTile(
-                        icon: isDark
-                            ? Icons.dark_mode_outlined
-                            : Icons.light_mode_outlined,
-                        label: 'Tema Tampilan',
-                        trailingText: themeModeLabel(state.themeMode),
-                        onTap: () => showThemePickerSheet(context, state),
-                      ),
-                      Divider(color: dividerColor, height: 1),
-                      _MenuTile(
-                        icon: Icons.sync_rounded,
-                        label: 'Sinkronisasi & Server SMK Pro',
-                        trailingText: state.lastSyncedAt.isEmpty
-                            ? 'Belum'
-                            : state.lastSyncedAt,
-                        onTap: () => showServerSyncSheet(
-                          context: context,
-                          state: state,
-                          subtitle: teacher.unit,
-                          addressLabel: teacher.address.isEmpty
-                              ? 'SMK Al-Mujtama\' Pamekasan'
-                              : teacher.address,
+                SettingsHighlightBanner(
+                  title: 'Portal Pendidik & Identitas Guru',
+                  subtitle:
+                      '${state.teacherSchedules.length} jadwal mengajar aktif • Kelola biodata, kata sandi & kepegawaian.',
+                  onTap: openOverview,
+                ).animateStaggered(1),
+                const SizedBox(height: AppSpacing.s20),
+                SettingsSectionGroup(
+                  title: 'Pengaturan Umum',
+                  rows: [
+                    SettingsMenuRow(
+                      icon: Icons.person_outline_rounded,
+                      label: 'Detail Profil Guru',
+                      onTap: openOverview,
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.edit_note_rounded,
+                      label: 'Edit Biodata & Kata Sandi',
+                      onTap: () => Navigator.of(context).push(
+                        SmoothPageRoute<void>(
+                          builder: (_) => TeacherBiodataScreen(
+                            state: state,
+                            heroTag: 'teacher-photo-avatar',
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.school_outlined,
+                      label: 'Info Kepegawaian & Mapel',
+                      trailingText: teacher.mainSubject,
+                      onTap: () => _openEmploymentSheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.qr_code_2_rounded,
+                      label: 'Kartu RFID Guru',
+                      trailingText: teacher.rfidUid,
+                      onTap: () => _openEmploymentSheet(context),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.dark_mode_outlined,
+                      label: 'Mode Gelap',
+                      switchValue: isDark,
+                      onSwitchChanged: (enabled) => state.setThemeMode(
+                        enabled ? ThemeMode.dark : ThemeMode.light,
+                      ),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.brightness_auto_outlined,
+                      label: 'Tema Sistem & Server SMK Pro',
+                      trailingText: state.lastSyncedAt.isEmpty
+                          ? themeModeLabel(state.themeMode)
+                          : state.lastSyncedAt,
+                      onTap: () => _openSystemAndSyncMenu(context),
+                    ),
+                  ],
                 ).animateStaggered(2),
-                const SizedBox(height: AppSpacing.s12),
-                GlassContainer(
-                  padding: EdgeInsets.zero,
-                  borderRadius: 20,
-                  fillColor: Colors.white.withValues(alpha: 0.78),
-                  child: _MenuTile(
-                    icon: Icons.logout_rounded,
-                    label: 'Keluar dari Akun Guru',
-                    isDestructive: true,
-                    onTap: () => _confirmSignOut(context),
-                  ),
+                const SizedBox(height: AppSpacing.s20),
+                SettingsSectionGroup(
+                  title: 'Dukungan & Lainnya',
+                  rows: [
+                    SettingsMenuRow(
+                      icon: Icons.label_important_outline_rounded,
+                      label: 'Rekap Monitoring Label Siswa',
+                      onTap: () => Navigator.of(context).push(
+                        SmoothPageRoute<void>(
+                          builder: (_) => TeacherLabelRecapScreen(state: state),
+                        ),
+                      ),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.logout_rounded,
+                      label: 'Keluar dari Akun Guru',
+                      isDestructive: true,
+                      onTap: () => _confirmSignOut(context),
+                    ),
+                  ],
                 ).animateStaggered(3),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _openSystemAndSyncMenu(BuildContext context) {
+    final teacher = state.activeTeacher;
+    showAdaptiveFrostedSheet(
+      context: context,
+      child: Builder(
+        builder: (ctx) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Tema & Server SMK Pro',
+              style: AppTypography.h2.copyWith(
+                color: Theme.of(ctx).brightness == Brightness.dark
+                    ? AppColors.textDarkPrimary
+                    : AppColors.neutral900,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.palette_outlined),
+              title: const Text('Pilih Mode Tema (Terang/Gelap/Sistem)'),
+              trailing: Text(themeModeLabel(state.themeMode)),
+              onTap: () {
+                Navigator.pop(ctx);
+                showThemePickerSheet(context, state);
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.sync_rounded),
+              title: const Text('Sinkronisasi & Pengaturan Server'),
+              trailing: Text(
+                state.lastSyncedAt.isEmpty ? '-' : state.lastSyncedAt,
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                showServerSyncSheet(
+                  context: context,
+                  state: state,
+                  subtitle: teacher.unit,
+                  addressLabel: teacher.address.isEmpty
+                      ? 'SMK Al-Mujtama\' Pamekasan'
+                      : teacher.address,
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -252,20 +312,29 @@ class TeacherProfileScreen extends StatelessWidget {
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0) Divider(color: divColor, height: 16),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       flex: 2,
                       child: Text(
                         rows[i].$1,
-                        style: AppTypography.caption.copyWith(color: subColor),
+                        style: AppTypography.caption.copyWith(
+                          fontSize: 13,
+                          color: subColor,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: AppSpacing.s8),
                     Expanded(
                       flex: 3,
                       child: Text(
-                        rows[i].$2,
+                        rows[i].$2.trim().isEmpty ? '-' : rows[i].$2,
                         textAlign: TextAlign.end,
-                        style: AppTypography.title.copyWith(color: titleColor),
+                        style: AppTypography.title.copyWith(
+                          fontSize: 13,
+                          color: titleColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ],
@@ -294,7 +363,7 @@ class TeacherProfileScreen extends StatelessWidget {
           ),
         ),
         content: Text(
-          'Anda dapat masuk kembali kapan saja menggunakan NIP, email, dan kata sandi akun guru.',
+          'Anda dapat masuk kembali kapan saja menggunakan NIP/Email dan kata sandi akun pendidik.',
           style: AppTypography.body.copyWith(
             color: isDark ? AppColors.textDarkSecondary : AppColors.neutral700,
           ),
@@ -318,100 +387,328 @@ class TeacherProfileScreen extends StatelessWidget {
   }
 }
 
-class _WaveHeaderClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final path = Path()
-      ..lineTo(0, size.height - 16)
-      ..cubicTo(
-        size.width * 0.25,
-        size.height + 10,
-        size.width * 0.60,
-        size.height - 44,
-        size.width,
-        size.height - 52,
-      )
-      ..lineTo(size.width, 0)
-      ..close();
-    return path;
-  }
+/// Halaman Detail Profil Guru bergaya sampul kampus + avatar bulat + 3 statistik + Edit Profil.
+class TeacherProfileOverviewScreen extends StatefulWidget {
+  const TeacherProfileOverviewScreen({super.key, required this.state});
+
+  final AppState state;
 
   @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+  State<TeacherProfileOverviewScreen> createState() =>
+      _TeacherProfileOverviewScreenState();
 }
 
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.trailingText,
-    this.isDestructive = false,
-  });
+class _TeacherProfileOverviewScreenState
+    extends State<TeacherProfileOverviewScreen> {
+  int _tabIndex = 0;
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final String? trailingText;
-  final bool isDestructive;
+  @override
+  void initState() {
+    super.initState();
+    widget.state.fetchDetailedProfile();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconColor = isDestructive
-        ? AppColors.danger
-        : (isDark ? AppColors.brandAccentYellow : AppColors.neutral700);
-    final textColor = isDestructive
-        ? AppColors.danger
-        : (isDark ? AppColors.textDarkPrimary : AppColors.neutral900);
-    final trailColor =
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
+    final activeTabColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+    final mutedColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
-          vertical: 15,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: iconColor),
-            const SizedBox(width: AppSpacing.s16),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.title.copyWith(
-                  color: textColor,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+    return Scaffold(
+      backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
+      body: ListenableBuilder(
+        listenable: widget.state,
+        builder: (context, _) {
+          final teacher = widget.state.activeTeacher;
+          final schedules = widget.state.teacherSchedules;
+          final totalMeetings =
+              schedules.fold<int>(0, (sum, item) => sum + item.meetingsCount);
+          final genderLabel =
+              teacher.gender.toUpperCase() == 'P' ? 'Perempuan' : 'Laki-laki';
+
+          return RefreshIndicator(
+            color: AppColors.brandPrimary,
+            onRefresh: () async {
+              await widget.state.syncFromServer();
+              await widget.state.fetchDetailedProfile();
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+              children: [
+                ProfileCoverAvatarHeader(
+                  heroTag: 'teacher-photo-avatar',
+                  displayName: teacher.name,
+                  photoUrl: teacher.photoUrl,
+                  isFullBleed: true,
+                  showBackOnCover: true,
+                  statusBadgeText: teacher.todayStatus,
                 ),
-              ),
-            ),
-            if (trailingText != null) ...[
-              const SizedBox(width: AppSpacing.s8),
-              Flexible(
-                child: Text(
-                  trailingText!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.caption.copyWith(
-                    color: trailColor,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(height: AppSpacing.s12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
+                    children: [
+                      ProfileTagChip(
+                        icon: Icons.badge_outlined,
+                        label: teacher.roleTitle,
+                      ),
+                      ProfileTagChip(
+                        icon: Icons.apartment_rounded,
+                        label: teacher.unit,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-            const SizedBox(width: AppSpacing.s4),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: isDestructive ? AppColors.danger : trailColor,
+                const SizedBox(height: AppSpacing.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: ProfileThreeStatStrip(
+                    stats: [
+                      (value: '${schedules.length}', label: 'Jadwal'),
+                      (value: '$totalMeetings', label: 'Pertemuan'),
+                      (
+                        value: teacher.employmentStatus.isEmpty
+                            ? '-'
+                            : teacher.employmentStatus,
+                        label: 'Kepegawaian',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TactilePress(
+                          onTap: () => Navigator.of(context).push(
+                            SmoothPageRoute<void>(
+                              builder: (_) => TeacherBiodataScreen(
+                                state: widget.state,
+                                heroTag: 'teacher-photo-avatar',
+                              ),
+                            ),
+                          ),
+                          borderRadius: 999,
+                          child: Container(
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: AppColors.brandPrimary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.edit_outlined,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Edit Profil',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s12),
+                      TactilePress(
+                        onTap: () => Navigator.pop(context),
+                        borderRadius: 14,
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: borderColor),
+                          ),
+                          child: Icon(
+                            Icons.settings_outlined,
+                            size: 21,
+                            color: activeTabColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 3; i++)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _tabIndex = i),
+                            child: Column(
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  child: Text(
+                                    [
+                                      'Biodata',
+                                      'Kepegawaian',
+                                      'Jadwal (${schedules.length})',
+                                    ][i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: _tabIndex == i
+                                          ? activeTabColor
+                                          : mutedColor,
+                                      fontSize: 13,
+                                      fontWeight: _tabIndex == i
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  height: 2.5,
+                                  decoration: BoxDecoration(
+                                    color: _tabIndex == i
+                                        ? activeTabColor
+                                        : borderColor,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.s20),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: borderColor),
+                      boxShadow: isDark ? const [] : AppSpacing.elevation1,
+                    ),
+                    child: StandardReadOnlyInfoList(
+                      rows: switch (_tabIndex) {
+                        0 => [
+                            (
+                              label: 'Nama Lengkap',
+                              value: teacher.name,
+                              mono: false,
+                            ),
+                            (label: 'NIP / NIY', value: teacher.nip, mono: true),
+                            (
+                              label: 'Jenis Kelamin',
+                              value: genderLabel,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Tempat Lahir',
+                              value: teacher.birthPlace,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Tanggal Lahir',
+                              value: teacher.birthDate,
+                              mono: true,
+                            ),
+                            (
+                              label: 'Pendidikan',
+                              value: teacher.education,
+                              mono: false,
+                            ),
+                            (
+                              label: 'No. HP / WA',
+                              value: teacher.phone,
+                              mono: true,
+                            ),
+                            (
+                              label: 'Alamat',
+                              value: teacher.address,
+                              mono: false,
+                            ),
+                          ],
+                        1 => [
+                            (
+                              label: 'Jabatan',
+                              value: teacher.roleTitle,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Mapel Utama',
+                              value: teacher.mainSubject,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Unit Tugas',
+                              value: teacher.unit,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Status Kerja',
+                              value: teacher.employmentStatus,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Akun SSO',
+                              value: teacher.ssoAccount,
+                              mono: false,
+                            ),
+                            (
+                              label: 'UID RFID',
+                              value: teacher.rfidUid,
+                              mono: true,
+                            ),
+                          ],
+                        _ => schedules.isEmpty
+                            ? [
+                                (
+                                  label: 'Jadwal',
+                                  value: 'Belum ada jadwal mengajar aktif',
+                                  mono: false,
+                                ),
+                              ]
+                            : [
+                                for (final s in schedules.take(8))
+                                  (
+                                    label: s.className,
+                                    value:
+                                        '${s.subjectName} (${s.dayName} ${s.timeRange})',
+                                    mono: false,
+                                  ),
+                              ],
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

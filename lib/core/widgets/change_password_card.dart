@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
-/// Kartu Form Ubah Kata Sandi reusable untuk halaman Biodata Siswa maupun Guru.
+/// Kartu Form Ubah Kata Sandi reusable berstandar rapi untuk halaman Biodata Siswa maupun Guru.
 class ChangePasswordCard extends StatefulWidget {
   const ChangePasswordCard({super.key, required this.state});
 
@@ -65,95 +65,94 @@ class _ChangePasswordCardState extends State<ChangePasswordCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor =
-        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-    final subColor =
-        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
-    return GlassContainer(
-      padding: const EdgeInsets.all(AppSpacing.s20),
-      borderRadius: 22,
-      fillColor: Colors.white.withValues(alpha: 0.86),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Keamanan Akun',
-              style: AppTypography.h2.copyWith(color: titleColor),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Isi kolom di bawah ini hanya jika ingin memperbarui kata sandi masuk.',
-              style: AppTypography.caption.copyWith(color: subColor),
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            TextFormField(
-              controller: _currentPwdCtrl,
-              enabled: !_isSaving,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Kata Sandi Saat Ini',
+    return StandardFormSectionCard(
+      title: 'Keamanan Akun',
+      subtitle:
+          'Isi kolom di bawah ini hanya jika ingin memperbarui kata sandi masuk.',
+      icon: Icons.lock_outline_rounded,
+      children: [
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StandardTextFieldBlock(
+                label: 'Kata Sandi Saat Ini',
+                controller: _currentPwdCtrl,
+                hintText: 'Masukkan kata sandi saat ini',
+                prefixIcon: Icons.vpn_key_outlined,
+                enabled: !_isSaving,
+                obscureText: true,
+                requiredField: true,
+                validator: (val) => (val ?? '').trim().isEmpty
+                    ? 'Kata sandi saat ini wajib diisi.'
+                    : null,
               ),
-              validator: (val) => (val ?? '').trim().isEmpty
-                  ? 'Kata sandi saat ini wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            TextFormField(
-              controller: _newPwdCtrl,
-              enabled: !_isSaving,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Kata Sandi Baru',
+              StandardTextFieldBlock(
+                label: 'Kata Sandi Baru',
+                controller: _newPwdCtrl,
+                hintText: 'Minimal 6 karakter',
+                prefixIcon: Icons.lock_reset_rounded,
+                enabled: !_isSaving,
+                obscureText: true,
+                requiredField: true,
+                validator: (val) => (val ?? '').trim().length < 6
+                    ? 'Kata sandi baru minimal 6 karakter.'
+                    : null,
               ),
-              validator: (val) => (val ?? '').trim().length < 6
-                  ? 'Kata sandi baru minimal 6 karakter.'
-                  : null,
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            TextFormField(
-              controller: _confirmPwdCtrl,
-              enabled: !_isSaving,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Konfirmasi Kata Sandi Baru',
+              StandardTextFieldBlock(
+                label: 'Konfirmasi Kata Sandi Baru',
+                controller: _confirmPwdCtrl,
+                hintText: 'Ulangi kata sandi baru',
+                prefixIcon: Icons.verified_user_outlined,
+                enabled: !_isSaving,
+                obscureText: true,
+                requiredField: true,
+                validator: (val) =>
+                    (val ?? '').trim() != _newPwdCtrl.text.trim()
+                        ? 'Konfirmasi kata sandi tidak cocok.'
+                        : null,
               ),
-              validator: (val) =>
-                  (val ?? '').trim() != _newPwdCtrl.text.trim()
-                      ? 'Konfirmasi kata sandi tidak cocok.'
-                      : null,
-            ),
-            if (_errorText != null) ...[
-              const SizedBox(height: AppSpacing.s12),
-              Text(
-                _errorText!,
-                style: AppTypography.caption.copyWith(
-                  color:
-                      isDark ? const Color(0xFFFCA5A5) : AppColors.danger,
+              if (_errorText != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+                  child: Text(
+                    _errorText!,
+                    style: AppTypography.caption.copyWith(
+                      color:
+                          isDark ? const Color(0xFFFCA5A5) : AppColors.danger,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.s4),
+              TactilePress(
+                enabled: !_isSaving,
+                onTap: _isSaving ? null : _submit,
+                borderRadius: 999,
+                child: SizedBox(
+                  height: AppSpacing.minTouchTarget,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: _isSaving ? null : _submit,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.lock_outline_rounded, size: 18),
+                    label: const Text('Perbarui Kata Sandi'),
+                  ),
                 ),
               ),
             ],
-            const SizedBox(height: AppSpacing.s16),
-            TactilePress(
-              enabled: !_isSaving,
-              onTap: _isSaving ? null : _submit,
-              borderRadius: AppSpacing.radiusButton,
-              child: OutlinedButton(
-                onPressed: _isSaving ? null : _submit,
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Perbarui Kata Sandi'),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

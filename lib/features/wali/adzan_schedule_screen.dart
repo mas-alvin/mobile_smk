@@ -127,7 +127,7 @@ class _AdzanScheduleScreenState extends State<AdzanScheduleScreen> {
           child: Column(
             children: [
               SmkRoundedHeader(
-                bottomRadius: 24,
+                bottomRadius: 0,
                 child: Row(
                   children: [
                     Tooltip(

@@ -2,8 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/app_shell.dart';
 import 'package:mobile_smk/core/theme/app_theme.dart';
+import 'package:mobile_smk/core/widgets/colorful_quick_actions_card.dart';
 import 'package:mobile_smk/core/widgets/score_chip.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
+import 'package:mobile_smk/features/wali/widgets/home_banner_carousel.dart';
+import 'package:mobile_smk/features/wali/widgets/home_header_card.dart';
 import 'package:mobile_smk/main.dart';
 import 'package:mobile_smk/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -147,7 +150,29 @@ void main() {
 
       expect(find.text('Assalamualaikum'), findsOneWidget);
       expect(find.text('Muhammad Zainal Arifin'), findsWidgets);
-      expect(find.text('Akses Cepat'), findsOneWidget);
+      expect(find.text('KARTU TANDA PELAJAR'), findsOneWidget);
+      expect(find.byType(ColorfulQuickActionsCard), findsOneWidget);
+      expect(find.byType(HomeBannerCarousel), findsOneWidget);
+      expect(find.text('Ajukan Izin'), findsOneWidget);
+      expect(find.text('CEK PRESENSI'), findsOneWidget);
+      expect(find.text('Jadwal Pelajaran Pekan Ini'), findsOneWidget);
+      expect(find.text('Pembimbing & Info Kelas'), findsOneWidget);
+
+      // Uji tap Kartu Pelajar -> Halaman Edit Profil (top bar rata minimal + 1 input per baris)
+      await tester.tap(find.byType(SmkStudentIdCard));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Profil'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Tanggal Lahir (YYYY-MM-DD)'),
+        100,
+      );
+      await tester.pumpAndSettle();
+      final tempatLahirY = tester.getTopLeft(find.text('Tempat Lahir')).dy;
+      final tanggalLahirY =
+          tester.getTopLeft(find.text('Tanggal Lahir (YYYY-MM-DD)')).dy;
+      expect(tanggalLahirY, greaterThan(tempatLahirY + 40));
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
 
       // Offline banner saat luring
       state.setOffline(true, lastSynced: '09:15 WIB');
@@ -156,11 +181,20 @@ void main() {
       state.setOffline(false);
       await tester.pumpAndSettle();
 
-      // Uji Kompas & Waktu Azan lewat SmoothPageRoute
-      await tester.tap(find.text('Kompas'));
+      // Uji Kompas Kiblat & geser horizontal untuk Waktu Azan lewat SmoothPageRoute
+      await tester.tap(find.text('Kompas Kiblat'));
       await tester.pumpAndSettle();
       expect(find.text('Kompas Arah Kiblat'), findsOneWidget);
       await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+
+      await tester.drag(
+        find.descendant(
+          of: find.byType(ColorfulQuickActionsCard),
+          matching: find.byType(ListView),
+        ),
+        const Offset(-220, 0),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Waktu Azan'));
@@ -185,14 +219,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Administrasi Infrastruktur Jaringan'), findsWidgets);
 
-    // Uji Dark Mode lewat Akun -> Tema Tampilan
-    await tester.tap(find.byTooltip('Akun'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tema Tampilan'), findsOneWidget);
-    state.setThemeMode(ThemeMode.dark);
-    await tester.pumpAndSettle();
-    expect(state.themeMode, ThemeMode.dark);
-  });
+      // Uji Akun (Settings modern, Detail Profil Overview, & Switch Mode Gelap)
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Akun Saya'), findsOneWidget);
+      expect(find.text('Pengaturan Umum'), findsOneWidget);
+      expect(find.text('Mode Gelap'), findsOneWidget);
+
+      await tester.tap(find.text('Detail Profil Siswa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Profil'), findsOneWidget);
+      expect(find.text('Biodata'), findsOneWidget);
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mode Gelap'));
+      await tester.pumpAndSettle();
+      expect(state.themeMode, ThemeMode.dark);
+    },
+  );
 
   test('AppState.applyPortalPayload & normalisasi HTTPS URL server', () {
     final state = AppState(initialAuthenticated: true);

@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/models/school_models.dart';
 
-/// Kartu ringkasan kehadiran gerbang & jurnal kelas KBM yang dihitung dari data backend nyata.
+/// Kartu ringkasan kehadiran gerbang & jurnal kelas KBM yang dihitung dari data backend nyata,
+/// diselaraskan radius (18), warna permukaan, dan aksen ikon dengan komponen Beranda di atasnya.
 class HomeAttendanceCard extends StatelessWidget {
   const HomeAttendanceCard({
     super.key,
@@ -24,6 +24,10 @@ class HomeAttendanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark
+        ? AppColors.hairlineDark
+        : AppColors.neutral200.withValues(alpha: 0.72);
     final textPrimary =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final textSecondary =
@@ -42,11 +46,11 @@ class HomeAttendanceCard extends StatelessWidget {
             s.status == AttendanceStatus.hadir ||
             s.status == AttendanceStatus.terlambat)
         .length;
-    final journalProgress =
-        totalSessions > 0 ? (presentSessions / totalSessions).clamp(0.0, 1.0) : 0.0;
-    final journalPercentLabel = totalSessions > 0
-        ? '${(journalProgress * 100).round()}%'
-        : '-';
+    final journalProgress = totalSessions > 0
+        ? (presentSessions / totalSessions).clamp(0.0, 1.0)
+        : 0.0;
+    final journalPercentLabel =
+        totalSessions > 0 ? '${(journalProgress * 100).round()}%' : '-';
 
     final hadirCount = calendarStatuses.values
         .where((s) => s == AttendanceStatus.hadir)
@@ -61,7 +65,8 @@ class HomeAttendanceCard extends StatelessWidget {
     final alpaCount = calendarStatuses.values
         .where((s) => s == AttendanceStatus.alpa)
         .length;
-    final totalCal = math.max(1, hadirCount + telatCount + izinCount + alpaCount);
+    final totalCal =
+        math.max(1, hadirCount + telatCount + izinCount + alpaCount);
 
     final breakdown = [
       (label: 'Hadir', count: hadirCount, color: AppColors.success),
@@ -70,10 +75,14 @@ class HomeAttendanceCard extends StatelessWidget {
       (label: 'Alpa', count: alpaCount, color: AppColors.danger),
     ];
 
-    return GlassContainer(
-      padding: EdgeInsets.zero,
-      borderRadius: AppSpacing.radiusModal,
-      fillColor: Colors.white.withValues(alpha: 0.78),
+    return Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor),
+        boxShadow: isDark ? const [] : AppSpacing.elevation1,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           InkWell(
@@ -85,18 +94,28 @@ class HomeAttendanceCard extends StatelessWidget {
                   _AttendanceRing(
                     progress: gateProgress,
                     centerText: student.attendancePercent,
+                    accentColor: AppColors.brandEmerald,
                   ),
-                  const SizedBox(width: AppSpacing.s16),
+                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              Icons.qr_code_scanner_rounded,
-                              size: 16,
-                              color: textSecondary,
+                            Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: AppColors.brandEmerald
+                                    .withValues(alpha: isDark ? 0.22 : 0.11),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: const Icon(
+                                Icons.qr_code_scanner_rounded,
+                                size: 14,
+                                color: AppColors.brandEmerald,
+                              ),
                             ),
                             const SizedBox(width: AppSpacing.s8),
                             Expanded(
@@ -113,7 +132,7 @@ class HomeAttendanceCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: AppSpacing.s4),
+                        const SizedBox(height: 5),
                         Text(
                           student.effectiveDaysCount > 0
                               ? '${student.presentDaysCount} hadir dari ${student.effectiveDaysCount} hari efektif • Terlambat ${student.lateCount}x'
@@ -141,8 +160,8 @@ class HomeAttendanceCard extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.s16),
             decoration: BoxDecoration(
               color: isDark
-                  ? AppColors.surfaceElevatedDark.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.42),
+                  ? AppColors.surfaceElevatedDark.withValues(alpha: 0.45)
+                  : AppColors.surfaceSubtle.withValues(alpha: 0.72),
               border: Border.symmetric(
                 horizontal: BorderSide(color: dividerColor),
               ),
@@ -152,18 +171,28 @@ class HomeAttendanceCard extends StatelessWidget {
                 _AttendanceRing(
                   progress: journalProgress,
                   centerText: journalPercentLabel,
+                  accentColor: const Color(0xFF0284C7),
                 ),
-                const SizedBox(width: AppSpacing.s16),
+                const SizedBox(width: AppSpacing.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.assignment_turned_in_outlined,
-                            size: 16,
-                            color: textSecondary,
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0284C7)
+                                  .withValues(alpha: isDark ? 0.22 : 0.11),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: const Icon(
+                              Icons.assignment_turned_in_outlined,
+                              size: 14,
+                              color: Color(0xFF0284C7),
+                            ),
                           ),
                           const SizedBox(width: AppSpacing.s8),
                           Expanded(
@@ -180,7 +209,7 @@ class HomeAttendanceCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.s4),
+                      const SizedBox(height: 5),
                       Text(
                         totalSessions > 0
                             ? '$presentSessions hadir dari $totalSessions sesi tercatat'
@@ -217,8 +246,8 @@ class HomeAttendanceCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -237,8 +266,8 @@ class HomeAttendanceCard extends StatelessWidget {
                             '${item.count}',
                             style: TextStyle(
                               color: item.color,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -251,7 +280,7 @@ class HomeAttendanceCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: isDark
                                   ? AppColors.surfaceElevatedDark
-                                  : Colors.white.withValues(alpha: 0.6),
+                                  : AppColors.surfaceSubtle,
                               borderRadius: BorderRadius.circular(
                                 AppSpacing.radiusBadge,
                               ),
@@ -264,7 +293,7 @@ class HomeAttendanceCard extends StatelessWidget {
                               widthFactor: 1.0,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: item.color.withValues(alpha: 0.85),
+                                  color: item.color.withValues(alpha: 0.88),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -294,10 +323,15 @@ class HomeAttendanceCard extends StatelessWidget {
 }
 
 class _AttendanceRing extends StatelessWidget {
-  const _AttendanceRing({required this.progress, required this.centerText});
+  const _AttendanceRing({
+    required this.progress,
+    required this.centerText,
+    required this.accentColor,
+  });
 
   final double progress;
   final String centerText;
+  final Color accentColor;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +342,7 @@ class _AttendanceRing extends StatelessWidget {
       child: CustomPaint(
         painter: _RingPainter(
           progress: progress,
+          accentColor: accentColor,
           trackColor: isDark ? AppColors.hairlineDark : AppColors.neutral200,
         ),
         child: Center(
@@ -316,7 +351,7 @@ class _AttendanceRing extends StatelessWidget {
             style: TextStyle(
               color: isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
               fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -327,9 +362,14 @@ class _AttendanceRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.progress, required this.trackColor});
+  const _RingPainter({
+    required this.progress,
+    required this.accentColor,
+    required this.trackColor,
+  });
 
   final double progress;
+  final Color accentColor;
   final Color trackColor;
 
   @override
@@ -346,13 +386,13 @@ class _RingPainter extends CustomPainter {
 
     final rect = Rect.fromCircle(center: center, radius: radius);
     final activePaint = Paint()
-      ..shader = const SweepGradient(
+      ..shader = SweepGradient(
         startAngle: -math.pi / 2,
         endAngle: 1.5 * math.pi,
         colors: [
-          AppColors.brandEmerald,
+          accentColor,
           AppColors.brandAccentYellowDeep,
-          AppColors.brandEmerald,
+          accentColor,
         ],
       ).createShader(rect)
       ..style = PaintingStyle.stroke
@@ -370,5 +410,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.trackColor != trackColor;
+      oldDelegate.progress != progress ||
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.trackColor != trackColor;
 }
