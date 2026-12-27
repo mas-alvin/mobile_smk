@@ -673,11 +673,13 @@ class SettingsMenuRow extends StatelessWidget {
             else ...[
               if (trailingText != null) ...[
                 const SizedBox(width: AppSpacing.s8),
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 132),
                   child: Text(
                     trailingText!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
                     style: AppTypography.caption.copyWith(
                       color: trailColor,
                       fontFeatures: const [FontFeature.tabularFigures()],

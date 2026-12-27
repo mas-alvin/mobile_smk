@@ -17,6 +17,7 @@ class AppState extends ChangeNotifier {
   static const String _prefSyncedAtKey = 'smk_last_synced_at';
   static const String _prefPortalCacheKey = 'smk_portal_cache_json';
   static const String _prefThemeModeKey = 'smk_theme_mode';
+  static const String _prefAgentChatPrefix = 'smk_agent_chat_v1_';
 
   final SmkApiService _apiService;
   String? _authToken;
@@ -175,6 +176,7 @@ class AppState extends ChangeNotifier {
             applyTeacherPortalPayload(decoded, syncedAt: _lastSyncedAt);
           } else {
             applyPortalPayload(decoded, syncedAt: _lastSyncedAt);
+            await _restoreAgentChatHistory(prefs);
           }
         }
       } catch (_) {}
@@ -182,6 +184,45 @@ class AppState extends ChangeNotifier {
 
     notifyListeners();
     await syncFromServer();
+  }
+
+  String _agentChatStorageKey() {
+    final nisn = student.nisn.trim();
+    if (nisn.isEmpty || nisn == '-') {
+      return '${_prefAgentChatPrefix}default';
+    }
+    return '$_prefAgentChatPrefix$nisn';
+  }
+
+  Future<void> _restoreAgentChatHistory([SharedPreferences? existingPrefs]) async {
+    try {
+      final prefs = existingPrefs ?? await SharedPreferences.getInstance();
+      final raw = prefs.getString(_agentChatStorageKey());
+      if (raw == null || raw.trim().isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final parsed = decoded
+          .whereType<Map<String, dynamic>>()
+          .map(AgentMessage.fromJson)
+          .where((m) => m.text.trim().isNotEmpty)
+          .toList();
+      if (parsed.isNotEmpty) {
+        agentMessages = parsed;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveAgentChatHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final trimmed = agentMessages.length > 80
+          ? agentMessages.sublist(agentMessages.length - 80)
+          : agentMessages;
+      await prefs.setString(
+        _agentChatStorageKey(),
+        jsonEncode(trimmed.map((m) => m.toJson()).toList()),
+      );
+    } catch (_) {}
   }
 
   Future<void> _persistSession({Map<String, dynamic>? portal}) async {
@@ -248,6 +289,7 @@ class AppState extends ChangeNotifier {
           );
         } else {
           applyPortalPayload(portal, syncedAt: res['synced_at']?.toString());
+          await _restoreAgentChatHistory();
         }
       }
       _isOffline = false;
@@ -298,6 +340,7 @@ class AppState extends ChangeNotifier {
           );
         } else {
           applyPortalPayload(portal, syncedAt: res['synced_at']?.toString());
+          await _restoreAgentChatHistory();
         }
       }
       _isOffline = false;
@@ -428,21 +471,24 @@ class AppState extends ChangeNotifier {
     if (syncedAt != null && syncedAt.trim().isNotEmpty) {
       _lastSyncedAt = syncedAt.trim();
     }
-    agentMessages = [
-      AgentMessage(
-        id: 'ag_live_1',
-        text:
-            'Assalamualaikum Bapak/Ibu Wali dari ${student.name} (${student.rombel}). Hari ini status presensi tercatat ${student.todayStatus} (${student.todayTimeWib}) di ${student.gateName}.',
-        timestampWib: _lastSyncedAt,
-        isFromUser: false,
-      ),
-      AgentMessage(
-        id: 'ag_live_2',
-        text: 'Data tersinkron langsung dari server SMK Pro. Silakan tanyakan kehadiran, jadwal, atau ajukan izin.',
-        timestampWib: _lastSyncedAt,
-        isFromUser: false,
-      ),
-    ];
+    final hasConversation = agentMessages.any((m) => m.isFromUser);
+    if (agentMessages.isEmpty || !hasConversation) {
+      agentMessages = [
+        AgentMessage(
+          id: 'ag_live_1',
+          text:
+              'Assalamualaikum Bapak/Ibu Wali dari ${student.name} (${student.rombel}). Hari ini status presensi tercatat ${student.todayStatus} (${student.todayTimeWib}) di ${student.gateName}.',
+          timestampWib: _lastSyncedAt,
+          isFromUser: false,
+        ),
+        AgentMessage(
+          id: 'ag_live_2',
+          text: 'Data tersinkron langsung dari server SMK Pro. Silakan tanyakan kehadiran, jadwal, atau ajukan izin.',
+          timestampWib: _lastSyncedAt,
+          isFromUser: false,
+        ),
+      ];
+    }
     notifyListeners();
   }
 
@@ -498,6 +544,7 @@ class AppState extends ChangeNotifier {
           );
         } else {
           applyPortalPayload(portal, syncedAt: res['synced_at']?.toString());
+          await _restoreAgentChatHistory();
         }
         await _persistSession(portal: portal);
       }
@@ -591,6 +638,7 @@ class AppState extends ChangeNotifier {
           );
         } else {
           applyPortalPayload(portal, syncedAt: res['synced_at']?.toString());
+          await _restoreAgentChatHistory();
         }
         await _persistSession(portal: portal);
       }
@@ -735,6 +783,7 @@ class AppState extends ChangeNotifier {
       ),
     );
     notifyListeners();
+    _saveAgentChatHistory();
 
     _apiService
         .askAgent(token: _authToken!, query: q)
@@ -750,6 +799,7 @@ class AppState extends ChangeNotifier {
                 isFromUser: false,
               ),
             );
+            _saveAgentChatHistory();
             notifyListeners();
           }
         })
@@ -762,6 +812,7 @@ class AppState extends ChangeNotifier {
               isFromUser: false,
             ),
           );
+          _saveAgentChatHistory();
           notifyListeners();
         });
   }
@@ -771,6 +822,7 @@ class AppState extends ChangeNotifier {
     required String dateRange,
     required String reason,
     required String attachmentName,
+    String? attachmentBase64,
     DateTime? startDate,
     DateTime? endDate,
     int? permissionTypeId,
@@ -795,6 +847,7 @@ class AppState extends ChangeNotifier {
         endDate: fmtIso(end),
         reason: reason,
         attachmentName: attachmentName,
+        attachmentBase64: attachmentBase64,
       );
       final portal = res['portal'];
       if (portal is Map<String, dynamic>) {

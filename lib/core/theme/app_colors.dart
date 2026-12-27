@@ -51,13 +51,13 @@ abstract final class AppColors {
   );
 
   // Kanvas & Surface Glassmorphism
-  static const Color canvasMobile = Color(0xFFEBF4EF);
-  static const Color canvasWarmTint = Color(0xFFF9FAE8);
-  static const Color canvasWeb = Color(0xFFEBF4EF);
+  static const Color canvasMobile = Color(0xFFFFFFFF);
+  static const Color canvasWarmTint = Color(0xFFF8FAFC);
+  static const Color canvasWeb = Color(0xFFFFFFFF);
   static const Color surfaceCard = Color(0xFFFFFFFF);
-  static const Color surfaceSubtle = Color(0xFFF2F7F4);
-  static const Color glassFillLight = Color(0xB8FFFFFF); // ~72% frosted white
-  static const Color glassBorderLight = Color(0xC2FFFFFF); // Specular white hairline
+  static const Color surfaceSubtle = Color(0xFFF8FAFC);
+  static const Color glassFillLight = Color(0xFFFFFFFF);
+  static const Color glassBorderLight = Color(0xFFE2E8F0);
   static const Color glassFillDark = Color(0x22FFFFFF);
   static const Color glassBorderDark = Color(0x38FFFFFF);
   static const Color hairline = Color(0x16062C1E);

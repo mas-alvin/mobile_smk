@@ -84,10 +84,10 @@ class WaliHomeScreen extends StatelessWidget {
                                 Colors.transparent,
                               ]
                             : [
-                                const Color(0xFFF4FAF6),
-                                const Color(0xFFF6FAEE).withValues(alpha: 0.78),
-                                const Color(0xFFEAF5EF).withValues(alpha: 0.36),
-                                Colors.transparent,
+                                Colors.white,
+                                Colors.white.withValues(alpha: 0.94),
+                                Colors.white,
+                                Colors.white,
                               ],
                         stops: const [0.0, 0.20, 0.52, 1.0],
                       ),

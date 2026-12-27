@@ -284,6 +284,7 @@ class SmkApiService {
     required String endDate,
     required String reason,
     String? attachmentName,
+    String? attachmentBase64,
   }) {
     return _request(
       method: 'POST',
@@ -297,6 +298,10 @@ class SmkApiService {
         'reason': reason,
         'attachment_name': ?(attachmentName != null && attachmentName.trim().isNotEmpty
             ? attachmentName.trim()
+            : null),
+        'attachment_base64': ?(attachmentBase64 != null &&
+                attachmentBase64.trim().isNotEmpty
+            ? attachmentBase64.trim()
             : null),
       },
     );

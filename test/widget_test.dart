@@ -1,13 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/app_shell.dart';
+import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_theme.dart';
 import 'package:mobile_smk/core/widgets/colorful_quick_actions_card.dart';
-import 'package:mobile_smk/core/widgets/score_chip.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/features/wali/widgets/home_banner_carousel.dart';
 import 'package:mobile_smk/features/wali/widgets/home_header_card.dart';
 import 'package:mobile_smk/main.dart';
+import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -98,22 +99,10 @@ void main() {
             'note': 'Tap masuk terverifikasi',
           },
         ],
-        'report_grades': [
-          {
-            'subject_code': 'TJKT-01',
-            'subject': 'Administrasi Infrastruktur Jaringan',
-            'category': 'Kejuruan',
-            'teacher': 'Budi Hartono, S.Kom.',
-            'formatif': 90,
-            'praktik': 92,
-            'uts': 88,
-            'uas': 91,
-            'semester_label': '2026/2027 Ganjil',
-          },
-        ],
+        'report_grades': const <Map<String, dynamic>>[],
         'weekly_schedule': [
           {
-            'day': 'Senin',
+            'day': 'SABTU',
             'jp_slot': 'JP 1-2',
             'time_range': '07:30 - 09:00',
             'subject_code': 'TJKT-01',
@@ -149,6 +138,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Assalamualaikum'), findsOneWidget);
+      expect(find.text('Status Gerbang Hari Ini'), findsNothing);
       expect(find.text('Muhammad Zainal Arifin'), findsWidgets);
       expect(find.text('KARTU TANDA PELAJAR'), findsOneWidget);
       expect(find.byType(ColorfulQuickActionsCard), findsOneWidget);
@@ -214,8 +204,11 @@ void main() {
 
       await tester.tap(find.byTooltip('Akademik'));
       await tester.pumpAndSettle();
-      expect(find.byType(ScoreChip), findsWidgets);
+      expect(find.text('Data Nilai Rapor Belum Tersedia'), findsOneWidget);
       await tester.tap(find.text('Jadwal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Administrasi Infrastruktur Jaringan'), findsWidgets);
+      await tester.tap(find.text('Sabtu'));
       await tester.pumpAndSettle();
       expect(find.text('Administrasi Infrastruktur Jaringan'), findsWidgets);
 
@@ -240,9 +233,29 @@ void main() {
   );
 
   test('AppState.applyPortalPayload & normalisasi HTTPS URL server', () {
+    expect(AppColors.canvasMobile, const Color(0xFFFFFFFF));
+
     final state = AppState(initialAuthenticated: true);
     state.setApiBaseUrl('smk.sobatpermata.my.id/');
     expect(state.apiBaseUrl, 'https://smk.sobatpermata.my.id');
+
+    state.agentMessages.add(
+      AgentMessage(
+        id: 'u_test_1',
+        text: 'Jadwal hari Sabtu?',
+        timestampWib: '08:00 WIB',
+        isFromUser: true,
+      ),
+    );
+    state.applyPortalPayload({
+      'student': {'nisn': '123456', 'name': 'Uji Siswa'},
+    }, syncedAt: '08:05 WIB');
+    expect(state.agentMessages.any((m) => m.id == 'u_test_1'), isTrue);
+
+    final prmEmpty = PermissionRequest.fromJson({'id': 'PRM-1'});
+    expect(prmEmpty.attachmentName, isEmpty);
+    expect(prmEmpty.attachmentUrl, isNull);
+
     state.dispose();
   });
 }

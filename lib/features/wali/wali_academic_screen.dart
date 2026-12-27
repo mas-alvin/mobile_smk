@@ -106,10 +106,11 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
             .where((g) => g.semesterLabel == effectiveSem)
             .toList();
 
-    final filteredSchedule = _selectedDay == 'Semua'
+    final normalizedSelected = _selectedDay.trim().toLowerCase();
+    final filteredSchedule = normalizedSelected == 'semua'
         ? widget.state.weeklySchedule
         : widget.state.weeklySchedule
-            .where((item) => item.day == _selectedDay)
+            .where((item) => item.day.trim().toLowerCase() == normalizedSelected)
             .toList();
 
     final mutedColor =
@@ -226,9 +227,9 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                           const SizedBox(height: AppSpacing.s16),
                           if (filteredGrades.isEmpty)
                             EmptyStateCard(
-                              title: 'Belum Ada Nilai Rapor',
+                              title: 'Data Nilai Rapor Belum Tersedia',
                               description:
-                                  'Nilai formatif, praktik, UTS, dan UAS akan tampil setelah guru menginput penilaian.',
+                                  'Portal web SMK Pro belum menerbitkan modul input nilai rapor semester. Jadwal mapel, kehadiran, dan poin karakter tetap tersinkron otomatis.',
                               actionLabel: 'Muat Ulang',
                               onActionTap: widget.state.syncFromServer,
                             )
@@ -353,12 +354,18 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                 ),
                 const SizedBox(height: AppSpacing.s4),
                 Text(
-                  student.gpa,
-                  style: AppTypography.metricValue.copyWith(
-                    color: isDark
-                        ? AppColors.brandAccentYellow
-                        : AppColors.brandPrimary,
-                  ),
+                  student.gpa == '-' ? 'Belum Terbit' : student.gpa,
+                  style: student.gpa == '-'
+                      ? AppTypography.h2.copyWith(
+                          color: isDark
+                              ? AppColors.brandAccentYellow
+                              : AppColors.brandPrimary,
+                        )
+                      : AppTypography.metricValue.copyWith(
+                          color: isDark
+                              ? AppColors.brandAccentYellow
+                              : AppColors.brandPrimary,
+                        ),
                 ),
                 const SizedBox(height: AppSpacing.s8),
                 StatusBadge(
@@ -456,14 +463,14 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                       ? null
                       : (isDark
                           ? AppColors.surfaceElevatedDark
-                          : Colors.white.withValues(alpha: 0.65)),
+                          : AppColors.surfaceSubtle),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
                     color: selected
                         ? AppColors.brandAccentYellow.withValues(alpha: 0.72)
                         : (isDark
                             ? AppColors.hairlineDark
-                            : Colors.white.withValues(alpha: 0.90)),
+                            : AppColors.neutral200),
                   ),
                   boxShadow: selected ? AppSpacing.elevation1 : null,
                 ),

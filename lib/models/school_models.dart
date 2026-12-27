@@ -394,6 +394,22 @@ class AgentMessage {
   final String text;
   final String timestampWib;
   final bool isFromUser;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'text': text,
+        'timestamp_wib': timestampWib,
+        'is_from_user': isFromUser,
+      };
+
+  factory AgentMessage.fromJson(Map<String, dynamic> json) {
+    return AgentMessage(
+      id: (json['id'] ?? '').toString(),
+      text: (json['text'] ?? '').toString(),
+      timestampWib: (json['timestamp_wib'] ?? '').toString(),
+      isFromUser: json['is_from_user'] == true,
+    );
+  }
 }
 
 class GateAttendanceLog {
@@ -436,6 +452,7 @@ class SubjectAttendanceLog {
     required this.timeRangeWib,
     required this.status,
     required this.topic,
+    this.isPending = false,
   });
 
   final String subject;
@@ -444,15 +461,18 @@ class SubjectAttendanceLog {
   final String timeRangeWib;
   final AttendanceStatus status;
   final String topic;
+  final bool isPending;
 
   factory SubjectAttendanceLog.fromJson(Map<String, dynamic> json) {
+    final rawStatus = (json['status'] ?? '').toString().trim().toLowerCase();
     return SubjectAttendanceLog(
       subject: (json['subject'] ?? 'Mata Pelajaran').toString(),
       teacher: (json['teacher'] ?? 'Guru Pengampu').toString(),
       meetingCode: (json['meeting_code'] ?? 'TM-01').toString(),
       timeRangeWib: (json['time_range_wib'] ?? '-').toString(),
-      status: parseAttendanceStatus(json['status']?.toString()),
+      status: parseAttendanceStatus(rawStatus),
       topic: (json['topic'] ?? '-').toString(),
+      isPending: rawStatus == 'belum',
     );
   }
 }
@@ -586,6 +606,8 @@ class PermissionRequest {
     required this.dateRange,
     required this.reason,
     required this.attachmentName,
+    this.attachmentUrl,
+    this.attachmentIsImage = false,
     required this.statusLabel,
     required this.currentStep,
     required this.submittedAt,
@@ -596,17 +618,23 @@ class PermissionRequest {
   final String dateRange;
   final String reason;
   final String attachmentName;
+  final String? attachmentUrl;
+  final bool attachmentIsImage;
   final String statusLabel;
   final int currentStep; // 0: Diajukan, 1: Wali Kelas, 2: Disetujui BK
   final String submittedAt;
 
   factory PermissionRequest.fromJson(Map<String, dynamic> json) {
+    final rawName = (json['attachment_name'] ?? '').toString().trim();
+    final rawUrl = json['attachment_url']?.toString().trim();
     return PermissionRequest(
       id: (json['id'] ?? 'PRM').toString(),
       type: (json['type'] ?? 'Izin').toString(),
       dateRange: (json['date_range'] ?? '-').toString(),
       reason: (json['reason'] ?? '-').toString(),
-      attachmentName: (json['attachment_name'] ?? 'dokumen_izin.pdf').toString(),
+      attachmentName: rawName,
+      attachmentUrl: (rawUrl != null && rawUrl.isNotEmpty) ? rawUrl : null,
+      attachmentIsImage: json['attachment_is_image'] == true,
       statusLabel: (json['status_label'] ?? 'Menunggu Persetujuan').toString(),
       currentStep: _asInt(json['current_step']),
       submittedAt: (json['submitted_at'] ?? json['date_range'] ?? '-').toString(),

@@ -683,12 +683,12 @@ class _ChatWallpaperPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bgPaint = Paint()
-      ..color = isDark ? AppColors.canvasDark : const Color(0xFFEAEFE9);
+      ..color = isDark ? AppColors.canvasDark : Colors.white;
     canvas.drawRect(Offset.zero & size, bgPaint);
 
     final dotPaint = Paint()
-      ..color = (isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary)
-          .withValues(alpha: isDark ? 0.04 : 0.055)
+      ..color = (isDark ? AppColors.brandAccentYellow : AppColors.neutral400)
+          .withValues(alpha: isDark ? 0.04 : 0.14)
       ..style = PaintingStyle.fill;
 
     const spacing = 36.0;

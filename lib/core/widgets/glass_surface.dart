@@ -50,9 +50,9 @@ class _StaticMeshBackground extends StatelessWidget {
                         Color(0xFF071610),
                       ]
                     : const [
-                        Color(0xFFE1F2E9),
-                        Color(0xFFF7F9E4),
-                        Color(0xFFE5F3EC),
+                        Color(0xFFFFFFFF),
+                        Color(0xFFFFFFFF),
+                        Color(0xFFFFFFFF),
                       ],
               ),
             ),

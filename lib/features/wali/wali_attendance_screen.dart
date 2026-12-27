@@ -251,7 +251,8 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
         const SizedBox(height: AppSpacing.s12),
         GlassContainer(
           borderRadius: 22,
-          fillColor: Colors.white.withValues(alpha: 0.74),
+          fillColor: Colors.white,
+          borderColor: AppColors.neutral200,
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             children: [
@@ -476,18 +477,24 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                       const SizedBox(width: 8),
                       StatusBadge(
                         label: list[i].statusLabel,
-                        textColor: list[i].currentStep == 2
-                            ? AppColors.success
-                            : AppColors.info,
-                        backgroundColor: list[i].currentStep == 2
-                            ? AppColors.successBg
-                            : AppColors.infoBg,
+                        textColor: list[i].statusLabel.toLowerCase().contains('tolak')
+                            ? AppColors.danger
+                            : (list[i].currentStep == 2
+                                ? AppColors.success
+                                : AppColors.info),
+                        backgroundColor: list[i].statusLabel.toLowerCase().contains('tolak')
+                            ? AppColors.dangerBg
+                            : (list[i].currentStep == 2
+                                ? AppColors.successBg
+                                : AppColors.infoBg),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.s4),
                   Text(
-                    '${list[i].dateRange} • ${list[i].attachmentName}',
+                    list[i].attachmentName.isNotEmpty
+                        ? '${list[i].dateRange} • ${list[i].attachmentName}'
+                        : list[i].dateRange,
                     style: AppTypography.mono.copyWith(color: subColor),
                   ),
                   const SizedBox(height: AppSpacing.s4),
@@ -495,6 +502,22 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                     list[i].reason,
                     style: AppTypography.body.copyWith(color: subColor),
                   ),
+                  if (list[i].attachmentUrl != null) ...[
+                    const SizedBox(height: AppSpacing.s8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _showPermissionAttachmentDialog(context, list[i]),
+                        icon: const Icon(Icons.attachment_rounded, size: 16),
+                        label: Text(
+                          list[i].attachmentName.isNotEmpty
+                              ? 'Lihat Lampiran (${list[i].attachmentName})'
+                              : 'Lihat Lampiran',
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.s12),
                   const Divider(),
                   const SizedBox(height: AppSpacing.s8),
@@ -507,7 +530,9 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                       _StepLine(
                         color: list[i].currentStep >= 1
                             ? (list[i].currentStep == 2
-                                ? AppColors.success
+                                ? (list[i].statusLabel.toLowerCase().contains('tolak')
+                                    ? AppColors.danger
+                                    : AppColors.success)
                                 : AppColors.info)
                             : inactiveLine,
                       ),
@@ -518,11 +543,15 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                       ),
                       _StepLine(
                         color: list[i].currentStep >= 2
-                            ? AppColors.success
+                            ? (list[i].statusLabel.toLowerCase().contains('tolak')
+                                ? AppColors.danger
+                                : AppColors.success)
                             : inactiveLine,
                       ),
                       _StepChip(
-                        label: 'Disetujui BK',
+                        label: list[i].statusLabel.toLowerCase().contains('tolak')
+                            ? 'Ditolak BK'
+                            : 'Disetujui BK',
                         active: list[i].currentStep >= 2,
                       ),
                     ],
@@ -533,6 +562,122 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
             const SizedBox(height: AppSpacing.s12),
           ],
       ],
+    );
+  }
+
+  void _showPermissionAttachmentDialog(
+    BuildContext context,
+    PermissionRequest item,
+  ) {
+    final url = item.attachmentUrl;
+    if (url == null || url.isEmpty) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final titleColor =
+            isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+        final subColor =
+            isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.attachmentName.isNotEmpty
+                            ? item.attachmentName
+                            : 'Lampiran Izin',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.h2.copyWith(color: titleColor),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: Icon(Icons.close_rounded, color: titleColor),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                if (item.attachmentIsImage)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 380),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: InteractiveViewer(
+                        minScale: 0.8,
+                        maxScale: 3.5,
+                        child: Image.network(
+                          url,
+                          fit: BoxFit.contain,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return const SizedBox(
+                              height: 200,
+                              child: Center(
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stack) => Padding(
+                            padding: const EdgeInsets.all(AppSpacing.s16),
+                            child: Text(
+                              'Gagal memuat gambar lampiran dari server ($url).',
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.danger,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.s12),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.surfaceElevatedDark
+                          : AppColors.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.hairlineDark
+                            : AppColors.neutral200,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Dokumen terlampir di server SMK Pro:',
+                          style: AppTypography.caption.copyWith(color: subColor),
+                        ),
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          url,
+                          style: AppTypography.mono.copyWith(color: titleColor),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -602,9 +747,11 @@ class _SubjectAttendanceTile extends StatelessWidget {
               ),
               const Spacer(),
               StatusBadge(
-                label: subject.status.label,
-                textColor: subject.status.color,
-                backgroundColor: subject.status.background,
+                label: subject.isPending ? 'Belum Diisi' : subject.status.label,
+                textColor: subject.isPending ? subColor : subject.status.color,
+                backgroundColor: subject.isPending
+                    ? (isDark ? AppColors.surfaceElevatedDark : AppColors.neutral50)
+                    : subject.status.background,
               ),
             ],
           ),
