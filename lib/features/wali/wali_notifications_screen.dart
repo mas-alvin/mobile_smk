@@ -4,8 +4,8 @@ import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/notification_card.dart';
+import 'package:mobile_smk/core/widgets/smk_underline_tab_bar.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
-import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
@@ -25,11 +25,37 @@ class WaliNotificationsScreen extends StatefulWidget {
 class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
   NotificationCategory _filter = NotificationCategory.semua;
   final TextEditingController _queryController = TextEditingController();
+  final ScrollController _chatScrollController = ScrollController();
+  int _lastChatCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _queryController.addListener(_onQueryChanged);
+  }
+
+  void _onQueryChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
+    _queryController.removeListener(_onQueryChanged);
     _queryController.dispose();
+    _chatScrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_chatScrollController.hasClients) {
+        _chatScrollController.animateTo(
+          _chatScrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
   }
 
   String _todayChipLabel() {
@@ -59,6 +85,12 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
     return Column(
       children: [
         SmkRoundedHeader(
+          padding: EdgeInsets.only(
+            top: MediaQuery.of(context).padding.top + AppSpacing.s12,
+            left: AppSpacing.s16,
+            right: AppSpacing.s16,
+            bottom: subTab == 0 ? 0 : AppSpacing.s16,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -223,9 +255,9 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                 ],
               ),
               if (subTab == 0) ...[
-                const SizedBox(height: AppSpacing.s12),
-                PrecisionSegmentedControl(
-                  darkSurface: true,
+                const SizedBox(height: AppSpacing.s8),
+                SmkUnderlineTabBar(
+                  onDarkHeader: true,
                   labels: [
                     'Pesan Absen (${widget.state.unreadNotificationsCount})',
                     'Tanya Amt Agent',
@@ -343,6 +375,12 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                         ? NotificationTone.warning
                         : NotificationTone.info),
                 icon: items[i].icon,
+                accentColor: switch (items[i].category) {
+                  NotificationCategory.terlambat => AppColors.warning,
+                  NotificationCategory.tidakHadir => AppColors.danger,
+                  NotificationCategory.perizinan => const Color(0xFF2563EB),
+                  _ => AppColors.success,
+                },
                 isUnread: items[i].isUnread,
                 actionLabel: items[i].counselorName != null
                     ? (items[i].isBkConfirmed
@@ -380,329 +418,417 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
       'Cara ajukan izin sakit',
     ];
 
-    void sendCurrentQuery() {
-      if (_queryController.text.trim().isEmpty) return;
-      widget.state.askAmtAgent(_queryController.text);
-      _queryController.clear();
+    final msgCount = widget.state.agentMessages.length;
+    if (msgCount != _lastChatCount) {
+      _lastChatCount = msgCount;
+      _scrollToBottom();
     }
 
-    final bubbleSurface = isDark
-        ? AppColors.surfaceElevatedDark
-        : Colors.white.withValues(alpha: 0.96);
+    final hasInput = _queryController.text.trim().isNotEmpty;
+
+    void sendCurrentQuery() {
+      if (!hasInput) return;
+      widget.state.askAmtAgent(_queryController.text);
+      _queryController.clear();
+      _scrollToBottom();
+    }
+
+    final canvasBg =
+        isDark ? AppColors.canvasDark : const Color(0xFFF8FAFC);
+    final bubbleSurface =
+        isDark ? AppColors.surfaceElevatedDark : Colors.white;
+    final composerBg = isDark ? AppColors.surfaceDark : Colors.white;
     final bubbleTextColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final mutedColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-    final borderColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.neutral200;
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: CustomPaint(
-            painter: _ChatWallpaperPainter(isDark: isDark),
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s12,
-                    AppSpacing.s16,
-                    AppSpacing.s12,
-                    AppSpacing.s12,
-                  ),
-                  children: [
-                    Center(
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: AppSpacing.s16),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.s12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: bubbleSurface,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: borderColor),
-                          boxShadow: isDark ? const [] : AppSpacing.elevation1,
-                        ),
-                        child: Text(
-                          _todayChipLabel(),
-                          style: AppTypography.minLabel.copyWith(
-                            color: mutedColor,
-                            letterSpacing: 0.2,
-                          ),
+    return Container(
+      color: canvasBg,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                controller: _chatScrollController,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                  AppSpacing.s16,
+                ),
+                children: [
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: AppSpacing.s16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: bubbleSurface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Text(
+                        _todayChipLabel(),
+                        style: AppTypography.minLabel.copyWith(
+                          color: mutedColor,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ),
-                    if (widget.state.agentMessages.isEmpty)
-                      const EmptyStateCard(
-                        title: 'Mulai Percakapan',
-                        description:
-                            'Tanyakan status kehadiran, jadwal pelajaran, atau nilai siswa ke Amt Agent.',
-                      )
-                    else
-                      for (var i = 0;
-                          i < widget.state.agentMessages.length;
-                          i++) ...[
-                        Align(
-                          alignment: widget.state.agentMessages[i].isFromUser
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Container(
-                            constraints: const BoxConstraints(maxWidth: 300),
-                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                            decoration: BoxDecoration(
-                              gradient: widget.state.agentMessages[i].isFromUser
-                                  ? const LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Color(0xFF0E6C48),
-                                        Color(0xFF084B32),
-                                      ],
-                                    )
-                                  : null,
-                              color: widget.state.agentMessages[i].isFromUser
-                                  ? null
-                                  : bubbleSurface,
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(
-                                  widget.state.agentMessages[i].isFromUser
-                                      ? 18
-                                      : 4,
-                                ),
-                                topRight: Radius.circular(
-                                  widget.state.agentMessages[i].isFromUser
-                                      ? 4
-                                      : 18,
-                                ),
-                                bottomLeft: const Radius.circular(18),
-                                bottomRight: const Radius.circular(18),
-                              ),
-                              border: widget.state.agentMessages[i].isFromUser
-                                  ? null
-                                  : Border.all(color: borderColor),
+                  ),
+                  if (widget.state.agentMessages.isEmpty)
+                    const EmptyStateCard(
+                      title: 'Mulai Percakapan',
+                      description:
+                          'Tanyakan status kehadiran, jadwal pelajaran, atau perizinan siswa ke Amt Agent.',
+                    )
+                  else
+                    for (var i = 0;
+                        i < widget.state.agentMessages.length;
+                        i++) ...[
+                      _ProfessionalChatBubble(
+                        message: widget.state.agentMessages[i],
+                        isDark: isDark,
+                        bubbleSurface: bubbleSurface,
+                        bubbleTextColor: bubbleTextColor,
+                        mutedColor: mutedColor,
+                        borderColor: borderColor,
+                      ).animateStaggered(i),
+                      const SizedBox(height: AppSpacing.s12),
+                    ],
+                ],
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: composerBg,
+                border: Border(top: BorderSide(color: borderColor)),
+              ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s12,
+                AppSpacing.s8,
+                AppSpacing.s12,
+                AppSpacing.s12,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final prompt in quickPrompts) ...[
+                          ActionChip(
+                            avatar: Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 14,
+                              color: isDark
+                                  ? AppColors.brandAccentYellow
+                                  : AppColors.brandPrimary,
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (!widget.state.agentMessages[i].isFromUser) ...[
-                                  Text(
-                                    'Amt Agent',
-                                    style: TextStyle(
-                                      color: isDark
-                                          ? AppColors.brandAccentYellow
-                                          : AppColors.brandEmerald,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                ],
-                                Text(
-                                  widget.state.agentMessages[i].text,
-                                  style: AppTypography.body.copyWith(
-                                    fontSize: 13.5,
-                                    height: 1.4,
-                                    color: widget.state.agentMessages[i]
-                                            .isFromUser
-                                        ? Colors.white
-                                        : bubbleTextColor,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      widget.state.agentMessages[i].timestampWib,
-                                      style: AppTypography.minLabel.copyWith(
-                                        fontSize: 10,
-                                        color: widget.state.agentMessages[i]
-                                                .isFromUser
-                                            ? Colors.white
-                                                .withValues(alpha: 0.78)
-                                            : mutedColor,
-                                        letterSpacing: 0,
-                                      ),
-                                    ),
-                                    if (widget.state.agentMessages[i]
-                                        .isFromUser) ...[
-                                      const SizedBox(width: 4),
-                                      const Icon(
-                                        Icons.done_all_rounded,
-                                        size: 14,
-                                        color: AppColors.brandAccentYellow,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
+                            label: Text(
+                              prompt,
+                              style: AppTypography.caption.copyWith(
+                                color: isDark
+                                    ? AppColors.textDarkPrimary
+                                    : AppColors.neutral900,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            backgroundColor: isDark
+                                ? AppColors.surfaceElevatedDark
+                                : AppColors.neutral50,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            side: BorderSide(color: borderColor),
+                            onPressed: () {
+                              widget.state.askAmtAgent(prompt);
+                              _scrollToBottom();
+                            },
+                          ),
+                          const SizedBox(width: AppSpacing.s8),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.surfaceElevatedDark
+                                : AppColors.neutral50,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: borderColor),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 2,
+                          ),
+                          child: TextField(
+                            controller: _queryController,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            style: TextStyle(
+                              color: bubbleTextColor,
+                              fontSize: 13.5,
+                            ),
+                            onSubmitted: (_) => sendCurrentQuery(),
+                            decoration: InputDecoration(
+                              hintText: 'Tulis pertanyaan untuk Amt Agent...',
+                              hintStyle: TextStyle(
+                                color: mutedColor,
+                                fontSize: 13.5,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 11,
+                              ),
                             ),
                           ),
-                        ).animateStaggered(i),
-                        const SizedBox(height: AppSpacing.s12),
-                      ],
-                  ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                      TactilePress(
+                        enabled: hasInput,
+                        onTap: hasInput ? sendCurrentQuery : null,
+                        borderRadius: 999,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: hasInput
+                                ? AppColors.headerEmeraldGradient
+                                : null,
+                            color: hasInput
+                                ? null
+                                : (isDark
+                                    ? AppColors.surfaceElevatedDark
+                                    : AppColors.neutral200),
+                          ),
+                          child: Icon(
+                            Icons.arrow_upward_rounded,
+                            size: 20,
+                            color: hasInput ? Colors.white : mutedColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfessionalChatBubble extends StatelessWidget {
+  const _ProfessionalChatBubble({
+    required this.message,
+    required this.isDark,
+    required this.bubbleSurface,
+    required this.bubbleTextColor,
+    required this.mutedColor,
+    required this.borderColor,
+  });
+
+  final AgentMessage message;
+  final bool isDark;
+  final Color bubbleSurface;
+  final Color bubbleTextColor;
+  final Color mutedColor;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final isUser = message.isFromUser;
+
+    if (isUser) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 296),
+          padding: const EdgeInsets.fromLTRB(14, 11, 14, 9),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF0E6C48),
+                Color(0xFF084B32),
+              ],
+            ),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(18),
+              topRight: Radius.circular(6),
+              bottomLeft: Radius.circular(18),
+              bottomRight: Radius.circular(18),
+            ),
+            boxShadow: isDark ? const [] : AppSpacing.elevation1,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                message.text,
+                style: AppTypography.body.copyWith(
+                  fontSize: 13.5,
+                  height: 1.48,
+                  color: Colors.white,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s12,
-                  AppSpacing.s4,
-                  AppSpacing.s12,
-                  AppSpacing.s12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final prompt in quickPrompts) ...[
-                            ActionChip(
-                              avatar: Icon(
-                                Icons.bolt_rounded,
-                                size: 15,
-                                color: isDark
-                                    ? AppColors.brandAccentYellow
-                                    : AppColors.brandPrimary,
-                              ),
-                              label: Text(
-                                prompt,
-                                style: AppTypography.caption.copyWith(
-                                  color: isDark
-                                      ? AppColors.textDarkPrimary
-                                      : AppColors.brandPrimary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              backgroundColor: bubbleSurface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              side: BorderSide(
-                                color: isDark
-                                    ? AppColors.hairlineDark
-                                    : AppColors.brandSoftBorder,
-                              ),
-                              onPressed: () => widget.state.askAmtAgent(prompt),
-                            ),
-                            const SizedBox(width: AppSpacing.s8),
-                          ],
-                        ],
-                      ),
+              const SizedBox(height: 5),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    message.timestampWib,
+                    style: AppTypography.minLabel.copyWith(
+                      fontSize: 10,
+                      color: Colors.white.withValues(alpha: 0.78),
+                      letterSpacing: 0,
                     ),
-                    const SizedBox(height: AppSpacing.s8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: bubbleSurface,
-                              borderRadius: BorderRadius.circular(28),
-                              border: Border.all(color: borderColor),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome_outlined,
-                                  size: 19,
-                                  color: isDark
-                                      ? AppColors.brandAccentYellow
-                                      : AppColors.brandEmerald,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: TextField(
-                                    controller: _queryController,
-                                    minLines: 1,
-                                    maxLines: 3,
-                                    style: TextStyle(color: bubbleTextColor),
-                                    onSubmitted: (_) => sendCurrentQuery(),
-                                    decoration: InputDecoration(
-                                      hintText: 'Ketik pesan ke Amt Agent...',
-                                      hintStyle: TextStyle(color: mutedColor),
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      filled: false,
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s8),
-                        TactilePress(
-                          onTap: sendCurrentQuery,
-                          borderRadius: 999,
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: AppColors.headerEmeraldGradient,
-                            ),
-                            child: const Icon(
-                              Icons.send_rounded,
-                              size: 20,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.done_all_rounded,
+                    size: 14,
+                    color: AppColors.brandAccentYellow,
+                  ),
+                ],
               ),
             ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          margin: const EdgeInsets.only(top: 2),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: AppColors.headerEmeraldGradient,
+            border: Border.all(
+              color: AppColors.brandAccentYellow.withValues(alpha: 0.55),
+              width: 1,
+            ),
+          ),
+          child: const Icon(
+            Icons.support_agent_rounded,
+            size: 16,
+            color: AppColors.brandAccentYellow,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Flexible(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 296),
+            padding: const EdgeInsets.fromLTRB(14, 11, 14, 10),
+            decoration: BoxDecoration(
+              color: bubbleSurface,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(6),
+                topRight: Radius.circular(18),
+                bottomLeft: Radius.circular(18),
+                bottomRight: Radius.circular(18),
+              ),
+              border: Border.all(color: borderColor),
+              boxShadow: isDark ? const [] : AppSpacing.elevation1,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Amt Agent',
+                      style: TextStyle(
+                        color: isDark
+                            ? AppColors.brandAccentYellow
+                            : AppColors.brandPrimary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.surfaceDark
+                            : AppColors.brandSoft,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'AI Sekolah',
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.brandAccentYellow
+                              : AppColors.brandPrimary,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  message.text,
+                  style: AppTypography.body.copyWith(
+                    fontSize: 13.5,
+                    height: 1.48,
+                    color: bubbleTextColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    message.timestampWib,
+                    style: AppTypography.minLabel.copyWith(
+                      fontSize: 10,
+                      color: mutedColor,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
-}
-
-class _ChatWallpaperPainter extends CustomPainter {
-  _ChatWallpaperPainter({required this.isDark});
-
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bgPaint = Paint()
-      ..color = isDark ? AppColors.canvasDark : Colors.white;
-    canvas.drawRect(Offset.zero & size, bgPaint);
-
-    final dotPaint = Paint()
-      ..color = (isDark ? AppColors.brandAccentYellow : AppColors.neutral400)
-          .withValues(alpha: isDark ? 0.04 : 0.14)
-      ..style = PaintingStyle.fill;
-
-    const spacing = 36.0;
-    for (double y = 16; y < size.height; y += spacing) {
-      for (double x = 16; x < size.width; x += spacing) {
-        final offsetX = ((y ~/ spacing).isEven ? 0.0 : spacing / 2);
-        canvas.drawCircle(Offset(x + offsetX, y), 2.0, dotPaint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ChatWallpaperPainter oldDelegate) =>
-      oldDelegate.isDark != isDark;
 }
 
 class _FilterChip extends StatelessWidget {

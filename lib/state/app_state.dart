@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -183,7 +184,8 @@ class AppState extends ChangeNotifier {
     }
 
     notifyListeners();
-    await syncFromServer();
+    // Refresh jaringan berjalan di latar belakang agar layar splash langsung masuk Dashboard dari cache.
+    unawaited(syncFromServer());
   }
 
   String _agentChatStorageKey() {

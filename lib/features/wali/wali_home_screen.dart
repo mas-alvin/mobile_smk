@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
@@ -79,9 +80,9 @@ class WaliHomeScreen extends StatelessWidget {
                         colors: isDark
                             ? [
                                 AppColors.canvasDark,
-                                AppColors.canvasDark.withValues(alpha: 0.85),
-                                AppColors.surfaceDark.withValues(alpha: 0.45),
-                                Colors.transparent,
+                                AppColors.canvasDark,
+                                AppColors.canvasDark,
+                                AppColors.canvasDark,
                               ]
                             : [
                                 Colors.white,
@@ -235,7 +236,7 @@ class WaliHomeScreen extends StatelessWidget {
                                 personName: student.homeroomTeacher,
                                 subtitle: student.rombel,
                                 icon: Icons.co_present_rounded,
-                                accentColor: const Color(0xFF00897B),
+                                accentColor: const Color(0xFF048743),
                                 isDark: isDark,
                                 onTap: () => state.openAcademicSubTab(0),
                               ),
@@ -247,7 +248,7 @@ class WaliHomeScreen extends StatelessWidget {
                                 personName: student.bkCounselor,
                                 subtitle: 'Bimbingan Siswa',
                                 icon: Icons.volunteer_activism_rounded,
-                                accentColor: const Color(0xFFD97706),
+                                accentColor: const Color(0xFF2563EB),
                                 isDark: isDark,
                                 onTap: () => state.openAmtAgent(subTab: 1),
                               ),
@@ -330,21 +331,9 @@ class _ScheduleHighlightCard extends StatelessWidget {
   final bool isDark;
   final VoidCallback onTap;
 
-  static const List<Color> _accents = [
-    Color(0xFF00897B),
-    Color(0xFF2563EB),
-    Color(0xFFD97706),
-    Color(0xFF7C3AED),
-    Color(0xFF0284C7),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final accent = _accents[index % _accents.length];
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    const accent = Color(0xFF2563EB);
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -356,11 +345,9 @@ class _ScheduleHighlightCard extends StatelessWidget {
       child: Container(
         width: 220,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: borderColor),
-          boxShadow: isDark ? const [] : AppSpacing.elevation1,
+        decoration: AppDecorations.softTintedCard(
+          accent: accent,
+          isDark: isDark,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,10 +440,6 @@ class _MentorBentoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -467,11 +450,9 @@ class _MentorBentoTile extends StatelessWidget {
       borderRadius: 18,
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: borderColor),
-          boxShadow: isDark ? const [] : AppSpacing.elevation1,
+        decoration: AppDecorations.softTintedCard(
+          accent: accentColor,
+          isDark: isDark,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -549,10 +530,6 @@ class _AgendaEventStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -569,11 +546,9 @@ class _AgendaEventStrip extends StatelessWidget {
       borderRadius: 18,
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: borderColor),
-          boxShadow: isDark ? const [] : AppSpacing.elevation1,
+        decoration: AppDecorations.softTintedCard(
+          accent: accent,
+          isDark: isDark,
         ),
         child: Row(
           children: [

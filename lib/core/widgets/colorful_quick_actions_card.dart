@@ -188,7 +188,10 @@ class _QuickActionTile extends StatelessWidget {
 
     final iconColor = item.style == QuickActionStyle.solidGradient
         ? Colors.white
-        : item.accentColor;
+        : (isDark
+            ? (Color.lerp(item.accentColor, Colors.white, 0.30) ??
+                item.accentColor)
+            : item.accentColor);
 
     return TactilePress(
       onTap: item.onTap,

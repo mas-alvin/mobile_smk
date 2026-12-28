@@ -205,8 +205,10 @@ class _TeacherSubjectMeetingsScreenState
                         GlassContainer(
                           padding: const EdgeInsets.all(AppSpacing.s16),
                           borderRadius: 18,
-                          fillColor: Colors.white,
-                          borderColor: AppColors.neutral200,
+                          fillColor: isDark ? AppColors.surfaceDark : Colors.white,
+                          borderColor: isDark
+                              ? AppColors.hairlineDark
+                              : AppColors.neutral200,
                           child: Row(
                             children: [
                               Expanded(
@@ -934,8 +936,10 @@ class _TeacherMeetingDetailScreenState
                       GlassContainer(
                         padding: const EdgeInsets.all(AppSpacing.s16),
                         borderRadius: 20,
-                        fillColor: Colors.white,
-                        borderColor: AppColors.neutral200,
+                        fillColor: isDark ? AppColors.surfaceDark : Colors.white,
+                        borderColor: isDark
+                            ? AppColors.hairlineDark
+                            : AppColors.neutral200,
                         child: Form(
                           key: _journalFormKey,
                           child: Column(
@@ -1390,8 +1394,10 @@ class _TeacherLabelRecapScreenState extends State<TeacherLabelRecapScreen> {
                         GlassContainer(
                           padding: const EdgeInsets.all(AppSpacing.s16),
                           borderRadius: 18,
-                          fillColor: Colors.white,
-                          borderColor: AppColors.neutral200,
+                          fillColor: isDark ? AppColors.surfaceDark : Colors.white,
+                          borderColor: isDark
+                              ? AppColors.hairlineDark
+                              : AppColors.neutral200,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [

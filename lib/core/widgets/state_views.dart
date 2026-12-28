@@ -200,30 +200,57 @@ class EmptyStateCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          if (useLottie)
-            SizedBox(
-              width: 84,
-              height: 84,
-              child: Lottie.asset(
-                'assets/lottie/empty_state.json',
-                repeat: false,
-                fit: BoxFit.contain,
-              ),
-            )
-          else
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.surfaceElevatedDark : AppColors.brandSoft,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
-              ),
-              child: Icon(
-                icon,
-                color: isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary,
-                size: 24,
-              ),
+          SizedBox(
+            width: 84,
+            height: 84,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (useLottie)
+                  Lottie.asset(
+                    'assets/lottie/empty_state.json',
+                    width: 84,
+                    height: 84,
+                    repeat: false,
+                    fit: BoxFit.contain,
+                  )
+                else
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.surfaceElevatedDark
+                          : AppColors.brandSoft,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.surfaceElevatedDark
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isDark
+                          ? AppColors.hairlineDark
+                          : AppColors.brandSoftBorder,
+                    ),
+                    boxShadow: isDark ? const [] : AppSpacing.elevation1,
+                  ),
+                  child: Icon(
+                    icon,
+                    color: isDark
+                        ? AppColors.brandAccentYellow
+                        : AppColors.brandPrimary,
+                    size: 24,
+                  ),
+                ),
+              ],
             ),
+          ),
           const SizedBox(height: AppSpacing.s12),
           Text(
             title,

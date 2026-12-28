@@ -4,6 +4,7 @@ import 'package:mobile_smk/core/theme/app_theme.dart';
 import 'package:mobile_smk/features/auth/splash_screen.dart';
 import 'package:mobile_smk/features/auth/welcome_screen.dart';
 import 'package:mobile_smk/state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const ESmkAmtApp());
@@ -27,6 +28,8 @@ class ESmkAmtApp extends StatefulWidget {
 }
 
 class _ESmkAmtAppState extends State<ESmkAmtApp> {
+  static const String _prefOnboardingSeenKey = 'smk_onboarding_seen_v1';
+
   late final AppState _appState;
   late bool _splashTimerDone;
   late bool _sessionRestored;
@@ -44,14 +47,28 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
   }
 
   Future<void> _restoreSession() async {
+    bool seenOnboarding = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      seenOnboarding = prefs.getBool(_prefOnboardingSeenKey) ?? false;
+    } catch (_) {}
+
     await _appState.restoreSession();
     if (!mounted) return;
     setState(() {
       _sessionRestored = true;
-      if (_appState.isAuthenticated) {
+      if (_appState.isAuthenticated || seenOnboarding) {
         _welcomeDone = true;
       }
     });
+  }
+
+  Future<void> _completeOnboarding() async {
+    setState(() => _welcomeDone = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefOnboardingSeenKey, true);
+    } catch (_) {}
   }
 
   @override
@@ -75,7 +92,7 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
       );
       precacheImage(
         const ResizeImage(
-          AssetImage('assets/images/welcome_onboarding.jpg'),
+          AssetImage('assets/images/school_cover_banner.jpg'),
           width: 800,
         ),
         context,
@@ -100,7 +117,7 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
     } else if (!_welcomeDone) {
       activeChild = WelcomeScreen(
         key: const ValueKey<String>('welcome'),
-        onGetStarted: () => setState(() => _welcomeDone = true),
+        onGetStarted: _completeOnboarding,
       );
     } else {
       activeChild = AppShell(

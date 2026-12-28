@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
-import 'package:mobile_smk/core/widgets/change_password_card.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/profile_ui_kit.dart';
 import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
@@ -484,9 +483,6 @@ class _WaliBiodataScreenState extends State<WaliBiodataScreen> {
                                 ),
                               ],
                             ).animateStaggered(4),
-                            const SizedBox(height: AppSpacing.s16),
-                            ChangePasswordCard(state: widget.state)
-                                .animateStaggered(5),
                           ],
                         ),
                       ),

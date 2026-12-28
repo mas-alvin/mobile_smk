@@ -6,6 +6,7 @@ import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/score_chip.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
+import 'package:mobile_smk/core/widgets/smk_underline_tab_bar.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/core/widgets/stripe_card.dart';
@@ -119,6 +120,12 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
     return Column(
       children: [
         SmkRoundedHeader(
+          padding: EdgeInsets.only(
+            top: MediaQuery.of(context).padding.top + AppSpacing.s12,
+            left: AppSpacing.s16,
+            right: AppSpacing.s16,
+            bottom: 0,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -156,7 +163,9 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      'Rata-rata ${student.gpa}',
+                      student.gpa == '-'
+                          ? student.rombel
+                          : 'Rata-rata ${student.gpa}',
                       style: const TextStyle(
                         color: AppColors.brandDarkPine,
                         fontSize: 12,
@@ -167,9 +176,9 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.s12),
-              PrecisionSegmentedControl(
-                darkSurface: true,
+              const SizedBox(height: AppSpacing.s8),
+              SmkUnderlineTabBar(
+                onDarkHeader: true,
                 labels: const ['Nilai Rapor', 'Jadwal', 'Kalender'],
                 selectedIndex: subTab,
                 onChanged: widget.state.setAcademicSubTab,
@@ -548,8 +557,8 @@ class _WaliAcademicScreenState extends State<WaliAcademicScreen> {
         const SizedBox(height: AppSpacing.s12),
         GlassContainer(
           borderRadius: 22,
-          fillColor: Colors.white,
-          borderColor: AppColors.neutral200,
+          fillColor: isDark ? AppColors.surfaceDark : Colors.white,
+          borderColor: isDark ? AppColors.hairlineDark : AppColors.neutral200,
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             children: [
@@ -704,9 +713,7 @@ class _DayOrSemChip extends StatelessWidget {
           gradient: selected ? AppColors.headerEmeraldGradient : null,
           color: selected
               ? null
-              : (isDark
-                  ? AppColors.surfaceElevatedDark
-                  : Colors.white.withValues(alpha: 0.72)),
+              : (isDark ? AppColors.surfaceElevatedDark : Colors.white),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected
@@ -938,7 +945,10 @@ class _CalendarTimelineEntry extends StatelessWidget {
                         ? (isDark
                             ? AppColors.surfaceElevatedDark
                             : Colors.white)
-                        : Colors.white,
+                        : (isDark ? AppColors.surfaceDark : Colors.white),
+                    borderColor: isDark
+                        ? AppColors.hairlineDark
+                        : AppColors.neutral200,
                     child: Row(
                       children: [
                         Container(

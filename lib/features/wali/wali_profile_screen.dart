@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/account_security_screen.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/profile_ui_kit.dart';
@@ -150,13 +151,22 @@ class WaliProfileScreen extends StatelessWidget {
                     ),
                     SettingsMenuRow(
                       icon: Icons.edit_note_rounded,
-                      label: 'Edit Biodata & Kata Sandi',
+                      label: 'Edit Biodata',
                       onTap: () => Navigator.of(context).push(
                         SmoothPageRoute<void>(
                           builder: (_) => WaliBiodataScreen(
                             state: state,
                             heroTag: 'profile-photo-avatar',
                           ),
+                        ),
+                      ),
+                    ),
+                    SettingsMenuRow(
+                      icon: Icons.lock_outline_rounded,
+                      label: 'Keamanan Akun & Kata Sandi',
+                      onTap: () => Navigator.of(context).push(
+                        SmoothPageRoute<void>(
+                          builder: (_) => AccountSecurityScreen(state: state),
                         ),
                       ),
                     ),

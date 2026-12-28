@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
 
 enum NotificationTone { info, warning, critical }
 
-/// Kartu notifikasi dengan varian info, peringatan, kritis (border kiri merah 3px),
+/// Kartu notifikasi tanpa border kiri dengan gradasi atas lembut adaptif warna kategori,
 /// titik belum dibaca di kanan atas, dan tombol aksi terpisah dari area teks.
 class NotificationCard extends StatelessWidget {
   const NotificationCard({
@@ -17,6 +17,7 @@ class NotificationCard extends StatelessWidget {
     required this.timestamp,
     required this.tone,
     this.icon = Icons.notifications_outlined,
+    this.accentColor,
     this.isUnread = false,
     this.actionLabel,
     this.actionContextHint,
@@ -30,6 +31,7 @@ class NotificationCard extends StatelessWidget {
   final String timestamp;
   final NotificationTone tone;
   final IconData icon;
+  final Color? accentColor;
   final bool isUnread;
   final String? actionLabel;
   final String? actionContextHint;
@@ -56,27 +58,24 @@ class NotificationCard extends StatelessWidget {
     final innerContent = Stack(
       children: [
         Padding(
-          padding: EdgeInsets.only(
-            left: tone == NotificationTone.critical ? 3 : 0,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: palette.bg,
-                        borderRadius:
-                            BorderRadius.circular(AppSpacing.radiusButton),
-                      ),
-                      child: Icon(icon, size: 20, color: palette.fg),
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: palette.bg,
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusButton),
                     ),
+                    child: Icon(icon, size: 20, color: palette.fg),
+                  ),
                     const SizedBox(width: AppSpacing.s12),
                     Expanded(
                       child: Column(
@@ -164,15 +163,6 @@ class NotificationCard extends StatelessWidget {
               ],
             ),
           ),
-        ),
-        if (tone == NotificationTone.critical)
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 3,
-            child: ColoredBox(color: AppColors.danger),
-          ),
         if (isUnread)
           Positioned(
             top: 12,
@@ -193,15 +183,27 @@ class NotificationCard extends StatelessWidget {
     );
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GlassContainer(
-      padding: EdgeInsets.zero,
-      borderRadius: 18,
-      fillColor: isDark ? AppColors.surfaceDark : Colors.white,
-      borderColor: isDark
-          ? AppColors.hairlineDark
-          : AppColors.neutral200.withValues(alpha: 0.72),
-      onTap: onTap,
-      child: innerContent,
+    final resolvedAccent = accentColor ?? palette.fg;
+    final decoration = AppDecorations.softTintedCard(
+      accent: resolvedAccent,
+      isDark: isDark,
+      radius: 18,
+    );
+
+    return Container(
+      decoration: decoration,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: onTap != null
+            ? InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(18),
+                child: innerContent,
+              )
+            : innerContent,
+      ),
     );
   }
 }

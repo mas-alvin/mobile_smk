@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/app_shell.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_theme.dart';
 import 'package:mobile_smk/core/widgets/colorful_quick_actions_card.dart';
+import 'package:mobile_smk/core/widgets/smk_underline_tab_bar.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/features/wali/widgets/home_banner_carousel.dart';
 import 'package:mobile_smk/features/wali/widgets/home_header_card.dart';
@@ -18,7 +21,7 @@ void main() {
   });
 
   testWidgets(
-    'Splash Smart SMK -> Welcome -> Validasi Form Login kosong (375px)',
+    'Splash -> Onboarding 3 Langkah (Lanjut/Mulai/Lewati + Prefs) -> Login (375px)',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(375, 812);
       tester.view.devicePixelRatio = 1.0;
@@ -32,20 +35,98 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1100));
       await tester.pumpAndSettle();
 
-      expect(find.text('Selamat Datang di Smart SMK'), findsOneWidget);
-      expect(find.text('Masuk ke Akun'), findsOneWidget);
-      await tester.tap(find.text('Masuk ke Akun'));
+      // Slide 1 Onboarding
+      expect(find.text('Lewati'), findsOneWidget);
+      expect(find.text('Pantau kehadiran anak'), findsOneWidget);
+      expect(find.text('Lanjut'), findsOneWidget);
+
+      await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
+
+      // Slide 2 Onboarding
+      expect(find.text('Ajukan izin dari HP'), findsOneWidget);
+      expect(find.text('Lanjut'), findsOneWidget);
+
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+
+      // Slide 3 Onboarding -> Mulai
+      expect(find.text('Terima informasi sekolah'), findsOneWidget);
+      expect(find.text('Mulai'), findsOneWidget);
+
+      await tester.tap(find.text('Mulai'));
+      await tester.pumpAndSettle();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('smk_onboarding_seen_v1'), isTrue);
 
       expect(find.text('Masuk Akun'), findsOneWidget);
       expect(find.text('NISN / NIP / Email'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.text('Tema'), findsOneWidget);
+      expect(find.text('Server SMK Pro'), findsNothing);
+      expect(find.text('Pengaturan Server SMK Pro'), findsOneWidget);
+
+      // Pastikan tombol Tema di header Login membuka pemilih Tema Tampilan
+      await tester.tap(find.text('Tema'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tema Tampilan'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 40));
+      await tester.pumpAndSettle();
 
       // Pastikan kolom login tidak terisi kredensial dummy dan validasi Form berjalan
+      await tester.ensureVisible(find.text('Masuk'));
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
       expect(find.text('NISN, NIP, atau email wajib diisi.'), findsOneWidget);
       expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Onboarding hanya tampil sekali saat pertama kali dibuka',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'smk_onboarding_seen_v1': true});
+      await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pantau kehadiran anak'), findsNothing);
+      expect(find.text('Masuk Akun'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Sesi aktif tersimpan: Splash -> langsung ke Dashboard tanpa onboarding/login',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({
+        'smk_onboarding_seen_v1': true,
+        'smk_auth_token': 'tok_saved_session',
+        'smk_user_role': 'student',
+        'smk_last_synced_at': '07:00 WIB',
+        'smk_portal_cache_json': jsonEncode({
+          'student': {
+            'nisn': '0099887766',
+            'name': 'Ahmad Firli',
+            'rombel': 'XI RPL A',
+          },
+        }),
+      });
+
+      await tester.pumpWidget(const ESmkAmtApp());
+      expect(find.text('Smart SMK'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pantau kehadiran anak'), findsNothing);
+      expect(find.text('Masuk Akun'), findsNothing);
+      expect(find.text('Assalamualaikum'), findsOneWidget);
+      expect(find.text('Ahmad Firli'), findsWidgets);
     },
   );
 
@@ -148,10 +229,11 @@ void main() {
       expect(find.text('Jadwal Pelajaran Pekan Ini'), findsOneWidget);
       expect(find.text('Pembimbing & Info Kelas'), findsOneWidget);
 
-      // Uji tap Kartu Pelajar -> Halaman Edit Profil (top bar rata minimal + 1 input per baris)
+      // Uji tap Kartu Pelajar -> Halaman Edit Profil (tanpa section Kata Sandi & 1 input per baris)
       await tester.tap(find.byType(SmkStudentIdCard));
       await tester.pumpAndSettle();
       expect(find.text('Edit Profil'), findsOneWidget);
+      expect(find.text('Keamanan Akun'), findsNothing);
       await tester.scrollUntilVisible(
         find.text('Tanggal Lahir (YYYY-MM-DD)'),
         100,
@@ -193,18 +275,22 @@ void main() {
       await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
 
-      // Uji tab Presensi, Amt Agent, Akademik, dan Akun
+      // Uji tab Presensi, Amt Agent, Akademik, dan Akun (semuanya pakai SmkUnderlineTabBar)
       await tester.tap(find.byTooltip('Presensi'));
       await tester.pumpAndSettle();
       expect(find.text('Presensi & Perizinan'), findsOneWidget);
+      expect(find.byType(SmkUnderlineTabBar), findsWidgets);
 
       await tester.tap(find.byTooltip('Amt Agent'));
       await tester.pumpAndSettle();
       expect(find.text('Tap Gerbang Masuk Tercatat'), findsOneWidget);
+      expect(find.byType(SmkUnderlineTabBar), findsWidgets);
 
       await tester.tap(find.byTooltip('Akademik'));
       await tester.pumpAndSettle();
       expect(find.text('Data Nilai Rapor Belum Tersedia'), findsOneWidget);
+      expect(find.byIcon(Icons.inbox_outlined), findsWidgets);
+      expect(find.byType(SmkUnderlineTabBar), findsWidgets);
       await tester.tap(find.text('Jadwal'));
       await tester.pumpAndSettle();
       expect(find.text('Administrasi Infrastruktur Jaringan'), findsWidgets);
@@ -212,12 +298,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Administrasi Infrastruktur Jaringan'), findsWidgets);
 
-      // Uji Akun (Settings modern, Detail Profil Overview, & Switch Mode Gelap)
+      // Uji Akun (Settings modern, Detail Profil, Edit Biodata vs Keamanan Akun terpisah, & Dark Mode)
       await tester.tap(find.byTooltip('Akun'));
       await tester.pumpAndSettle();
       expect(find.text('Akun Saya'), findsOneWidget);
+      expect(find.text('Edit Biodata'), findsOneWidget);
+      expect(find.text('Keamanan Akun & Kata Sandi'), findsOneWidget);
       expect(find.text('Pengaturan Umum'), findsOneWidget);
       expect(find.text('Mode Gelap'), findsOneWidget);
+
+      await tester.tap(find.text('Keamanan Akun & Kata Sandi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keamanan Akun'), findsOneWidget);
+      expect(find.text('Identitas Masuk'), findsOneWidget);
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Detail Profil Siswa'));
       await tester.pumpAndSettle();

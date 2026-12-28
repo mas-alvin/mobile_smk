@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
+import 'package:mobile_smk/core/widgets/smk_underline_tab_bar.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/core/widgets/stripe_card.dart';
@@ -78,6 +80,12 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
     return Column(
       children: [
         SmkRoundedHeader(
+          padding: EdgeInsets.only(
+            top: MediaQuery.of(context).padding.top + AppSpacing.s12,
+            left: AppSpacing.s16,
+            right: AppSpacing.s16,
+            bottom: 0,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -113,9 +121,9 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.s12),
-              PrecisionSegmentedControl(
-                darkSurface: true,
+              const SizedBox(height: AppSpacing.s8),
+              SmkUnderlineTabBar(
+                onDarkHeader: true,
                 labels: const ['Gerbang', 'Mapel', 'Izin'],
                 selectedIndex: _segmentIndex,
                 onChanged: (idx) => setState(() => _segmentIndex = idx),
@@ -251,8 +259,8 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
         const SizedBox(height: AppSpacing.s12),
         GlassContainer(
           borderRadius: 22,
-          fillColor: Colors.white,
-          borderColor: AppColors.neutral200,
+          fillColor: isDark ? AppColors.surfaceDark : Colors.white,
+          borderColor: isDark ? AppColors.hairlineDark : AppColors.neutral200,
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             children: [
@@ -328,7 +336,7 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                             ? null
                             : (isDark
                                 ? AppColors.surfaceElevatedDark
-                                : Colors.white.withValues(alpha: 0.65)),
+                                : AppColors.neutral50),
                         borderRadius: BorderRadius.circular(11),
                         border: Border.all(
                           color: isSelected
@@ -336,7 +344,7 @@ class _WaliAttendanceScreenState extends State<WaliAttendanceScreen> {
                                   .withValues(alpha: 0.72)
                               : (isDark
                                   ? AppColors.hairlineDark
-                                  : Colors.white.withValues(alpha: 0.90)),
+                                  : AppColors.neutral200),
                         ),
                         boxShadow: isSelected ? AppSpacing.elevation1 : null,
                       ),
@@ -858,11 +866,13 @@ class _GateLogTimelineCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.s8),
                 Expanded(
-                  child: GlassContainer(
+                  child: Container(
                     padding: const EdgeInsets.all(AppSpacing.s12),
-                    borderRadius: 16,
-                    fillColor: Colors.white,
-                    borderColor: AppColors.neutral200,
+                    decoration: AppDecorations.softTintedCard(
+                      accent: log.status.color,
+                      isDark: isDark,
+                      radius: 16,
+                    ),
                     child: Row(
                       children: [
                         Container(
