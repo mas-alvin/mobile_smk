@@ -361,17 +361,6 @@ class _LoginScreenState extends State<LoginScreen> {
     ).whenComplete(urlController.dispose);
   }
 
-  String _themeActionLabel(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.dark:
-        return 'Gelap';
-      case ThemeMode.light:
-        return 'Terang';
-      case ThemeMode.system:
-        return 'Tema';
-    }
-  }
-
   IconData _themeActionIcon(ThemeMode mode) {
     switch (mode) {
       case ThemeMode.dark:
@@ -406,7 +395,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetBg = isDark ? AppColors.canvasDark : Colors.white;
+    final sheetBg = isDark ? AppColors.surfaceDark : Colors.white;
     final accentColor =
         isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
     final labelColor =
@@ -416,20 +405,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final subColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
     final dividerColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
-    final fieldFill = isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceSubtle;
+    final fieldFill = isDark ? AppColors.surfaceDark : Colors.white;
     final isBusy = widget.state.isSigningIn;
-
-    final Gradient headerGradient = isDark
-        ? const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0A4932),
-              Color(0xFF073927),
-              Color(0xFF05291C),
-            ],
-          )
-        : AppColors.headerEmeraldGradient;
 
     return Scaffold(
       backgroundColor: sheetBg,
@@ -441,155 +418,155 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header wave Zamrud berstruktur bersih seperti referensi + bebas overflow
-                ClipPath(
-                  clipper: const _LoginWaveClipper(),
-                  child: Container(
-                    decoration: BoxDecoration(gradient: headerGradient),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: _HeroWavesOverlayPainter(isDark: isDark),
-                            ),
-                          ),
+                // Lapisan Header bernuansa Islami (berada di belakang panel form putih)
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.headerEmeraldGradient,
                         ),
-                        SafeArea(
-                          bottom: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.s16,
-                              AppSpacing.s8,
-                              AppSpacing.s16,
-                              44,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/images/login_islamic_bg.jpg',
+                              fit: BoxFit.cover,
+                              alignment: Alignment.center,
+                              gaplessPlayback: true,
+                              errorBuilder: (_, _, _) => Image.asset(
+                                'assets/images/school_cover_banner.jpg',
+                                fit: BoxFit.cover,
+                                alignment: Alignment.center,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
                             ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    if (widget.onBackToWelcome != null)
-                                      Material(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.14),
-                                        shape: const CircleBorder(),
-                                        child: IconButton(
-                                          tooltip: 'Kembali ke panduan awal',
-                                          onPressed: widget.onBackToWelcome,
-                                          icon: const Icon(
-                                            Icons.arrow_back_rounded,
-                                            color: Colors.white,
-                                            size: 20,
-                                          ),
-                                        ),
-                                      )
-                                    else
-                                      const SizedBox(width: 48),
-                                    const Spacer(),
-                                    ListenableBuilder(
-                                      listenable: widget.state,
-                                      builder: (ctx, _) => Material(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.16),
-                                        borderRadius: BorderRadius.circular(999),
-                                        child: InkWell(
-                                          onTap: () => showThemePickerSheet(
-                                            ctx,
-                                            widget.state,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 7,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                              border: Border.all(
-                                                color: Colors.white
-                                                    .withValues(alpha: 0.24),
-                                              ),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  _themeActionIcon(
-                                                    widget.state.themeMode,
-                                                  ),
-                                                  size: 15,
-                                                  color: AppColors
-                                                      .brandAccentYellow,
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Text(
-                                                  _themeActionLabel(
-                                                    widget.state.themeMode,
-                                                  ),
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    AppColors.brandDarkPine
+                                        .withValues(alpha: isDark ? 0.58 : 0.34),
+                                    AppColors.brandPrimary
+                                        .withValues(alpha: isDark ? 0.66 : 0.42),
+                                    AppColors.brandDarkPine
+                                        .withValues(alpha: isDark ? 0.78 : 0.58),
                                   ],
                                 ),
-                                const SizedBox(height: AppSpacing.s12),
-                                // Logo langsung di atas gradien hijau tanpa latar putih/bulat
-                                Image.asset(
-                                  'assets/images/logo_al_mujtama.png',
-                                  width: 62,
-                                  height: 62,
-                                  fit: BoxFit.contain,
-                                  cacheWidth: 180,
-                                  gaplessPlayback: true,
-                                ),
-                                const SizedBox(height: AppSpacing.s12),
-                                const Text(
-                                  'Masuk Akun',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.2,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Masuk satu pintu • Siswa, Guru, Staf & Admin',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.86),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s12,
+                          AppSpacing.s8,
+                          AppSpacing.s12,
+                          56,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                if (widget.onBackToWelcome != null)
+                                  IconButton(
+                                    tooltip: 'Kembali ke panduan awal',
+                                    onPressed: widget.onBackToWelcome,
+                                    icon: const Icon(
+                                      Icons.arrow_back_rounded,
+                                      color: Colors.white,
+                                      size: 23,
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(width: 48, height: 48),
+                                const Spacer(),
+                                ListenableBuilder(
+                                  listenable: widget.state,
+                                  builder: (ctx, _) => IconButton(
+                                    tooltip: 'Tema',
+                                    onPressed: () =>
+                                        showThemePickerSheet(ctx, widget.state),
+                                    icon: Icon(
+                                      _themeActionIcon(widget.state.themeMode),
+                                      size: 23,
+                                      color: AppColors.brandAccentYellow,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
+                            const SizedBox(height: AppSpacing.s8),
+                            // Logo langsung di atas latar hijau Islami tanpa latar putih/bulat
+                            Image.asset(
+                              'assets/images/logo_al_mujtama.png',
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.contain,
+                              cacheWidth: 180,
+                              gaplessPlayback: true,
+                            ),
+                            const SizedBox(height: AppSpacing.s12),
+                            const Text(
+                              'Masuk Akun',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Masuk satu pintu • Siswa, Guru, Staf & Admin',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Panel putih (atas rounded, bawah datar) menutupi sisi bawah latar hijau Islami
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: -1,
+                      child: Container(
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: sheetBg,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(28),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
 
-                // Form putih/gelap bersih di bawah wave sesuai referensi
-                Padding(
+                // Konten Form putih bersih di bawah lengkungan atas (sudut bawah datar)
+                Container(
+                  color: sheetBg,
                   padding: EdgeInsets.fromLTRB(
                     AppSpacing.s24,
-                    AppSpacing.s12,
+                    AppSpacing.s4,
                     AppSpacing.s24,
-                    MediaQuery.of(context).padding.bottom + AppSpacing.s20,
+                    MediaQuery.of(context).padding.bottom + AppSpacing.s24,
                   ),
                   child: Center(
                     child: ConstrainedBox(
@@ -925,73 +902,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-}
-
-/// Clipper lengkung gelombang halus di bagian bawah header Login.
-class _LoginWaveClipper extends CustomClipper<Path> {
-  const _LoginWaveClipper();
-
-  @override
-  Path getClip(Size size) {
-    final w = size.width;
-    final h = size.height;
-    return Path()
-      ..lineTo(0, h - 24)
-      ..cubicTo(
-        w * 0.28,
-        h - 4,
-        w * 0.68,
-        h - 44,
-        w,
-        h - 14,
-      )
-      ..lineTo(w, 0)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-/// Aksen gelombang lembut transparan pada header Zamrud agar senada dengan referensi.
-class _HeroWavesOverlayPainter extends CustomPainter {
-  const _HeroWavesOverlayPainter({required this.isDark});
-
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final primaryWave = Paint()
-      ..color = Colors.white.withValues(alpha: isDark ? 0.05 : 0.09)
-      ..style = PaintingStyle.fill;
-
-    final backWavePath = Path()
-      ..moveTo(0, h * 0.72)
-      ..cubicTo(w * 0.30, h * 0.56, w * 0.65, h * 0.90, w, h * 0.62)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(backWavePath, primaryWave);
-
-    final goldWave = Paint()
-      ..color = AppColors.brandAccentYellow.withValues(alpha: 0.08)
-      ..style = PaintingStyle.fill;
-
-    final accentWavePath = Path()
-      ..moveTo(0, h * 0.84)
-      ..cubicTo(w * 0.36, h * 0.96, w * 0.70, h * 0.68, w, h * 0.82)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(accentWavePath, goldWave);
-  }
-
-  @override
-  bool shouldRepaint(covariant _HeroWavesOverlayPainter oldDelegate) =>
-      oldDelegate.isDark != isDark;
 }
 
 /// Painter logo 'G' Google empat warna resmi.

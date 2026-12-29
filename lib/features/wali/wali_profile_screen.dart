@@ -545,9 +545,7 @@ class _WaliProfileOverviewScreenState extends State<WaliProfileOverviewScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final s = widget.state.activeStudent;
     final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final borderColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
     final activeTabColor =
         isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
     final mutedColor =
@@ -650,7 +648,7 @@ class _WaliProfileOverviewScreenState extends State<WaliProfileOverviewScreen> {
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
@@ -706,7 +704,7 @@ class _WaliProfileOverviewScreenState extends State<WaliProfileOverviewScreen> {
                                           : mutedColor,
                                       fontSize: 13,
                                       fontWeight: _tabIndex == i
-                                          ? FontWeight.w700
+                                          ? FontWeight.w600
                                           : FontWeight.w500,
                                     ),
                                   ),
@@ -734,7 +732,8 @@ class _WaliProfileOverviewScreenState extends State<WaliProfileOverviewScreen> {
                     padding: const EdgeInsets.all(AppSpacing.s20),
                     decoration: BoxDecoration(
                       color: cardBg,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusCard),
                       border: Border.all(color: borderColor),
                       boxShadow: isDark ? const [] : AppSpacing.elevation1,
                     ),

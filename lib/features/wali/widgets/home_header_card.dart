@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
+import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
@@ -154,6 +156,170 @@ class HomeHeaderCardSection extends StatelessWidget {
   }
 }
 
+/// Header beranda Portal Guru, Staf, & Admin — menyelaraskan komposisi header Siswa
+/// (`Assalamualaikum`, nama, sub-peran, tombol keluar, & 2 aksi cepat di header melengkung).
+class PortalHomeHeaderSection extends StatelessWidget {
+  const PortalHomeHeaderSection({
+    super.key,
+    required this.fullName,
+    required this.subtitle,
+    this.roleBadges = const [],
+    required this.onTapSignOut,
+    required this.primaryActionLabel,
+    required this.primaryActionIcon,
+    required this.onTapPrimaryAction,
+    required this.secondaryActionLabel,
+    required this.secondaryActionIcon,
+    required this.onTapSecondaryAction,
+  });
+
+  final String fullName;
+  final String subtitle;
+  final List<String> roleBadges;
+  final VoidCallback onTapSignOut;
+  final String primaryActionLabel;
+  final IconData primaryActionIcon;
+  final VoidCallback onTapPrimaryAction;
+  final String secondaryActionLabel;
+  final IconData secondaryActionIcon;
+  final VoidCallback onTapSecondaryAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return SmkRoundedHeader(
+      bottomRadius: AppSpacing.radiusHeaderBottom,
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + AppSpacing.s12,
+        left: AppSpacing.s16,
+        right: AppSpacing.s16,
+        bottom: 100,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 34,
+                height: 34,
+                child: Image.asset(
+                  'assets/images/logo_al_mujtama.png',
+                  fit: BoxFit.contain,
+                  cacheWidth: 120,
+                  gaplessPlayback: true,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Assalamualaikum',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      fullName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.brandAccentYellow
+                              .withValues(alpha: 0.92),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (roleBadges.isNotEmpty) ...[
+                const SizedBox(width: AppSpacing.s8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusChip),
+                    border: Border.all(
+                      color:
+                          AppColors.brandAccentYellow.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    roleBadges.first,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.brandAccentYellow,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+              _HeaderActionIcon(
+                icon: Icons.logout_rounded,
+                tooltip: 'Keluar Akun',
+                onTap: onTapSignOut,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s16),
+          Row(
+            children: [
+              Expanded(
+                child: TactilePress(
+                  onTap: onTapPrimaryAction,
+                  borderRadius: 999,
+                  child: DarkGlassPillButton(
+                    label: primaryActionLabel,
+                    icon: primaryActionIcon,
+                    onTap: onTapPrimaryAction,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: TactilePress(
+                  onTap: onTapSecondaryAction,
+                  borderRadius: 999,
+                  child: AmtYellowPillButton(
+                    label: secondaryActionLabel,
+                    icon: secondaryActionIcon,
+                    onTap: onTapSecondaryAction,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Kartu Tanda Pelajar resmi (nama, NISN, kelas, jurusan, TTL, masa berlaku) —
 /// ketuk kartu untuk membuka Detail & Edit Biodata.
 class SmkStudentIdCard extends StatelessWidget {
@@ -174,6 +340,122 @@ class SmkStudentIdCard extends StatelessWidget {
         ? 'Belum Taut'
         : student.rfidUid;
 
+    return _SmkIdCardFrame(
+      heroTag: 'home-student-photo',
+      cardTitle: 'KARTU TANDA PELAJAR',
+      subHeader: '${student.institutionName} • ${student.institutionAddress}',
+      badgeText: student.jurusanCode,
+      watermarkIcon: Icons.school_outlined,
+      fullName: student.name,
+      photoAsset: student.photoAsset,
+      photoUrl: student.photoUrl,
+      labelWidth: 52,
+      fields: [
+        (label: 'NISN', value: student.nisn),
+        (label: 'Kelas', value: '${student.rombel} (${student.unitLabel})'),
+        (label: 'Jurusan', value: student.jurusan),
+        (label: 'TTL', value: student.birthPlaceDate),
+      ],
+      footerLeft: 'ID Kartu: $rfidText',
+      footerRight: 'Berlaku s.d. ${student.berlakuSd}',
+      onTap: onTap,
+    );
+  }
+}
+
+/// Kartu Identitas resmi untuk Guru, Staf, & Admin — desain dan pas foto 3x4 identik dengan
+/// Kartu Tanda Pelajar, dan langsung membuka halaman Edit Biodata saat diketuk.
+class SmkPersonnelIdCard extends StatelessWidget {
+  const SmkPersonnelIdCard({
+    super.key,
+    required this.heroTag,
+    required this.cardTitle,
+    required this.institutionName,
+    required this.institutionSubtitle,
+    required this.unitBadge,
+    required this.fullName,
+    this.photoUrl,
+    required this.fields,
+    required this.rfidUid,
+    required this.footerRight,
+    this.watermarkIcon = Icons.badge_outlined,
+    this.onTap,
+  });
+
+  final String heroTag;
+  final String cardTitle;
+  final String institutionName;
+  final String institutionSubtitle;
+  final String unitBadge;
+  final String fullName;
+  final String? photoUrl;
+  final List<({String label, String value})> fields;
+  final String rfidUid;
+  final String footerRight;
+  final IconData watermarkIcon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rfidText = rfidUid.trim().isEmpty ||
+            rfidUid == '-' ||
+            rfidUid == 'BELUM-TAUT'
+        ? 'Belum Taut'
+        : rfidUid;
+
+    return _SmkIdCardFrame(
+      heroTag: heroTag,
+      cardTitle: cardTitle,
+      subHeader: institutionSubtitle.trim().isEmpty
+          ? institutionName
+          : '$institutionName • $institutionSubtitle',
+      badgeText: unitBadge,
+      watermarkIcon: watermarkIcon,
+      fullName: fullName,
+      photoAsset: null,
+      photoUrl: photoUrl,
+      labelWidth: 62,
+      fields: fields,
+      footerLeft: 'ID Kartu: $rfidText',
+      footerRight: footerRight,
+      onTap: onTap,
+    );
+  }
+}
+
+class _SmkIdCardFrame extends StatelessWidget {
+  const _SmkIdCardFrame({
+    required this.heroTag,
+    required this.cardTitle,
+    required this.subHeader,
+    required this.badgeText,
+    required this.watermarkIcon,
+    required this.fullName,
+    this.photoAsset,
+    this.photoUrl,
+    required this.labelWidth,
+    required this.fields,
+    required this.footerLeft,
+    required this.footerRight,
+    this.onTap,
+  });
+
+  final String heroTag;
+  final String cardTitle;
+  final String subHeader;
+  final String badgeText;
+  final IconData watermarkIcon;
+  final String fullName;
+  final String? photoAsset;
+  final String? photoUrl;
+  final double labelWidth;
+  final List<({String label, String value})> fields;
+  final String footerLeft;
+  final String footerRight;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return TactilePress(
       onTap: onTap,
       borderRadius: AppSpacing.radiusCardLarge,
@@ -199,12 +481,11 @@ class SmkStudentIdCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            // Watermark halus lambang pendidikan di latar kanan
             Positioned(
               right: -18,
               bottom: 18,
               child: Icon(
-                Icons.school_outlined,
+                watermarkIcon,
                 size: 110,
                 color: Colors.white.withValues(alpha: 0.045),
               ),
@@ -213,7 +494,6 @@ class SmkStudentIdCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Kop resmi Kartu Tanda Pelajar
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.s16,
@@ -244,11 +524,11 @@ class SmkStudentIdCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'KARTU TANDA PELAJAR',
+                            Text(
+                              cardTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: AppColors.brandAccentYellow,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
@@ -256,7 +536,7 @@ class SmkStudentIdCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '${student.institutionName} • ${student.institutionAddress}',
+                              subHeader,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -270,7 +550,7 @@ class SmkStudentIdCard extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.s8),
                       StatusBadge(
-                        label: student.jurusanCode,
+                        label: badgeText,
                         textColor: AppColors.brandDarkPine,
                         backgroundColor: AppColors.brandAccentYellow,
                         isMono: true,
@@ -278,7 +558,6 @@ class SmkStudentIdCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Isi kartu: Pas Foto 3x4 + Daftar Identitas Siswa
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.s16,
@@ -290,10 +569,10 @@ class SmkStudentIdCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Hero(
-                        tag: 'home-student-photo',
+                        tag: heroTag,
                         child: Container(
                           width: 72,
-                          height: 96, // Pas foto 3x4 asli kartu pelajar
+                          height: 96,
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
                             color: Colors.white,
@@ -306,8 +585,8 @@ class SmkStudentIdCard extends StatelessWidget {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: StudentPhotoImage(
-                              photoAsset: student.photoAsset,
-                              photoUrl: student.photoUrl,
+                              photoAsset: photoAsset,
+                              photoUrl: photoUrl,
                               cacheWidth: 240,
                             ),
                           ),
@@ -319,7 +598,7 @@ class SmkStudentIdCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              student.name,
+                              fullName,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -330,29 +609,20 @@ class SmkStudentIdCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            _IdFieldLine(label: 'NISN', value: student.nisn),
-                            const SizedBox(height: 3.5),
-                            _IdFieldLine(
-                              label: 'Kelas',
-                              value: '${student.rombel} (${student.unitLabel})',
-                            ),
-                            const SizedBox(height: 3.5),
-                            _IdFieldLine(
-                              label: 'Jurusan',
-                              value: student.jurusan,
-                            ),
-                            const SizedBox(height: 3.5),
-                            _IdFieldLine(
-                              label: 'TTL',
-                              value: student.birthPlaceDate,
-                            ),
+                            for (var i = 0; i < fields.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 3.5),
+                              _IdFieldLine(
+                                label: fields[i].label,
+                                value: fields[i].value,
+                                labelWidth: labelWidth,
+                              ),
+                            ],
                           ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                // Kaki kartu resmi: ID RFID & Masa Berlaku
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.s16,
@@ -370,7 +640,7 @@ class SmkStudentIdCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'ID Kartu: $rfidText',
+                          footerLeft,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -382,7 +652,7 @@ class SmkStudentIdCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Berlaku s.d. ${student.berlakuSd}',
+                        footerRight,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 10.5,
@@ -402,11 +672,124 @@ class SmkStudentIdCard extends StatelessWidget {
   }
 }
 
+/// Strip ringkas status kehadiran / operasional hari ini yang seragam untuk Siswa, Guru, Staf, & Admin.
+class TodayGateStatusStrip extends StatelessWidget {
+  const TodayGateStatusStrip({
+    super.key,
+    required this.isPositive,
+    required this.title,
+    required this.subtitle,
+    required this.actionLabel,
+    required this.isDark,
+    required this.onTap,
+    this.positiveIcon = Icons.verified_user_outlined,
+    this.neutralIcon = Icons.schedule_outlined,
+    this.positiveColor = AppColors.success,
+    this.neutralColor = AppColors.warning,
+  });
+
+  final bool isPositive;
+  final String title;
+  final String subtitle;
+  final String actionLabel;
+  final bool isDark;
+  final VoidCallback onTap;
+  final IconData positiveIcon;
+  final IconData neutralIcon;
+  final Color positiveColor;
+  final Color neutralColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final tone = isPositive ? positiveColor : neutralColor;
+    final toneBg = isPositive ? AppColors.successBg : AppColors.warningBg;
+
+    return TactilePress(
+      onTap: onTap,
+      borderRadius: AppSpacing.radiusCard,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: isPositive
+            ? AppDecorations.cleanCard(isDark: isDark)
+            : AppDecorations.softTintedCard(accent: tone, isDark: isDark),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isDark ? tone.withValues(alpha: 0.22) : toneBg,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+              ),
+              child: Icon(
+                isPositive ? positiveIcon : neutralIcon,
+                size: 19,
+                color: isDark ? AppColors.brandAccentYellow : tone,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.title.copyWith(
+                      fontSize: 13.5,
+                      color: titleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(
+                      color: subColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Text(
+              actionLabel,
+              style: AppTypography.label.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.brandAccentYellow : tone,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: isDark ? AppColors.brandAccentYellow : tone,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _IdFieldLine extends StatelessWidget {
-  const _IdFieldLine({required this.label, required this.value});
+  const _IdFieldLine({
+    required this.label,
+    required this.value,
+    this.labelWidth = 52,
+  });
 
   final String label;
   final String value;
+  final double labelWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -414,7 +797,7 @@ class _IdFieldLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 52,
+          width: labelWidth,
           child: Text(
             label,
             style: TextStyle(

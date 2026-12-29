@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
@@ -49,6 +50,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
         padding: EdgeInsets.zero,
         children: [
           SmkRoundedHeader(
+            bottomRadius: 0,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -105,7 +107,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                   padding: const EdgeInsets.all(AppSpacing.s16),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius:
+                        BorderRadius.circular(AppSpacing.radiusCardLarge),
                     border: Border.all(
                       color: AppColors.brandAccentYellow.withValues(alpha: 0.35),
                     ),
@@ -196,10 +199,12 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                   for (var i = 0; i < logs.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-                      child: GlassContainer(
+                      child: Container(
                         padding: const EdgeInsets.all(AppSpacing.s16),
-                        borderRadius: AppSpacing.radiusCard,
-                        stripeColor: logs[i].status.color,
+                        decoration: AppDecorations.cleanCard(
+                          isDark: isDark,
+                          radius: AppSpacing.radiusCard,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

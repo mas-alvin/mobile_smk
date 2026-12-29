@@ -133,6 +133,9 @@ class AppShell extends StatelessWidget {
                       onOpenJournal: () => setNonStudentTab(
                         journalTabIdx >= 0 ? journalTabIdx : profileTabIdx,
                       ),
+                      onOpenAttendance: attendanceTabIdx >= 0
+                          ? () => setNonStudentTab(attendanceTabIdx)
+                          : null,
                       onOpenProfile: () => setNonStudentTab(profileTabIdx),
                     )
                   : OperationsHomeScreen(

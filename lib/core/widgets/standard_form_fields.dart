@@ -110,7 +110,7 @@ abstract final class SmkInputDecoration {
     final subColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
     final resolvedFill = fillColor ??
-        (isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceCard);
+        (isDark ? AppColors.surfaceDark : AppColors.surfaceCard);
     final borderColor =
         isDark ? AppColors.hairlineDark : AppColors.hairline;
     final radius = BorderRadius.circular(AppSpacing.radiusInput);

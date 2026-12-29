@@ -414,9 +414,7 @@ class _OperationsProfileOverviewScreenState
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final borderColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
     final activeColor =
         isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
 
@@ -522,7 +520,7 @@ class _OperationsProfileOverviewScreenState
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],

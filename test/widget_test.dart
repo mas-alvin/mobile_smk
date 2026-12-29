@@ -68,12 +68,12 @@ void main() {
       );
       expect(find.text('NISN / NIP / Email'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
-      expect(find.text('Tema'), findsOneWidget);
+      expect(find.byTooltip('Tema'), findsOneWidget);
       expect(find.text('Server SMK Pro'), findsNothing);
       expect(find.text('Pengaturan Server SMK Pro'), findsOneWidget);
 
-      // Pastikan tombol Tema di header Login membuka pemilih Tema Tampilan
-      await tester.tap(find.text('Tema'));
+      // Pastikan tombol ikon Tema di header Login membuka pemilih Tema Tampilan
+      await tester.tap(find.byTooltip('Tema'));
       await tester.pumpAndSettle();
       expect(find.text('Tema Tampilan'), findsOneWidget);
       await tester.tapAt(const Offset(20, 40));
@@ -407,7 +407,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
-      // Tab dinamis untuk Staf: Beranda, Pantau, Presensi, Akun (tanpa Jurnal)
+      // Beranda Staf memakai Kartu Identitas Pegawai & Tab dinamis tanpa Jurnal
+      expect(find.text('KARTU IDENTITAS PEGAWAI'), findsOneWidget);
       expect(find.byTooltip('Beranda'), findsOneWidget);
       expect(find.byTooltip('Pantau'), findsOneWidget);
       expect(find.byTooltip('Presensi'), findsOneWidget);
@@ -450,7 +451,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
-      // Tab dinamis untuk Admin user-only: Beranda, Jurnal, Pantau, Akun (tanpa Presensi pribadi)
+      // Beranda Admin memakai Kartu Identitas Admin & Tab dinamis tanpa Presensi pribadi
+      expect(find.text('KARTU IDENTITAS ADMIN'), findsOneWidget);
       expect(find.byTooltip('Beranda'), findsOneWidget);
       expect(find.byTooltip('Jurnal'), findsOneWidget);
       expect(find.byTooltip('Pantau'), findsOneWidget);
@@ -460,6 +462,48 @@ void main() {
       await tester.tap(find.byTooltip('Akun'));
       await tester.pumpAndSettle();
       expect(find.text('Akun Admin'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Single-door dynamic UI untuk peran Guru (Kartu Pendidik, Jurnal, Presensi, Profil)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({
+        'smk_onboarding_seen_v1': true,
+        'smk_auth_token': 'tok_teacher_demo',
+        'smk_user_role': 'teacher',
+        'smk_last_synced_at': '07:25 WIB',
+      });
+
+      await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      // Beranda Guru memakai Kartu Tanda Pendidik & banner carousel alami
+      expect(find.text('KARTU TANDA PENDIDIK'), findsOneWidget);
+      expect(find.byTooltip('Beranda'), findsOneWidget);
+      expect(find.byTooltip('Jurnal'), findsOneWidget);
+      expect(find.byTooltip('Presensi'), findsOneWidget);
+      expect(find.byTooltip('Profil'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Presensi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Presensi Gerbang Guru'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Profil'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail Profil Guru'), findsOneWidget);
+      expect(find.text('Keamanan Akun & Kata Sandi'), findsOneWidget);
+
+      await tester.tap(find.text('Detail Profil Guru'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Profil'), findsOneWidget);
+      expect(find.text('Biodata'), findsOneWidget);
     },
   );
 }

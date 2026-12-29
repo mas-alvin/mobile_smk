@@ -174,7 +174,7 @@ class _BannerSlideView extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Gambar sekolah/kegiatan ber-vignette tenang untuk keterbacaan editorial
+            // Gambar banner alami tanpa lapisan gradasi di atasnya agar karya visual tampil bersih
             Positioned.fill(
               child: Image.asset(
                 slide.imageAsset,
@@ -182,22 +182,6 @@ class _BannerSlideView extends StatelessWidget {
                 alignment: const Alignment(1.0, -0.25),
                 gaplessPlayback: true,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [
-                      slide.gradientColors.first.withValues(alpha: 0.94),
-                      slide.gradientColors.last.withValues(alpha: 0.76),
-                      Colors.black.withValues(alpha: 0.16),
-                    ],
-                    stops: const [0.0, 0.56, 1.0],
-                  ),
-                ),
               ),
             ),
             Padding(
@@ -397,6 +381,93 @@ class TeacherBannerCarousel extends StatelessWidget {
         onTap: onOpenJournal ?? () => state.setTeacherTabIndex(1),
       ),
     ];
+
+    return HomeBannerCarouselCard(slides: slides);
+  }
+}
+
+/// Banner Sorotan Beranda Staf, Tendik, & Pimpinan/Admin terikat pada data operasional di `AppState`.
+class OperationsBannerCarousel extends StatelessWidget {
+  const OperationsBannerCarousel({
+    super.key,
+    required this.state,
+    this.onOpenMonitor,
+    this.onOpenJournals,
+  });
+
+  final AppState state;
+  final void Function(int subTab)? onOpenMonitor;
+  final VoidCallback? onOpenJournals;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = state.schoolSummary;
+    final caps = state.capabilities;
+    final pending = summary?.pendingPermits ?? 0;
+
+    final slides = <BannerSlideData>[
+      if (caps.canManagePermits)
+        BannerSlideData(
+          badgeText: pending > 0 ? '$pending Pengajuan Menunggu' : 'Persetujuan Izin',
+          title: pending > 0
+              ? 'Tinjau $pending Permohonan Izin Siswa'
+              : 'Semua Pengajuan Izin Sudah Diproses',
+          subtitle:
+              '${summary?.approvedPermits ?? 0} izin disetujui • ${summary?.institutionName ?? 'SMK Al-Mujtama\''}',
+          ctaLabel: 'Kelola Izin',
+          gradientColors: const [
+            Color(0xFF0E5A3E),
+            Color(0xFF072D20),
+          ],
+          imageAsset: 'assets/images/banner_slide_1.jpg',
+          onTap: () => onOpenMonitor?.call(1),
+        ),
+      if (caps.canViewLiveGateFeed)
+        BannerSlideData(
+          badgeText: 'Pemantauan Gerbang',
+          title:
+              '${summary?.totalTapsToday ?? 0} Aktivitas Tap Tercatat Hari Ini',
+          subtitle:
+              '${summary?.presentStudentsToday ?? 0}/${summary?.totalStudents ?? 0} siswa hadir • ${summary?.activeGates ?? 0} terminal aktif',
+          ctaLabel: 'Lihat Feed Gerbang',
+          gradientColors: const [
+            Color(0xFF1A4F78),
+            Color(0xFF0D2E49),
+          ],
+          imageAsset: 'assets/images/banner_slide_2.jpg',
+          onTap: () => onOpenMonitor?.call(0),
+        ),
+      if (caps.canViewTeachingJournals)
+        BannerSlideData(
+          badgeText: '${state.academicYearLabel} • Semester ${state.semesterLabel}',
+          title: 'Pantau Jurnal & Presensi Pembelajaran',
+          subtitle: '${state.teacherSchedules.length} jadwal kelas aktif tersinkronisasi',
+          ctaLabel: 'Buka Jurnal',
+          gradientColors: const [
+            Color(0xFF3E4A24),
+            Color(0xFF15291F),
+          ],
+          imageAsset: 'assets/images/banner_slide_3.jpg',
+          onTap: () => onOpenJournals?.call(),
+        ),
+    ];
+
+    if (slides.isEmpty) {
+      slides.add(
+        BannerSlideData(
+          badgeText: caps.roleLabel,
+          title: 'Portal Operasional ${summary?.institutionName ?? 'Smart SMK'}',
+          subtitle: 'TA ${state.academicYearLabel} • Semester ${state.semesterLabel}',
+          ctaLabel: 'Segarkan Data',
+          gradientColors: const [
+            Color(0xFF0E5A3E),
+            Color(0xFF072D20),
+          ],
+          imageAsset: 'assets/images/banner_slide_3.jpg',
+          onTap: state.syncFromServer,
+        ),
+      );
+    }
 
     return HomeBannerCarouselCard(slides: slides);
   }
