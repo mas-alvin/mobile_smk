@@ -23,10 +23,9 @@ class OperationsProfileScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final p = state.activeOperationsProfile;
     final caps = state.capabilities;
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -64,12 +63,12 @@ class OperationsProfileScreen extends StatelessWidget {
               children: [
                 TactilePress(
                   onTap: openOverview,
-                  borderRadius: 18,
+                  borderRadius: AppSpacing.radiusCard,
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: cardBg,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
                       border: Border.all(color: borderColor),
                       boxShadow: isDark ? const [] : AppSpacing.elevation1,
                     ),
@@ -84,7 +83,7 @@ class OperationsProfileScreen extends StatelessWidget {
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: AppColors.brandAccentYellow,
-                                width: 1.8,
+                                width: 1.6,
                               ),
                             ),
                             child: ClipOval(
@@ -106,7 +105,7 @@ class OperationsProfileScreen extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.title.copyWith(
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: titleColor,
                                 ),
                               ),

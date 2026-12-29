@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Skala spacing 4px & radius berjenjang (nested radius) mengikuti aturan Unslop.
+/// Skala spasi 4pt & nested radius matematis berstandar Senior UI/UX
+/// (`innerRadius = max(6, outerRadius - padding)`).
 abstract final class AppSpacing {
   static const double s4 = 4;
   static const double s8 = 8;
@@ -19,30 +20,33 @@ abstract final class AppSpacing {
   static const double lg = s16;
   static const double xl = s24;
 
-  // Radius standar (inner = outer - padding, minimal 4)
+  // Hierarki Radius Konsisten (tanpa campuran 18/28/30 yang acak)
   static const double radiusBadge = 6;
-  static const double radiusButton = 8;
-  static const double radiusCard = 12;
-  static const double radiusModal = 16;
+  static const double radiusButton = 10;
+  static const double radiusInput = 12;
+  static const double radiusCard = 14;
+  static const double radiusCardLarge = 16;
+  static const double radiusModal = 20;
+  static const double radiusHeaderBottom = 24;
   static const double radiusChip = 20;
 
-  // Target sentuh minimum mobile (48dp)
+  // Target sentuh minimum mobile aksesibel (48dp)
   static const double minTouchTarget = 48;
 
-  // Neutral elevation shadows (tanpa colored glow)
+  // Elevasi netral super halus (mengandalkan kontras surface vs canvas, bukan shadow pekat)
   static List<BoxShadow> get elevation1 => const [
         BoxShadow(
-          color: Color(0x0D000000),
-          blurRadius: 2,
-          offset: Offset(0, 1),
+          color: Color(0x08072D20),
+          blurRadius: 8,
+          offset: Offset(0, 2),
         ),
       ];
 
   static List<BoxShadow> get elevation2 => const [
         BoxShadow(
-          color: Color(0x0F000000),
-          blurRadius: 24,
-          offset: Offset(0, 8),
+          color: Color(0x0C072D20),
+          blurRadius: 18,
+          offset: Offset(0, 6),
         ),
       ];
 }

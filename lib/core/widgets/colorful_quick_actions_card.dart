@@ -77,17 +77,16 @@ class _ColorfulQuickActionsCardState extends State<ColorfulQuickActionsCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final labelColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
 
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         border: Border.all(color: borderColor),
         boxShadow: isDark ? const [] : AppSpacing.elevation1,
       ),
@@ -151,37 +150,23 @@ class _QuickActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final squircle = switch (item.style) {
       QuickActionStyle.solidGradient => BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              item.accentColor,
-              item.secondaryColor ?? item.accentColor,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: item.accentColor.withValues(alpha: isDark ? 0.30 : 0.22),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          color: item.accentColor,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
         ),
       QuickActionStyle.cleanOutlined => BoxDecoration(
-          color: isDark ? AppColors.surfaceElevatedDark : Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          color: isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceCard,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           border: Border.all(
-            color: item.accentColor.withValues(alpha: isDark ? 0.45 : 0.28),
-            width: 1.3,
+            color: item.accentColor.withValues(alpha: isDark ? 0.42 : 0.24),
+            width: 1.2,
           ),
         ),
       QuickActionStyle.softTinted => BoxDecoration(
-          color: item.accentColor.withValues(alpha: isDark ? 0.22 : 0.11),
-          borderRadius: BorderRadius.circular(14),
+          color: item.accentColor.withValues(alpha: isDark ? 0.18 : 0.09),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           border: Border.all(
-            color: item.accentColor.withValues(alpha: isDark ? 0.46 : 0.26),
-            width: 1.2,
+            color: item.accentColor.withValues(alpha: isDark ? 0.36 : 0.18),
+            width: 1.0,
           ),
         ),
     };
@@ -189,32 +174,32 @@ class _QuickActionTile extends StatelessWidget {
     final iconColor = item.style == QuickActionStyle.solidGradient
         ? Colors.white
         : (isDark
-            ? (Color.lerp(item.accentColor, Colors.white, 0.30) ??
-                item.accentColor)
+            ? (Color.lerp(item.accentColor, AppColors.brandAccentYellow, 0.45) ??
+                AppColors.brandAccentYellow)
             : item.accentColor);
 
     return TactilePress(
       onTap: item.onTap,
-      borderRadius: 14,
+      borderRadius: AppSpacing.radiusInput,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
           SizedBox(
             width: 56,
-            height: 54,
+            height: 52,
             child: Stack(
               alignment: Alignment.topCenter,
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 46,
+                  height: 46,
                   decoration: squircle,
                   alignment: Alignment.center,
                   child: Icon(
                     item.icon,
-                    size: 23,
+                    size: 22,
                     color: iconColor,
                   ),
                 ),
@@ -278,7 +263,7 @@ class _QuickActionTile extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: labelColor,
-              fontSize: 11.2,
+              fontSize: 11.5,
               fontWeight: FontWeight.w500,
               height: 1.2,
             ),
@@ -308,9 +293,7 @@ class _ScrollPillIndicator extends StatelessWidget {
       width: trackWidth,
       height: height,
       decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.hairlineDark
-            : AppColors.neutral200.withValues(alpha: 0.85),
+        color: isDark ? AppColors.hairlineDark : AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Align(
@@ -321,7 +304,7 @@ class _ScrollPillIndicator extends StatelessWidget {
           decoration: BoxDecoration(
             color: isDark
                 ? AppColors.brandAccentYellow
-                : const Color(0xFFEE4D2D),
+                : AppColors.brandPrimary,
             borderRadius: BorderRadius.circular(999),
           ),
         ),

@@ -279,26 +279,29 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
             padding: const EdgeInsets.only(bottom: AppSpacing.s12),
             child: Container(
               padding: const EdgeInsets.all(AppSpacing.s16),
-              decoration: AppDecorations.softTintedCard(
-                accent: filtered[i].validationStatus == 'VALID'
-                    ? (filtered[i].eventType == 'Masuk'
-                        ? AppColors.brandPrimary
-                        : AppColors.info)
-                    : AppColors.danger,
-                isDark: isDark,
-              ),
+              decoration: filtered[i].validationStatus == 'VALID'
+                  ? AppDecorations.cleanCard(
+                      isDark: isDark,
+                      radius: AppSpacing.radiusCard,
+                    )
+                  : AppDecorations.softTintedCard(
+                      accent: AppColors.danger,
+                      isDark: isDark,
+                    ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
                       color: (filtered[i].validationStatus == 'VALID'
                               ? AppColors.brandPrimary
                               : AppColors.danger)
-                          .withValues(alpha: isDark ? 0.24 : 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                          .withValues(alpha: isDark ? 0.22 : 0.10),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusButton,
+                      ),
                     ),
                     child: Icon(
                       filtered[i].eventType == 'Masuk'
@@ -464,10 +467,12 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
       padding: const EdgeInsets.only(bottom: AppSpacing.s12),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.s16),
-        decoration: AppDecorations.softTintedCard(
-          accent: badgeColor,
-          isDark: isDark,
-        ),
+        decoration: item.status == 'SUBMITTED'
+            ? AppDecorations.softTintedCard(
+                accent: badgeColor,
+                isDark: isDark,
+              )
+            : AppDecorations.cleanCard(isDark: isDark),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -481,7 +486,7 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
                         item.studentName,
                         style: AppTypography.title.copyWith(
                           color: titleColor,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -768,7 +773,7 @@ class _FilterPillChip extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: selected
                   ? Colors.white
                   : (isDark

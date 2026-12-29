@@ -71,8 +71,8 @@ class ProfileMinimalAppBar extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.h1.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+                fontSize: 17.5,
+                fontWeight: FontWeight.w600,
                 color: titleColor,
               ),
             ),
@@ -269,7 +269,7 @@ class ProfileCoverAvatarHeader extends StatelessWidget {
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
@@ -305,14 +305,14 @@ class ProfileCoverAvatarHeader extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
           child: Text(
-            displayName.toUpperCase(),
+            displayName,
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.h1.copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
+              fontSize: 19,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
               color: titleColor,
             ),
           ),
@@ -387,10 +387,9 @@ class ProfileThreeStatStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final valColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final labelColor =
@@ -400,7 +399,7 @@ class ProfileThreeStatStrip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         border: Border.all(color: borderColor),
         boxShadow: isDark ? const [] : AppSpacing.elevation1,
       ),
@@ -421,8 +420,8 @@ class ProfileThreeStatStrip extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: valColor,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -466,19 +465,12 @@ class SettingsHighlightBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return TactilePress(
       onTap: onTap,
-      borderRadius: 16,
+      borderRadius: AppSpacing.radiusCard,
       child: Container(
-        height: 92,
+        height: 90,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: const LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              Color(0xFF3E6837),
-              Color(0xFF0E6846),
-            ],
-          ),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+          gradient: AppColors.headerEmeraldGradient,
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -520,8 +512,8 @@ class SettingsHighlightBanner extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppColors.brandAccentYellow,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -562,10 +554,9 @@ class SettingsSectionGroup extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final dividerColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
 
     return Column(
@@ -576,8 +567,8 @@ class SettingsSectionGroup extends StatelessWidget {
           child: Text(
             title,
             style: AppTypography.title.copyWith(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
               color: titleColor,
             ),
           ),
@@ -585,7 +576,7 @@ class SettingsSectionGroup extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: cardBg,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
             border: Border.all(color: borderColor),
             boxShadow: isDark ? const [] : AppSpacing.elevation1,
           ),

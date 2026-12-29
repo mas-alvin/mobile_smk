@@ -184,22 +184,27 @@ class NotificationCard extends StatelessWidget {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final resolvedAccent = accentColor ?? palette.fg;
-    final decoration = AppDecorations.softTintedCard(
-      accent: resolvedAccent,
-      isDark: isDark,
-      radius: 18,
-    );
+    final decoration = tone == NotificationTone.critical
+        ? AppDecorations.softTintedCard(
+            accent: resolvedAccent,
+            isDark: isDark,
+            radius: AppSpacing.radiusCard,
+          )
+        : AppDecorations.cleanCard(
+            isDark: isDark,
+            radius: AppSpacing.radiusCard,
+          );
 
     return Container(
       decoration: decoration,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         clipBehavior: Clip.antiAlias,
         child: onTap != null
             ? InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
                 child: innerContent,
               )
             : innerContent,

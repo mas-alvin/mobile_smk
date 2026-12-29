@@ -2,38 +2,45 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 
-/// Kumpulan dekorasi kartu berstandar Smart SMK untuk Light & Dark Mode.
+/// Kumpulan dekorasi kartu berstandar Senior UI Smart SMK untuk Light & Dark Mode:
+/// mengutamakan permukaan bersih di atas kanvas (`#FFFFFF` di atas `#F5F7F5`) daripada
+/// gradasi pastel di seluruh kartu.
 abstract final class AppDecorations {
-  /// Kartu dengan gradasi lembut warna aksen di bagian atas yang memudar ke putih (atau gelap di Dark Mode).
+  /// Kartu permukaan bersih tanpa gradasi pastel agar hierarki konten tetap tenang.
+  static BoxDecoration cleanCard({
+    required bool isDark,
+    double radius = AppSpacing.radiusCard,
+    Color? borderColor,
+  }) {
+    return BoxDecoration(
+      color: isDark ? AppColors.surfaceDark : AppColors.surfaceCard,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: borderColor ?? (isDark ? AppColors.hairlineDark : AppColors.hairline),
+      ),
+      boxShadow: isDark ? const [] : AppSpacing.elevation1,
+    );
+  }
+
+  /// Kartu sorotan tonal sangat halus (maks. 4-6% tint) khusus untuk pengingat status penting.
   static BoxDecoration softTintedCard({
     required Color accent,
     required bool isDark,
-    double radius = 18,
+    double radius = AppSpacing.radiusCard,
   }) {
     return BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? [
-                Color.lerp(AppColors.surfaceElevatedDark, accent, 0.20) ??
-                    AppColors.surfaceElevatedDark,
-                AppColors.surfaceDark,
-              ]
-            : [
-                Color.lerp(Colors.white, accent, 0.14) ?? Colors.white,
-                Color.lerp(Colors.white, accent, 0.04) ?? Colors.white,
-                Colors.white,
-              ],
-        stops: isDark ? const [0.0, 1.0] : const [0.0, 0.52, 1.0],
-      ),
+      color: isDark
+          ? (Color.lerp(AppColors.surfaceDark, accent, 0.09) ??
+              AppColors.surfaceDark)
+          : (Color.lerp(AppColors.surfaceCard, accent, 0.045) ??
+              AppColors.surfaceCard),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
         color: isDark
-            ? (Color.lerp(AppColors.hairlineDark, accent, 0.28) ??
+            ? (Color.lerp(AppColors.hairlineDark, accent, 0.22) ??
                 AppColors.hairlineDark)
-            : (Color.lerp(AppColors.neutral200, accent, 0.24) ??
-                AppColors.neutral200),
+            : (Color.lerp(AppColors.hairline, accent, 0.20) ??
+                AppColors.hairline),
       ),
       boxShadow: isDark ? const [] : AppSpacing.elevation1,
     );

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 
-/// Skala tipografi Unslop: bobot 400–600 (tanpa 700–900), sentence case,
-/// zero negative tracking pada teks kecil, dan tabular figures untuk angka.
+/// Skala tipografi berstandar Senior UI: bobot w400–w600 yang terkendali,
+/// sentence case, keterbacaan minimal 11sp, dan tabular figures pada seluruh angka/jam.
 abstract final class AppTypography {
   static const String sansFamily = 'Plus Jakarta Sans';
   static const String monoFamily = 'JetBrains Mono';
@@ -13,7 +13,7 @@ abstract final class AppTypography {
     fontSize: 20,
     fontWeight: FontWeight.w600,
     color: AppColors.neutral900,
-    letterSpacing: 0,
+    letterSpacing: -0.2,
     height: 1.25,
   );
 
@@ -21,6 +21,16 @@ abstract final class AppTypography {
     fontFamily: sansFamily,
     fontFamilyFallback: ['Inter', 'sans-serif'],
     fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: AppColors.neutral900,
+    letterSpacing: -0.1,
+    height: 1.35,
+  );
+
+  static const TextStyle sectionTitle = TextStyle(
+    fontFamily: sansFamily,
+    fontFamilyFallback: ['Inter', 'sans-serif'],
+    fontSize: 15,
     fontWeight: FontWeight.w600,
     color: AppColors.neutral900,
     letterSpacing: 0,
@@ -31,7 +41,7 @@ abstract final class AppTypography {
     fontFamily: sansFamily,
     fontFamilyFallback: ['Inter', 'sans-serif'],
     fontSize: 14,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     color: AppColors.neutral900,
     letterSpacing: 0,
     height: 1.4,
@@ -44,7 +54,7 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w400,
     color: AppColors.neutral700,
     letterSpacing: 0,
-    height: 1.45,
+    height: 1.48,
   );
 
   static const TextStyle label = TextStyle(
@@ -64,7 +74,7 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w400,
     color: AppColors.neutral500,
     letterSpacing: 0.1,
-    height: 1.35,
+    height: 1.38,
   );
 
   /// Minimum 11sp dengan tracking netral untuk keterbacaan label kecil.
@@ -81,11 +91,11 @@ abstract final class AppTypography {
   static const TextStyle metricValue = TextStyle(
     fontFamily: sansFamily,
     fontFamilyFallback: ['Inter', 'sans-serif'],
-    fontSize: 24,
-    fontWeight: FontWeight.w500,
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
     color: AppColors.neutral900,
     fontFeatures: [FontFeature.tabularFigures()],
-    letterSpacing: 0,
+    letterSpacing: -0.2,
     height: 1.2,
   );
 
@@ -93,7 +103,7 @@ abstract final class AppTypography {
     fontFamily: monoFamily,
     fontFamilyFallback: ['monospace'],
     fontSize: 12,
-    fontWeight: FontWeight.w400,
+    fontWeight: FontWeight.w500,
     color: AppColors.neutral700,
     fontFeatures: [FontFeature.tabularFigures()],
     letterSpacing: 0,

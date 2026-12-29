@@ -4,6 +4,7 @@ import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/features/teacher/teacher_meeting_detail_screen.dart';
@@ -175,12 +176,10 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
                             TextFormField(
                               controller: labelNameCtrl,
                               enabled: !isSaving,
-                              decoration: const InputDecoration(
-                                labelText: 'Nama Label Baru (mis. Aktif / Telat)',
-                                prefixIcon: Icon(
-                                  Icons.label_outline_rounded,
-                                  size: 18,
-                                ),
+                              decoration: SmkInputDecoration.outlined(
+                                context: ctx,
+                                label: 'Nama Label Baru (mis. Aktif / Telat)',
+                                prefixIcon: Icons.label_outline_rounded,
                               ),
                               validator: (val) => (val ?? '').trim().length < 2
                                   ? 'Nama label minimal 2 karakter.'

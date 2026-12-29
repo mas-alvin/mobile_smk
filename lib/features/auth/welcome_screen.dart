@@ -51,8 +51,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       title: 'Pantau kehadiran anak',
       description:
           'Pantau jam tap kartu RFID gerbang sekolah dan rekap presensi per mata pelajaran langsung dari ponsel Anda.',
-      icon: Icons.verified_user_rounded,
-      accent: Color(0xFF048743),
+      icon: Icons.verified_user_outlined,
+      accent: AppColors.brandPrimary,
       previewTitle: 'Tap Gerbang Tercatat',
       previewMeta: 'Hadir Tepat Waktu • 06:42 WIB',
       previewIcon: Icons.qr_code_scanner_rounded,
@@ -63,21 +63,21 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       description:
           'Kirim pengajuan izin sakit atau keperluan keluarga lengkap dengan foto surat keterangan langsung ke wali kelas & BK.',
       icon: Icons.edit_note_rounded,
-      accent: Color(0xFF2563EB),
+      accent: AppColors.accentSapphire,
       previewTitle: 'Surat Izin Terkirim',
       previewMeta: 'Menunggu Verifikasi Wali Kelas',
-      previewIcon: Icons.upload_file_rounded,
+      previewIcon: Icons.upload_file_outlined,
     ),
     _OnboardingSlideSpec(
-      badge: 'LANGKAH 3 • PENGUMUMAN & ASISTEN',
+      badge: 'LANGKAH 3 • LAYANAN & INFORMASI',
       title: 'Terima informasi sekolah',
       description:
-          'Dapatkan notifikasi pesan absen otomatis, jadwal pelajaran, kalender sekolah, dan asisten cerdas Amt Agent.',
-      icon: Icons.campaign_rounded,
-      accent: Color(0xFF0A4D35),
-      previewTitle: 'Pesan Amt Agent Aktif',
+          'Dapatkan notifikasi pesan absen otomatis, jadwal pelajaran, kalender sekolah, dan layanan konsultasi wali kelas.',
+      icon: Icons.campaign_outlined,
+      accent: AppColors.brandAccentYellowDeep,
+      previewTitle: 'Pesan Sekolah Aktif',
       previewMeta: 'Jadwal KBM & Info Sekolah Terkini',
-      previewIcon: Icons.support_agent_rounded,
+      previewIcon: Icons.forum_outlined,
     ),
   ];
 
@@ -110,7 +110,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final isLastSlide = _pageIndex == _slides.length - 1;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.canvasDark : Colors.white,
+      backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
       body: GlassMeshBackdrop(
         child: SafeArea(
           child: Column(
@@ -141,8 +141,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: titleColor,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -213,7 +213,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                         ? AppColors.brandAccentYellow
                                         : slide.accent,
                                     fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                     letterSpacing: 0.4,
                                   ),
                                 ),
@@ -223,8 +223,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 slide.title,
                                 textAlign: TextAlign.center,
                                 style: AppTypography.h1.copyWith(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600,
                                   color: titleColor,
                                 ),
                               ),
@@ -288,10 +288,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         width: double.infinity,
-                        height: 52,
+                        height: 50,
                         decoration: BoxDecoration(
                           gradient: AppColors.headerEmeraldGradient,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusInput),
                           boxShadow: isDark ? const [] : AppSpacing.elevation1,
                         ),
                         child: Row(
@@ -302,7 +303,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -345,12 +346,9 @@ class _OnboardingSlideIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final cardBorder = isDark
-        ? (Color.lerp(AppColors.hairlineDark, slide.accent, 0.30) ??
-            AppColors.hairlineDark)
-        : (Color.lerp(AppColors.neutral200, slide.accent, 0.25) ??
-            AppColors.neutral200);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final cardBorder =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -361,23 +359,10 @@ class _OnboardingSlideIllustration extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 320),
       padding: const EdgeInsets.all(AppSpacing.s20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? [
-                  Color.lerp(AppColors.surfaceElevatedDark, slide.accent, 0.24) ??
-                      AppColors.surfaceElevatedDark,
-                  AppColors.surfaceDark,
-                ]
-              : [
-                  Color.lerp(Colors.white, slide.accent, 0.14) ?? Colors.white,
-                  Colors.white,
-                ],
-        ),
-        borderRadius: BorderRadius.circular(28),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCardLarge),
         border: Border.all(color: cardBorder),
-        boxShadow: isDark ? const [] : AppSpacing.elevation2,
+        boxShadow: isDark ? const [] : AppSpacing.elevation1,
       ),
       child: Column(
         children: [
@@ -424,10 +409,10 @@ class _OnboardingSlideIllustration extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.s20),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceElevatedDark : cardBg,
-              borderRadius: BorderRadius.circular(16),
+              color: isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
               border: Border.all(color: cardBorder),
             ),
             child: Row(
@@ -436,8 +421,8 @@ class _OnboardingSlideIllustration extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: slide.accent.withValues(alpha: isDark ? 0.24 : 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    color: slide.accent.withValues(alpha: isDark ? 0.22 : 0.10),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
                   ),
                   child: Icon(
                     slide.previewIcon,
@@ -456,7 +441,7 @@ class _OnboardingSlideIllustration extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.label.copyWith(
                           color: titleColor,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),

@@ -81,30 +81,29 @@ class _HomeBannerCarouselCardState extends State<HomeBannerCarouselCard> {
     if (widget.slides.isEmpty) return const SizedBox.shrink();
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final frameBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final frameBorder = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final frameBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final frameBorder =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final activeDotColor =
-        isDark ? AppColors.brandAccentYellow : const Color(0xFFEE4D2D);
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
     final inactiveDotColor =
-        isDark ? AppColors.hairlineDark : AppColors.neutral200;
+        isDark ? AppColors.hairlineDark : AppColors.surfaceSubtle;
 
     return Container(
       decoration: BoxDecoration(
         color: frameBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         border: Border.all(color: frameBorder),
         boxShadow: isDark ? const [] : AppSpacing.elevation1,
       ),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 142,
+            height: 138,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
                   if (notification is ScrollStartNotification &&
@@ -163,7 +162,7 @@ class _BannerSlideView extends StatelessWidget {
   Widget build(BuildContext context) {
     return TactilePress(
       onTap: slide.onTap,
-      borderRadius: 14,
+      borderRadius: AppSpacing.radiusButton,
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -175,7 +174,7 @@ class _BannerSlideView extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Gambar banner asli penuh kiri-kanan dengan posisi kanan atas aman agar ilustrasi tidak terpotong
+            // Gambar sekolah/kegiatan ber-vignette tenang untuk keterbacaan editorial
             Positioned.fill(
               child: Image.asset(
                 slide.imageAsset,
@@ -185,7 +184,6 @@ class _BannerSlideView extends StatelessWidget {
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
-            // Vignette tipis khusus di sisi kiri agar teks tetap tajam tanpa menutupi gambar asli
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -193,44 +191,33 @@ class _BannerSlideView extends StatelessWidget {
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
-                      Colors.black.withValues(alpha: 0.34),
-                      Colors.black.withValues(alpha: 0.12),
-                      Colors.transparent,
+                      slide.gradientColors.first.withValues(alpha: 0.94),
+                      slide.gradientColors.last.withValues(alpha: 0.76),
+                      Colors.black.withValues(alpha: 0.16),
                     ],
-                    stops: const [0.0, 0.48, 0.72],
+                    stops: const [0.0, 0.56, 1.0],
                   ),
                 ),
               ),
             ),
-            // Lapisan teks + tombol CTA nyata di sisi kiri
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 11, 128, 11),
+              padding: const EdgeInsets.fromLTRB(14, 12, 118, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      slide.badgeText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
+                  Text(
+                    slide.badgeText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.brandAccentYellow.withValues(alpha: 0.95),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
                   Text(
                     slide.title,
                     maxLines: 2,
@@ -238,8 +225,8 @@ class _BannerSlideView extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -248,48 +235,30 @@ class _BannerSlideView extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.88),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: AppColors.amtYellowGradient,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.18),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        slide.ctaLabel,
+                        style: const TextStyle(
+                          color: AppColors.brandAccentYellow,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          slide.ctaLabel,
-                          style: const TextStyle(
-                            color: AppColors.brandDarkPine,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          size: 13,
-                          color: AppColors.brandDarkPine,
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: AppColors.brandAccentYellow,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -338,13 +307,13 @@ class HomeBannerCarousel extends StatelessWidget {
 
     final slides = [
       BannerSlideData(
-        badgeText: 'TA ${s.academicYear} • SEM ${s.semester.toUpperCase()}',
+        badgeText: 'TA ${s.academicYear} • Semester ${s.semester}',
         title: 'Pantau Presensi & Akademik ${s.shortName}',
         subtitle: 'Hari ini: ${s.todayStatus} (${s.todayTimeWib})',
-        ctaLabel: 'CEK PRESENSI',
+        ctaLabel: 'Cek Presensi',
         gradientColors: const [
-          Color(0xFFEE4D2D),
-          Color(0xFFFF7D36),
+          Color(0xFF0E5A3E),
+          Color(0xFF072D20),
         ],
         imageAsset: 'assets/images/banner_slide_1.jpg',
         onTap: () => state.setWaliTabIndex(1),
@@ -353,22 +322,22 @@ class HomeBannerCarousel extends StatelessWidget {
         badgeText: slide2Badge,
         title: slide2Title,
         subtitle: slide2Subtitle,
-        ctaLabel: 'LIHAT KALENDER',
+        ctaLabel: 'Lihat Kalender',
         gradientColors: const [
-          Color(0xFF0E744F),
-          Color(0xFF063A26),
+          Color(0xFF1A4F78),
+          Color(0xFF0D2E49),
         ],
         imageAsset: 'assets/images/banner_slide_2.jpg',
         onTap: () => state.openAcademicSubTab(2),
       ),
       BannerSlideData(
-        badgeText: 'AMT AGENT',
+        badgeText: 'Layanan Wali',
         title: slide3Title,
         subtitle: slide3Subtitle,
-        ctaLabel: 'TANYA AGENT',
+        ctaLabel: 'Buka Pesan & Layanan',
         gradientColors: const [
-          Color(0xFF1D4ED8),
-          Color(0xFF0284C7),
+          Color(0xFF3E4A24),
+          Color(0xFF15291F),
         ],
         imageAsset: 'assets/images/banner_slide_3.jpg',
         onTap: () => state.openAmtAgent(subTab: 1),
@@ -379,7 +348,7 @@ class HomeBannerCarousel extends StatelessWidget {
   }
 }
 
-/// Banner Carousel Beranda Guru terikat pada data jadwal & tahun ajaran nyata di `AppState`.
+/// Banner Sorotan Beranda Guru terikat pada jadwal & tahun ajaran nyata di `AppState`.
 class TeacherBannerCarousel extends StatelessWidget {
   const TeacherBannerCarousel({
     super.key,
@@ -400,29 +369,29 @@ class TeacherBannerCarousel extends StatelessWidget {
     final slides = [
       BannerSlideData(
         badgeText:
-            '${state.academicYearLabel} • SEM ${state.semesterLabel.toUpperCase()}',
+            '${state.academicYearLabel} • Semester ${state.semesterLabel}',
         title: '${state.teacherSchedules.length} Jadwal Mengajar Aktif',
         subtitle: 'Tap Gerbang: ${t.todayStatus} (${t.todayTimeWib})',
-        ctaLabel: 'ISI JURNAL',
+        ctaLabel: 'Isi Jurnal KBM',
         gradientColors: const [
-          Color(0xFFEE4D2D),
-          Color(0xFFFF7D36),
+          Color(0xFF0E5A3E),
+          Color(0xFF072D20),
         ],
         imageAsset: 'assets/images/banner_slide_1.jpg',
         onTap: onOpenJournal ?? () => state.setTeacherTabIndex(1),
       ),
       BannerSlideData(
-        badgeText: hasSched ? 'KELAS TERDEKAT' : 'SINKRON SERVER',
+        badgeText: hasSched ? 'Kelas Terjadwal' : 'Sinkron Server',
         title: hasSched
             ? '${state.teacherSchedules.first.subjectName} — ${state.teacherSchedules.first.className}'
             : 'Portal Guru ${t.unit}',
         subtitle: hasSched
             ? '${state.teacherSchedules.first.dayName} ${state.teacherSchedules.first.timeRange} • ${state.teacherSchedules.first.meetingsCount} Pertemuan'
             : 'NIP ${t.nip} • ${t.mainSubject}',
-        ctaLabel: 'BUKA JADWAL',
+        ctaLabel: 'Buka Jadwal',
         gradientColors: const [
-          Color(0xFF0E744F),
-          Color(0xFF063A26),
+          Color(0xFF1A4F78),
+          Color(0xFF0D2E49),
         ],
         imageAsset: 'assets/images/banner_slide_2.jpg',
         onTap: onOpenJournal ?? () => state.setTeacherTabIndex(1),

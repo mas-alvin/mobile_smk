@@ -184,11 +184,15 @@ class EmptyStateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
-    final borderColor = isDark ? AppColors.hairlineDark : AppColors.neutral200;
+    final borderColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final descColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final emblemBg =
+        isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceSubtle;
+    final iconColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
 
     return Container(
       width: double.infinity,
@@ -197,55 +201,39 @@ class EmptyStateCard extends StatelessWidget {
         color: cardColor,
         borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         border: Border.all(color: borderColor),
+        boxShadow: isDark ? const [] : AppSpacing.elevation1,
       ),
       child: Column(
         children: [
           SizedBox(
-            width: 84,
-            height: 84,
+            width: 76,
+            height: 76,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 if (useLottie)
-                  Lottie.asset(
-                    'assets/lottie/empty_state.json',
-                    width: 84,
-                    height: 84,
-                    repeat: false,
-                    fit: BoxFit.contain,
-                  )
-                else
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.surfaceElevatedDark
-                          : AppColors.brandSoft,
-                      shape: BoxShape.circle,
+                  Opacity(
+                    opacity: 0.45,
+                    child: Lottie.asset(
+                      'assets/lottie/empty_state.json',
+                      width: 76,
+                      height: 76,
+                      repeat: false,
+                      fit: BoxFit.contain,
                     ),
                   ),
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.surfaceElevatedDark
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark
-                          ? AppColors.hairlineDark
-                          : AppColors.brandSoftBorder,
-                    ),
-                    boxShadow: isDark ? const [] : AppSpacing.elevation1,
+                    color: emblemBg,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: borderColor),
                   ),
                   child: Icon(
                     icon,
-                    color: isDark
-                        ? AppColors.brandAccentYellow
-                        : AppColors.brandPrimary,
-                    size: 24,
+                    color: iconColor,
+                    size: 26,
                   ),
                 ),
               ],

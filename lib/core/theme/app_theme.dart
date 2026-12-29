@@ -13,8 +13,10 @@ abstract final class AppTheme {
       colorScheme: const ColorScheme.light(
         primary: AppColors.brandPrimary,
         onPrimary: Colors.white,
-        secondary: AppColors.success,
+        secondary: AppColors.brandAccentYellowDeep,
         onSecondary: Colors.white,
+        tertiary: AppColors.accentSapphire,
+        onTertiary: Colors.white,
         surface: AppColors.surfaceCard,
         onSurface: AppColors.neutral900,
         error: AppColors.danger,
@@ -50,8 +52,8 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           ),
           textStyle: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -60,32 +62,32 @@ abstract final class AppTheme {
           foregroundColor: AppColors.neutral900,
           backgroundColor: AppColors.surfaceCard,
           minimumSize: const Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
-          side: const BorderSide(color: AppColors.neutral200),
+          side: const BorderSide(color: AppColors.hairline),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           ),
           textStyle: const TextStyle(
-            fontSize: 13,
+            fontSize: 13.5,
             fontWeight: FontWeight.w500,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.neutral50,
+        fillColor: AppColors.surfaceSubtle,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-          borderSide: const BorderSide(color: AppColors.neutral200),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
+          borderSide: const BorderSide(color: AppColors.hairline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
-          borderSide: const BorderSide(color: AppColors.neutral200),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
+          borderSide: const BorderSide(color: AppColors.hairline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           borderSide: const BorderSide(color: AppColors.brandPrimary, width: 1.5),
         ),
         hintStyle: AppTypography.body.copyWith(
@@ -114,7 +116,9 @@ abstract final class AppTheme {
         onSecondary: AppColors.brandDarkPine,
         surface: AppColors.surfaceDark,
         onSurface: AppColors.textDarkPrimary,
-        error: Color(0xFFEF4444),
+        tertiary: AppColors.accentSapphire,
+        onTertiary: Colors.white,
+        error: AppColors.danger,
         onError: Colors.white,
       ),
     );
@@ -174,15 +178,15 @@ abstract final class AppTheme {
         labelStyle: AppTypography.label.copyWith(color: AppColors.textDarkSecondary),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           borderSide: const BorderSide(color: AppColors.hairlineDark),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           borderSide: const BorderSide(color: AppColors.hairlineDark),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           borderSide: const BorderSide(color: AppColors.brandAccentYellow, width: 1.5),
         ),
         hintStyle: AppTypography.body.copyWith(

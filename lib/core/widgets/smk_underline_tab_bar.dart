@@ -23,7 +23,7 @@ class SmkUnderlineTabBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = onDarkHeader
         ? Colors.transparent
-        : (isDark ? AppColors.canvasDark : Colors.white);
+        : (isDark ? AppColors.surfaceDark : AppColors.surfaceCard);
     final activeColor = onDarkHeader
         ? AppColors.brandAccentYellow
         : (isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary);
@@ -68,9 +68,9 @@ class SmkUnderlineTabBar extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: selectedIndex == i ? activeColor : mutedColor,
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: selectedIndex == i
-                              ? FontWeight.w700
+                              ? FontWeight.w600
                               : FontWeight.w500,
                         ),
                       ),
@@ -78,7 +78,7 @@ class SmkUnderlineTabBar extends StatelessWidget {
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       curve: Curves.easeOutCubic,
-                      height: selectedIndex == i ? 3.0 : 1.5,
+                      height: selectedIndex == i ? 2.5 : 1.0,
                       decoration: BoxDecoration(
                         color: selectedIndex == i
                             ? activeColor

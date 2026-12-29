@@ -35,78 +35,43 @@ class _StaticMeshBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (!isDark) {
+      return const ColoredBox(color: AppColors.canvasMobile);
+    }
     return Stack(
       children: [
-        Positioned.fill(
-          child: DecoratedBox(
+        const Positioned.fill(
+          child: ColoredBox(color: AppColors.canvasDark),
+        ),
+        Positioned(
+          top: -72,
+          right: -64,
+          child: Container(
+            width: 220,
+            height: 220,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? const [
-                        Color(0xFF06130E),
-                        Color(0xFF0B1E17),
-                        Color(0xFF071610),
-                      ]
-                    : const [
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFFFFFF),
-                      ],
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  AppColors.brandEmerald.withValues(alpha: 0.10),
+                  AppColors.brandEmerald.withValues(alpha: 0.0),
+                ],
               ),
             ),
           ),
         ),
-        if (isDark) ...[
-          Positioned(
-            top: -72,
-            right: -64,
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.brandEmerald.withValues(alpha: 0.14),
-                    AppColors.brandEmerald.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 120,
-            left: -72,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.brandAccentYellow.withValues(alpha: 0.08),
-                    AppColors.brandAccentYellow.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// Kartu Glassmorphism ringan GPU-friendly dengan gradasi frosted transparan,
-/// border specular putih halus, dan opsi aksen garis kiri semantik (tanpa BackdropFilter berat).
+/// Kartu bersih bertingkat dengan hairline netral dan opsi stripe kiri tipis.
 class GlassContainer extends StatelessWidget {
   const GlassContainer({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.s16),
-    this.borderRadius = AppSpacing.radiusModal,
+    this.borderRadius = AppSpacing.radiusCard,
     this.blurSigma = 14,
     this.fillColor,
     this.borderColor,
@@ -152,26 +117,15 @@ class GlassContainer extends StatelessWidget {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final defaultFill =
-        isDark ? AppColors.glassFillDarkCard : AppColors.glassFillLight;
+        isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
     final baseFill = fillColor == null
         ? defaultFill
         : (isDark && fillColor!.a >= 0.65 && fillColor == Colors.white.withValues(alpha: fillColor!.a)
-            ? AppColors.surfaceElevatedDark.withValues(alpha: 0.92)
-            : (isDark ? AppColors.surfaceDark.withValues(alpha: 0.92) : fillColor!));
+            ? AppColors.surfaceElevatedDark
+            : (isDark ? AppColors.surfaceDark : fillColor!));
     final resolvedBorderColor = isDark
-        ? AppColors.glassBorderDarkCard
-        : (borderColor ?? AppColors.glassBorderLight);
-    final Gradient resolvedGradient = gradient ??
-        LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            baseFill,
-            isDark
-                ? (Color.lerp(baseFill, AppColors.surfaceElevatedDark, 0.35) ?? baseFill)
-                : (Color.lerp(baseFill, Colors.white, 0.22) ?? baseFill),
-          ],
-        );
+        ? AppColors.hairlineDark
+        : (borderColor ?? AppColors.hairline);
 
     return Container(
       decoration: BoxDecoration(
@@ -184,7 +138,8 @@ class GlassContainer extends StatelessWidget {
           color: Colors.transparent,
           child: Ink(
             decoration: BoxDecoration(
-              gradient: resolvedGradient,
+              color: gradient == null ? baseFill : null,
+              gradient: gradient,
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(
                 color: resolvedBorderColor,

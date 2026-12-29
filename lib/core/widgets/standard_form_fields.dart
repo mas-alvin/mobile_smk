@@ -21,10 +21,9 @@ class StandardFormSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -37,7 +36,7 @@ class StandardFormSectionCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.s20),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         border: Border.all(color: borderColor),
         boxShadow: isDark ? const [] : AppSpacing.elevation1,
       ),
@@ -53,7 +52,7 @@ class StandardFormSectionCard extends StatelessWidget {
                   color: isDark
                       ? AppColors.surfaceElevatedDark
                       : AppColors.brandSoft,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
                 ),
                 child: Icon(icon, size: 18, color: iconColor),
               ),
@@ -91,9 +90,94 @@ class StandardFormSectionCard extends StatelessWidget {
   }
 }
 
-/// Blok input teks standar 1-kolom penuh bergaya lembut (borderless pill-fill
-/// saat idle, fokus zamrud halus saat diketik).
-class StandardTextFieldBlock extends StatelessWidget {
+/// Komponen standar dekorasi input Smart SMK dengan label mengambang (*floating label*)
+/// seragam di Login, Edit Biodata, Keamanan Akun, Perizinan, & Modal Form.
+abstract final class SmkInputDecoration {
+  static InputDecoration outlined({
+    required BuildContext context,
+    required String label,
+    String? hint,
+    IconData? prefixIcon,
+    Widget? suffixIcon,
+    String? helperText,
+    bool requiredField = false,
+    EdgeInsetsGeometry? contentPadding,
+    Color? fillColor,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor =
+        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final resolvedFill = fillColor ??
+        (isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceCard);
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
+    final radius = BorderRadius.circular(AppSpacing.radiusInput);
+    final baseBorder = OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: borderColor, width: 1.1),
+    );
+
+    return InputDecoration(
+      label: requiredField
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: Text(label)),
+                const Text(
+                  ' *',
+                  style: TextStyle(
+                    color: AppColors.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            )
+          : null,
+      labelText: requiredField ? null : label,
+      hintText: hint,
+      helperText: helperText,
+      helperStyle: AppTypography.minLabel.copyWith(color: subColor),
+      filled: true,
+      fillColor: resolvedFill,
+      floatingLabelBehavior: FloatingLabelBehavior.auto,
+      contentPadding: contentPadding ??
+          const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s16,
+            vertical: 15,
+          ),
+      prefixIcon: prefixIcon != null
+          ? Icon(prefixIcon, size: 20, color: accentColor)
+          : null,
+      suffixIcon: suffixIcon,
+      labelStyle: AppTypography.label.copyWith(color: subColor),
+      floatingLabelStyle: AppTypography.label.copyWith(
+        color: accentColor,
+        fontWeight: FontWeight.w600,
+      ),
+      hintStyle: AppTypography.body.copyWith(color: subColor),
+      enabledBorder: baseBorder,
+      border: baseBorder,
+      disabledBorder: baseBorder,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: accentColor, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+      ),
+    );
+  }
+}
+
+/// Blok input teks standar 1-kolom dengan floating label yang menyatu dengan gaya Login.
+class StandardTextFieldBlock extends StatefulWidget {
   const StandardTextFieldBlock({
     super.key,
     required this.label,
@@ -128,112 +212,81 @@ class StandardTextFieldBlock extends StatelessWidget {
   final String? helperText;
 
   @override
+  State<StandardTextFieldBlock> createState() => _StandardTextFieldBlockState();
+}
+
+class _StandardTextFieldBlockState extends State<StandardTextFieldBlock> {
+  late bool _obscure;
+
+  @override
+  void initState() {
+    super.initState();
+    _obscure = widget.obscureText;
+  }
+
+  @override
+  void didUpdateWidget(covariant StandardTextFieldBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.obscureText != widget.obscureText) {
+      _obscure = widget.obscureText;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final labelColor =
+    final textColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-    final fillColor = isDark
-        ? AppColors.surfaceElevatedDark
-        : const Color(0xFFF0F2F1);
-    final focusColor =
-        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+
+    Widget? resolvedSuffix;
+    if (widget.obscureText && widget.suffixIcon == null) {
+      resolvedSuffix = IconButton(
+        tooltip: _obscure ? 'Tampilkan sandi' : 'Sembunyikan sandi',
+        onPressed: widget.enabled
+            ? () => setState(() => _obscure = !_obscure)
+            : null,
+        icon: Icon(
+          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          size: 19,
+          color: subColor,
+        ),
+      );
+    } else if (widget.suffixIcon != null) {
+      resolvedSuffix = Icon(widget.suffixIcon, size: 18, color: subColor);
+    }
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  style: AppTypography.label.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: labelColor,
-                  ),
-                ),
-              ),
-              if (requiredField)
-                const Text(
-                  ' *',
-                  style: TextStyle(
-                    color: AppColors.danger,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          TextFormField(
-            controller: controller,
-            enabled: enabled,
-            readOnly: readOnly,
-            obscureText: obscureText,
-            keyboardType: keyboardType,
-            maxLines: maxLines,
-            onTap: onTap,
-            validator: validator,
-            style: AppTypography.body.copyWith(
-              color: labelColor,
-              fontWeight: FontWeight.w500,
-            ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: AppTypography.body.copyWith(color: subColor),
-              helperText: helperText,
-              helperStyle: AppTypography.minLabel.copyWith(color: subColor),
-              filled: true,
-              fillColor: fillColor,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: maxLines > 1 ? 14 : 14,
-              ),
-              prefixIcon: prefixIcon != null
-                  ? Icon(
-                      prefixIcon,
-                      size: 18,
-                      color: isDark
-                          ? AppColors.brandAccentYellow
-                          : AppColors.brandPrimary,
-                    )
-                  : null,
-              suffixIcon: suffixIcon != null
-                  ? Icon(suffixIcon, size: 18, color: subColor)
-                  : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: focusColor, width: 1.4),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide:
-                    const BorderSide(color: AppColors.danger, width: 1.4),
-              ),
-            ),
-          ),
-        ],
+      child: TextFormField(
+        controller: widget.controller,
+        enabled: widget.enabled,
+        readOnly: widget.readOnly,
+        obscureText: widget.obscureText ? _obscure : false,
+        keyboardType: widget.keyboardType,
+        maxLines: widget.obscureText ? 1 : widget.maxLines,
+        onTap: widget.onTap,
+        validator: widget.validator,
+        style: AppTypography.body.copyWith(
+          color: textColor,
+          fontWeight: FontWeight.w500,
+        ),
+        decoration: SmkInputDecoration.outlined(
+          context: context,
+          label: widget.label,
+          hint: widget.hintText,
+          prefixIcon: widget.prefixIcon,
+          suffixIcon: resolvedSuffix,
+          helperText: widget.helperText,
+          requiredField: widget.requiredField,
+        ),
       ),
     );
   }
 }
 
-/// Blok dropdown standar 1-kolom penuh yang seragam dengan `StandardTextFieldBlock`.
+/// Blok dropdown standar 1-kolom dengan floating label yang seragam dengan `StandardTextFieldBlock`.
 class StandardDropdownBlock<T> extends StatelessWidget {
   const StandardDropdownBlock({
     super.key,
@@ -257,64 +310,23 @@ class StandardDropdownBlock<T> extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final labelColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-    final fillColor = isDark
-        ? AppColors.surfaceElevatedDark
-        : const Color(0xFFF0F2F1);
-    final focusColor =
-        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            label,
-            style: AppTypography.label.copyWith(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: labelColor,
-            ),
-          ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<T>(
-            initialValue: value,
-            items: items,
-            onChanged: enabled ? onChanged : null,
-            dropdownColor: isDark ? AppColors.surfaceDark : Colors.white,
-            style: AppTypography.body.copyWith(
-              color: labelColor,
-              fontWeight: FontWeight.w500,
-            ),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: fillColor,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              prefixIcon: prefixIcon != null
-                  ? Icon(
-                      prefixIcon,
-                      size: 18,
-                      color: isDark
-                          ? AppColors.brandAccentYellow
-                          : AppColors.brandPrimary,
-                    )
-                  : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: focusColor, width: 1.4),
-              ),
-            ),
-          ),
-        ],
+      child: DropdownButtonFormField<T>(
+        initialValue: value,
+        items: items,
+        onChanged: enabled ? onChanged : null,
+        dropdownColor: isDark ? AppColors.surfaceDark : AppColors.surfaceCard,
+        style: AppTypography.body.copyWith(
+          color: labelColor,
+          fontWeight: FontWeight.w500,
+        ),
+        decoration: SmkInputDecoration.outlined(
+          context: context,
+          label: label,
+          prefixIcon: prefixIcon,
+        ),
       ),
     );
   }
@@ -351,13 +363,13 @@ class StandardGenderSelector extends StatelessWidget {
       return Expanded(
         child: InkWell(
           onTap: enabled ? () => onChanged(code) : null,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
               border: Border.all(
                 color: border,
                 width: selected ? 1.5 : 0,
@@ -423,7 +435,7 @@ class StandardGenderSelector extends StatelessWidget {
                 'P',
                 'Perempuan',
                 Icons.female_rounded,
-                const Color(0xFF0E7490),
+                AppColors.accentSapphire,
               ),
             ],
           ),

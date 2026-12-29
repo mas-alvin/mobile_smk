@@ -7,6 +7,7 @@ import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
@@ -346,17 +347,16 @@ class _AjukanIzinFormSheetState extends State<_AjukanIzinFormSheet> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.s16),
-                    Text(
-                      'Keterangan / Alasan',
-                      style: AppTypography.label.copyWith(color: titleColor),
-                    ),
-                    const SizedBox(height: AppSpacing.s8),
                     TextFormField(
                       controller: _reasonController,
                       enabled: !_isSubmitting,
                       maxLines: 3,
-                      decoration: const InputDecoration(
-                        hintText: 'Tuliskan kondisi sakit atau keperluan izin siswa...',
+                      decoration: SmkInputDecoration.outlined(
+                        context: context,
+                        label: 'Keterangan / Alasan',
+                        hint: 'Tuliskan kondisi sakit atau keperluan izin siswa...',
+                        prefixIcon: Icons.notes_rounded,
+                        requiredField: true,
                       ),
                       validator: (val) {
                         final clean = (val ?? '').trim();

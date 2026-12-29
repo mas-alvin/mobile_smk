@@ -171,7 +171,7 @@ class SmkRoundedHeader extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      AppColors.brandAccentYellow.withValues(alpha: 0.22),
+                      AppColors.brandAccentYellow.withValues(alpha: 0.13),
                       AppColors.brandAccentYellow.withValues(alpha: 0.0),
                     ],
                   ),

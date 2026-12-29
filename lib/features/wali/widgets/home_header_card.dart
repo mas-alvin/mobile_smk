@@ -35,12 +35,12 @@ class HomeHeaderCardSection extends StatelessWidget {
     final hasUnread = unreadCount > 0;
 
     return SmkRoundedHeader(
-      bottomRadius: 30,
+      bottomRadius: AppSpacing.radiusHeaderBottom,
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + AppSpacing.s12,
         left: AppSpacing.s16,
         right: AppSpacing.s16,
-        bottom: 108,
+        bottom: 100,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,23 +176,23 @@ class SmkStudentIdCard extends StatelessWidget {
 
     return TactilePress(
       onTap: onTap,
-      borderRadius: 18,
+      borderRadius: AppSpacing.radiusCardLarge,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCardLarge),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF156D4A),
-              Color(0xFF0A4932),
-              Color(0xFF062C1E),
+              Color(0xFF146546),
+              Color(0xFF0A4731),
+              Color(0xFF072D20),
             ],
             stops: [0.0, 0.55, 1.0],
           ),
           border: Border.all(
-            color: AppColors.brandAccentYellow.withValues(alpha: 0.48),
-            width: 1.2,
+            color: AppColors.brandAccentYellow.withValues(alpha: 0.42),
+            width: 1.0,
           ),
           boxShadow: AppSpacing.elevation2,
         ),
@@ -251,8 +251,8 @@ class SmkStudentIdCard extends StatelessWidget {
                               style: TextStyle(
                                 color: AppColors.brandAccentYellow,
                                 fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
                               ),
                             ),
                             Text(
@@ -325,7 +325,7 @@ class SmkStudentIdCard extends StatelessWidget {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 height: 1.2,
                               ),
                             ),

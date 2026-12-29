@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/app_shell.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_theme.dart';
+import 'package:mobile_smk/core/utils/prayer_time_calculator.dart';
 import 'package:mobile_smk/core/widgets/colorful_quick_actions_card.dart';
 import 'package:mobile_smk/core/widgets/smk_underline_tab_bar.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
@@ -229,7 +230,8 @@ void main() {
       expect(find.byType(ColorfulQuickActionsCard), findsOneWidget);
       expect(find.byType(HomeBannerCarousel), findsOneWidget);
       expect(find.text('Ajukan Izin'), findsWidgets);
-      expect(find.text('CEK PRESENSI'), findsOneWidget);
+      expect(find.text('Kehadiran Hari Ini • Hadir Tepat Waktu'), findsOneWidget);
+      expect(find.text('Cek Presensi'), findsOneWidget);
       expect(find.text('Jadwal Pelajaran Pekan Ini'), findsOneWidget);
       expect(find.text('Pembimbing & Info Kelas'), findsOneWidget);
 
@@ -276,7 +278,19 @@ void main() {
 
       await tester.tap(find.text('Waktu Azan'));
       await tester.pumpAndSettle();
-      expect(find.text('Pengingat Waktu Azan'), findsOneWidget);
+      expect(find.text('Waktu Azan & Ibadah'), findsOneWidget);
+      expect(find.text('Waktu Shalat Berikutnya'), findsOneWidget);
+      expect(find.text('Catatan Shalat Fardhu (Hari Ini)'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Uji Pengingat Sekarang'),
+        160,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(find.text('Uji Pengingat Sekarang'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Uji Pengingat Sekarang'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Pengingat aktif'), findsOneWidget);
       await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
 
@@ -333,7 +347,9 @@ void main() {
   );
 
   test('AppState.applyPortalPayload & normalisasi HTTPS URL server', () {
-    expect(AppColors.canvasMobile, const Color(0xFFFFFFFF));
+    expect(AppColors.canvasMobile, const Color(0xFFF5F7F5));
+    expect(AppColors.surfaceCard, const Color(0xFFFFFFFF));
+    expect(AppColors.info, const Color(0xFF1D5D8C));
 
     final state = AppState(initialAuthenticated: true);
     state.setApiBaseUrl('smk.sobatpermata.my.id/');
@@ -355,6 +371,19 @@ void main() {
     final prmEmpty = PermissionRequest.fromJson({'id': 'PRM-1'});
     expect(prmEmpty.attachmentName, isEmpty);
     expect(prmEmpty.attachmentUrl, isNull);
+
+    final pamekasanTimes = PrayerTimeCalculator.calculateForDate(
+      date: DateTime(2026, 12, 30),
+      city: PrayerTimeCalculator.presetById('pamekasan'),
+      ihtiyatiMinutes: 2,
+    );
+    expect(pamekasanTimes.length, 7);
+    for (var i = 1; i < pamekasanTimes.length; i++) {
+      expect(
+        pamekasanTimes[i].minuteOfDay,
+        greaterThan(pamekasanTimes[i - 1].minuteOfDay),
+      );
+    }
 
     state.dispose();
   });

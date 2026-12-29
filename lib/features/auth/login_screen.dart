@@ -3,6 +3,7 @@ import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/theme_and_sync_sheets.dart';
 import 'package:mobile_smk/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -164,10 +165,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         autofocus: true,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.done,
-                        decoration: const InputDecoration(
-                          labelText: 'Email Google Terdaftar',
-                          hintText: 'nama@gmail.com',
-                          prefixIcon: Icon(Icons.alternate_email_rounded, size: 18),
+                        decoration: SmkInputDecoration.outlined(
+                          context: ctx,
+                          label: 'Email Google Terdaftar',
+                          hint: 'nama@gmail.com',
+                          prefixIcon: Icons.alternate_email_rounded,
                         ),
                         validator: (val) {
                           final v = (val ?? '').trim();
@@ -297,9 +299,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: urlController,
                         keyboardType: TextInputType.url,
-                        decoration: const InputDecoration(
-                          hintText: 'https://smk.sobatpermata.my.id',
-                          prefixIcon: Icon(Icons.dns_outlined, size: 18),
+                        decoration: SmkInputDecoration.outlined(
+                          context: ctx,
+                          label: 'Alamat Server SMK Pro',
+                          hint: 'https://smk.sobatpermata.my.id',
+                          prefixIcon: Icons.dns_outlined,
                         ),
                         validator: (val) {
                           final v = (val ?? '').trim();
@@ -389,42 +393,13 @@ class _LoginScreenState extends State<LoginScreen> {
     required Color borderColor,
     Widget? suffixIcon,
   }) {
-    final radius = BorderRadius.circular(14);
-    final baseBorder = OutlineInputBorder(
-      borderRadius: radius,
-      borderSide: BorderSide(color: borderColor, width: 1.1),
-    );
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      filled: true,
-      fillColor: fieldFill,
-      floatingLabelBehavior: FloatingLabelBehavior.auto,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s16,
-        vertical: 16,
-      ),
-      prefixIcon: Icon(icon, size: 20, color: accentColor),
+    return SmkInputDecoration.outlined(
+      context: context,
+      label: label,
+      hint: hint.isEmpty ? null : hint,
+      prefixIcon: icon,
       suffixIcon: suffixIcon,
-      labelStyle: AppTypography.label.copyWith(color: subColor),
-      floatingLabelStyle: AppTypography.label.copyWith(
-        color: accentColor,
-        fontWeight: FontWeight.w600,
-      ),
-      enabledBorder: baseBorder,
-      border: baseBorder,
-      focusedBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: accentColor, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: radius,
-        borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
-      ),
+      fillColor: fieldFill,
     );
   }
 
@@ -440,8 +415,8 @@ class _LoginScreenState extends State<LoginScreen> {
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-    final dividerColor = isDark ? AppColors.hairlineDark : AppColors.neutral200;
-    final fieldFill = isDark ? AppColors.surfaceElevatedDark : Colors.white;
+    final dividerColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
+    final fieldFill = isDark ? AppColors.surfaceElevatedDark : AppColors.surfaceSubtle;
     final isBusy = widget.state.isSigningIn;
 
     final Gradient headerGradient = isDark
@@ -584,8 +559,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w600,
                                     letterSpacing: -0.2,
                                   ),
                                 ),
@@ -795,12 +770,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               TactilePress(
                                 enabled: !isBusy,
                                 onTap: isBusy ? null : _submit,
-                                borderRadius: 14,
+                                borderRadius: AppSpacing.radiusInput,
                                 child: Container(
-                                  height: 50,
+                                  height: 48,
                                   decoration: BoxDecoration(
                                     gradient: AppColors.headerEmeraldGradient,
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusInput,
+                                    ),
                                     boxShadow: isDark
                                         ? const []
                                         : AppSpacing.elevation1,
@@ -820,7 +797,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           style: TextStyle(
                                             color: Colors.white,
                                             fontSize: 15,
-                                            fontWeight: FontWeight.w700,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                 ),
@@ -860,12 +837,16 @@ class _LoginScreenState extends State<LoginScreen> {
                               TactilePress(
                                 enabled: !isBusy,
                                 onTap: isBusy ? null : _openGoogleLoginSheet,
-                                borderRadius: 14,
+                                borderRadius: AppSpacing.radiusInput,
                                 child: Container(
                                   height: 48,
                                   decoration: BoxDecoration(
-                                    color: fieldFill,
-                                    borderRadius: BorderRadius.circular(14),
+                                    color: isDark
+                                        ? AppColors.surfaceElevatedDark
+                                        : AppColors.surfaceCard,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusInput,
+                                    ),
                                     border: Border.all(color: dividerColor),
                                     boxShadow: isDark
                                         ? const []

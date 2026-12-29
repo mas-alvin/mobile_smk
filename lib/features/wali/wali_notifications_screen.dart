@@ -229,28 +229,6 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                         'Tandai Dibaca',
                         style: TextStyle(fontSize: 12),
                       ),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.24),
-                        ),
-                      ),
-                      child: const Text(
-                        'Bot Aktif',
-                        style: TextStyle(
-                          color: AppColors.brandAccentYellow,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ),
                 ],
               ),
@@ -378,7 +356,7 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                 accentColor: switch (items[i].category) {
                   NotificationCategory.terlambat => AppColors.warning,
                   NotificationCategory.tidakHadir => AppColors.danger,
-                  NotificationCategory.perizinan => const Color(0xFF2563EB),
+                  NotificationCategory.perizinan => AppColors.accentSapphire,
                   _ => AppColors.success,
                 },
                 isUnread: items[i].isUnread,
@@ -434,7 +412,7 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
     }
 
     final canvasBg =
-        isDark ? AppColors.canvasDark : const Color(0xFFF8FAFC);
+        isDark ? AppColors.canvasDark : AppColors.canvasMobile;
     final bubbleSurface =
         isDark ? AppColors.surfaceElevatedDark : Colors.white;
     final composerBg = isDark ? AppColors.surfaceDark : Colors.white;
@@ -526,13 +504,6 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                       children: [
                         for (final prompt in quickPrompts) ...[
                           ActionChip(
-                            avatar: Icon(
-                              Icons.auto_awesome_rounded,
-                              size: 14,
-                              color: isDark
-                                  ? AppColors.brandAccentYellow
-                                  : AppColors.brandPrimary,
-                            ),
                             label: Text(
                               prompt,
                               style: AppTypography.caption.copyWith(
@@ -544,7 +515,7 @@ class _WaliNotificationsScreenState extends State<WaliNotificationsScreen> {
                             ),
                             backgroundColor: isDark
                                 ? AppColors.surfaceElevatedDark
-                                : AppColors.neutral50,
+                                : AppColors.surfaceSubtle,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999),
                             ),

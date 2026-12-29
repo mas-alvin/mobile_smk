@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
+import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/features/wali/wali_biodata_screen.dart';
@@ -74,26 +75,11 @@ class WaliHomeScreen extends StatelessWidget {
                   bottom: 0,
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: isDark
-                            ? [
-                                AppColors.canvasDark,
-                                AppColors.canvasDark,
-                                AppColors.canvasDark,
-                                AppColors.canvasDark,
-                              ]
-                            : [
-                                Colors.white,
-                                Colors.white.withValues(alpha: 0.94),
-                                Colors.white,
-                                Colors.white,
-                              ],
-                        stops: const [0.0, 0.20, 0.52, 1.0],
-                      ),
+                      color: isDark
+                          ? AppColors.canvasDark
+                          : AppColors.canvasMobile,
                       borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(28),
+                        top: Radius.circular(AppSpacing.radiusHeaderBottom),
                       ),
                     ),
                   ),
@@ -130,25 +116,35 @@ class WaliHomeScreen extends StatelessWidget {
                         const SizedBox(height: AppSpacing.s12),
                         HomeQuickActions(state: state).animateStaggered(1),
                         const SizedBox(height: AppSpacing.s12),
-                        HomeBannerCarousel(state: state).animateStaggered(2),
+                        _TodayAttendanceStrip(
+                          student: student,
+                          isDark: isDark,
+                          onTapHistory: () => state.setWaliTabIndex(1),
+                          onTapPermission: () =>
+                              showAjukanIzinSheet(context, state),
+                        ).animateStaggered(2),
+                        const SizedBox(height: AppSpacing.s12),
+                        HomeBannerCarousel(state: state).animateStaggered(3),
                         const SizedBox(height: AppSpacing.s20),
 
-                        // Bagian Bawah Baru #1: Jadwal Pelajaran Pekan Ini (Swipeable Card Strip)
+                        // Bagian Bawah #1: Jadwal Pelajaran Pekan Ini
                         Row(
                           children: [
                             Container(
                               width: 26,
                               height: 26,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF2563EB)
+                                color: AppColors.accentSapphire
                                     .withValues(alpha: isDark ? 0.24 : 0.12),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusBadge + 2,
+                                ),
                               ),
                               child: Icon(
                                 Icons.menu_book_rounded,
                                 color: isDark
                                     ? AppColors.brandAccentYellow
-                                    : const Color(0xFF2563EB),
+                                    : AppColors.accentSapphire,
                                 size: 15,
                               ),
                             ),
@@ -235,8 +231,8 @@ class WaliHomeScreen extends StatelessWidget {
                                 title: 'Wali Kelas',
                                 personName: student.homeroomTeacher,
                                 subtitle: student.rombel,
-                                icon: Icons.co_present_rounded,
-                                accentColor: const Color(0xFF048743),
+                                icon: Icons.co_present_outlined,
+                                accentColor: AppColors.brandPrimary,
                                 isDark: isDark,
                                 onTap: () => state.openAcademicSubTab(0),
                               ),
@@ -247,8 +243,8 @@ class WaliHomeScreen extends StatelessWidget {
                                 title: 'Konselor BK',
                                 personName: student.bkCounselor,
                                 subtitle: 'Bimbingan Siswa',
-                                icon: Icons.volunteer_activism_rounded,
-                                accentColor: const Color(0xFF2563EB),
+                                icon: Icons.volunteer_activism_outlined,
+                                accentColor: AppColors.accentSapphire,
                                 isDark: isDark,
                                 onTap: () => state.openAmtAgent(subTab: 1),
                               ),
@@ -256,7 +252,7 @@ class WaliHomeScreen extends StatelessWidget {
                           ],
                         ).animateStaggered(6),
 
-                        // Bagian Bawah Baru #3: Agenda Sekolah Terdekat (jika ada di Kalender Akademik)
+                        // Bagian Bawah #3: Agenda Sekolah Terdekat
                         if (events.isNotEmpty) ...[
                           const SizedBox(height: AppSpacing.s20),
                           Row(
@@ -265,15 +261,17 @@ class WaliHomeScreen extends StatelessWidget {
                                 width: 26,
                                 height: 26,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF7C3AED)
+                                  color: AppColors.brandAccentYellowDeep
                                       .withValues(alpha: isDark ? 0.24 : 0.12),
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusBadge + 2,
+                                  ),
                                 ),
                                 child: Icon(
                                   Icons.event_available_rounded,
                                   color: isDark
                                       ? AppColors.brandAccentYellow
-                                      : const Color(0xFF7C3AED),
+                                      : AppColors.brandAccentGoldText,
                                   size: 15,
                                 ),
                               ),
@@ -318,6 +316,99 @@ class WaliHomeScreen extends StatelessWidget {
   }
 }
 
+class _TodayAttendanceStrip extends StatelessWidget {
+  const _TodayAttendanceStrip({
+    required this.student,
+    required this.isDark,
+    required this.onTapHistory,
+    required this.onTapPermission,
+  });
+
+  final StudentProfile student;
+  final bool isDark;
+  final VoidCallback onTapHistory;
+  final VoidCallback onTapPermission;
+
+  @override
+  Widget build(BuildContext context) {
+    final present = student.isPresentToday;
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final tone = present ? AppColors.success : AppColors.warning;
+    final toneBg = present ? AppColors.successBg : AppColors.warningBg;
+
+    return TactilePress(
+      onTap: present ? onTapHistory : onTapPermission,
+      borderRadius: AppSpacing.radiusCard,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: present
+            ? AppDecorations.cleanCard(isDark: isDark)
+            : AppDecorations.softTintedCard(accent: tone, isDark: isDark),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isDark ? tone.withValues(alpha: 0.22) : toneBg,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
+              ),
+              child: Icon(
+                present
+                    ? Icons.verified_user_outlined
+                    : Icons.schedule_outlined,
+                size: 19,
+                color: isDark ? AppColors.brandAccentYellow : tone,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Kehadiran Hari Ini • ${student.todayStatus}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.title.copyWith(
+                      fontSize: 13.5,
+                      color: titleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    present
+                        ? 'Tercatat ${student.todayTimeWib} • ${student.gateName}'
+                        : '${student.todayTimeWib} • Ketuk untuk ajukan izin bila berhalangan',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(
+                      color: subColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Text(
+              present ? 'Riwayat' : 'Izin',
+              style: AppTypography.label.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.brandAccentYellow : tone,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ScheduleHighlightCard extends StatelessWidget {
   const _ScheduleHighlightCard({
     required this.item,
@@ -333,7 +424,7 @@ class _ScheduleHighlightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFF2563EB);
+    const accent = AppColors.accentSapphire;
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -341,14 +432,11 @@ class _ScheduleHighlightCard extends StatelessWidget {
 
     return TactilePress(
       onTap: onTap,
-      borderRadius: 18,
+      borderRadius: AppSpacing.radiusCard,
       child: Container(
         width: 220,
         padding: const EdgeInsets.all(14),
-        decoration: AppDecorations.softTintedCard(
-          accent: accent,
-          isDark: isDark,
-        ),
+        decoration: AppDecorations.cleanCard(isDark: isDark),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -361,8 +449,10 @@ class _ScheduleHighlightCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.24 : 0.12),
-                      borderRadius: BorderRadius.circular(999),
+                      color: accent.withValues(alpha: isDark ? 0.24 : 0.10),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusBadge,
+                      ),
                     ),
                     child: Text(
                       '${item.day} • ${item.jpSlot}',
@@ -370,8 +460,8 @@ class _ScheduleHighlightCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: isDark ? AppColors.brandAccentYellow : accent,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -454,13 +544,10 @@ class _MentorBentoTile extends StatelessWidget {
 
     return TactilePress(
       onTap: onTap,
-      borderRadius: 18,
+      borderRadius: AppSpacing.radiusCard,
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: AppDecorations.softTintedCard(
-          accent: accentColor,
-          isDark: isDark,
-        ),
+        decoration: AppDecorations.cleanCard(isDark: isDark),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -470,8 +557,8 @@ class _MentorBentoTile extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: isDark ? 0.24 : 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    color: accentColor.withValues(alpha: isDark ? 0.22 : 0.10),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
                   ),
                   child: Icon(
                     icon,
@@ -543,32 +630,29 @@ class _AgendaEventStrip extends StatelessWidget {
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
     final accent = switch (event.category.toLowerCase()) {
       'libur' => AppColors.danger,
-      'ujian' => const Color(0xFFD97706),
-      'pkl' => const Color(0xFF2563EB),
-      _ => AppColors.brandEmerald,
+      'ujian' => AppColors.brandAccentGoldText,
+      'pkl' => AppColors.accentSapphire,
+      _ => AppColors.brandPrimary,
     };
 
     return TactilePress(
       onTap: onTap,
-      borderRadius: 18,
+      borderRadius: AppSpacing.radiusCard,
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: AppDecorations.softTintedCard(
-          accent: accent,
-          isDark: isDark,
-        ),
+        decoration: AppDecorations.cleanCard(isDark: isDark),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: isDark ? 0.24 : 0.12),
-                borderRadius: BorderRadius.circular(12),
+                color: accent.withValues(alpha: isDark ? 0.22 : 0.10),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
               ),
               child: Icon(
                 Icons.calendar_today_rounded,
-                size: 19,
+                size: 18,
                 color: isDark ? AppColors.brandAccentYellow : accent,
               ),
             ),
@@ -604,15 +688,15 @@ class _AgendaEventStrip extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: isDark ? 0.24 : 0.10),
-                borderRadius: BorderRadius.circular(999),
+                color: accent.withValues(alpha: isDark ? 0.22 : 0.10),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusBadge),
               ),
               child: Text(
                 event.category,
                 style: TextStyle(
                   color: isDark ? AppColors.brandAccentYellow : accent,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

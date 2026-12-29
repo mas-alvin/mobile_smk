@@ -23,10 +23,9 @@ class TeacherProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final teacher = state.activeTeacher;
-    final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? AppColors.hairlineDark
-        : AppColors.neutral200.withValues(alpha: 0.72);
+    final cardBg = isDark ? AppColors.surfaceDark : AppColors.surfaceCard;
+    final borderColor =
+        isDark ? AppColors.hairlineDark : AppColors.hairline;
     final titleColor =
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final subColor =
@@ -64,12 +63,12 @@ class TeacherProfileScreen extends StatelessWidget {
               children: [
                 TactilePress(
                   onTap: openOverview,
-                  borderRadius: 18,
+                  borderRadius: AppSpacing.radiusCard,
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: cardBg,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
                       border: Border.all(color: borderColor),
                       boxShadow: isDark ? const [] : AppSpacing.elevation1,
                     ),

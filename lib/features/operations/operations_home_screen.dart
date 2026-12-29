@@ -82,14 +82,18 @@ class OperationsHomeScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusButton,
+                          ),
                           border: Border.all(
                             color: AppColors.brandAccentYellow,
                             width: 1.4,
                           ),
                         ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusBadge + 2,
+                          ),
                           child: StudentPhotoImage(
                             photoUrl: profile.photoUrl,
                             cacheWidth: 160,
@@ -279,8 +283,8 @@ class OperationsHomeScreen extends StatelessWidget {
                                 '${summary.presentTeachersToday}/${summary.totalTeachers}',
                             subLabel:
                                 '${summary.totalStaff} staf kependidikan aktif',
-                            icon: Icons.co_present_rounded,
-                            accent: const Color(0xFF0D9488),
+                            icon: Icons.co_present_outlined,
+                            accent: AppColors.brandEmerald,
                             isDark: isDark,
                           ),
                         ),
@@ -291,10 +295,11 @@ class OperationsHomeScreen extends StatelessWidget {
                             value: '${summary.pendingPermits} Baru',
                             subLabel:
                                 '${summary.approvedPermits} izin sudah disetujui',
-                            icon: Icons.assignment_turned_in_rounded,
+                            icon: Icons.assignment_turned_in_outlined,
                             accent: summary.pendingPermits > 0
                                 ? AppColors.warning
                                 : AppColors.success,
+                            emphasizeNotice: summary.pendingPermits > 0,
                             isDark: isDark,
                           ),
                         ),
@@ -349,7 +354,7 @@ class OperationsHomeScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                           child: TactilePress(
                             onTap: () => onOpenMonitor?.call(1),
-                            borderRadius: 18,
+                            borderRadius: AppSpacing.radiusCard,
                             child: Container(
                               padding: const EdgeInsets.all(AppSpacing.s16),
                               decoration: AppDecorations.softTintedCard(
@@ -420,10 +425,9 @@ class OperationsHomeScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: AppSpacing.s8),
                           child: Container(
                             padding: const EdgeInsets.all(AppSpacing.s12),
-                            decoration: AppDecorations.softTintedCard(
-                              accent: AppColors.info,
+                            decoration: AppDecorations.cleanCard(
                               isDark: isDark,
-                              radius: 16,
+                              radius: AppSpacing.radiusCard,
                             ),
                             child: Row(
                               children: [
@@ -495,11 +499,10 @@ class OperationsHomeScreen extends StatelessWidget {
         QuickActionItem(
           icon: Icons.assignment_turned_in_rounded,
           label: 'Setujui Izin',
-          accentColor: const Color(0xFFEE4D2D),
-          secondaryColor: const Color(0xFFFF7337),
+          accentColor: AppColors.brandPrimary,
           style: QuickActionStyle.solidGradient,
-          badgeText: pending > 0 ? '$pending BARU' : null,
-          badgeColor: const Color(0xFFB91C1C),
+          badgeText: pending > 0 ? '$pending' : null,
+          badgeColor: AppColors.accentTerracotta,
           onTap: () => onOpenMonitor?.call(1),
         ),
       );
@@ -508,11 +511,10 @@ class OperationsHomeScreen extends StatelessWidget {
     if (caps.canViewLiveGateFeed) {
       actions.add(
         QuickActionItem(
-          icon: Icons.sensors_rounded,
+          icon: Icons.sensors_outlined,
           label: 'Feed Gerbang',
-          accentColor: const Color(0xFF00897B),
-          style: QuickActionStyle.cleanOutlined,
-          topRightDotColor: const Color(0xFF10B981),
+          accentColor: AppColors.brandEmerald,
+          style: QuickActionStyle.softTinted,
           onTap: () => onOpenMonitor?.call(0),
         ),
       );
@@ -521,9 +523,9 @@ class OperationsHomeScreen extends StatelessWidget {
     if (caps.canViewTeachingJournals) {
       actions.add(
         QuickActionItem(
-          icon: Icons.fact_check_rounded,
+          icon: Icons.fact_check_outlined,
           label: 'Jurnal KBM',
-          accentColor: const Color(0xFF2563EB),
+          accentColor: AppColors.accentSapphire,
           style: QuickActionStyle.softTinted,
           onTap: () => onOpenJournals?.call(),
         ),
@@ -533,10 +535,10 @@ class OperationsHomeScreen extends StatelessWidget {
     if (caps.canViewLabelRecap) {
       actions.add(
         QuickActionItem(
-          icon: Icons.label_important_rounded,
+          icon: Icons.label_important_outlined,
           label: 'Rekap Label',
-          accentColor: const Color(0xFF7C3AED),
-          style: QuickActionStyle.softTinted,
+          accentColor: AppColors.accentSapphire,
+          style: QuickActionStyle.cleanOutlined,
           onTap: () => Navigator.of(context).push(
             SmoothPageRoute<void>(
               builder: (_) => TeacherLabelRecapScreen(state: state),
@@ -551,7 +553,7 @@ class OperationsHomeScreen extends StatelessWidget {
         QuickActionItem(
           icon: Icons.fingerprint_rounded,
           label: 'Tap Saya',
-          accentColor: const Color(0xFF0D9488),
+          accentColor: AppColors.brandPrimary,
           style: QuickActionStyle.cleanOutlined,
           onTap: onOpenPersonalAttendance!,
         ),
@@ -562,9 +564,8 @@ class OperationsHomeScreen extends StatelessWidget {
       QuickActionItem(
         icon: Icons.edit_note_rounded,
         label: 'Edit Biodata',
-        accentColor: const Color(0xFFD97706),
-        secondaryColor: const Color(0xFFF59E0B),
-        style: QuickActionStyle.solidGradient,
+        accentColor: AppColors.brandAccentGoldText,
+        style: QuickActionStyle.softTinted,
         onTap: () => Navigator.of(context).push(
           SmoothPageRoute<void>(
             builder: (_) => TeacherBiodataScreen(
@@ -575,10 +576,10 @@ class OperationsHomeScreen extends StatelessWidget {
         ),
       ),
       QuickActionItem(
-        icon: Icons.explore_rounded,
+        icon: Icons.explore_outlined,
         label: 'Kompas Kiblat',
-        accentColor: const Color(0xFF7C3AED),
-        style: QuickActionStyle.softTinted,
+        accentColor: AppColors.brandEmerald,
+        style: QuickActionStyle.cleanOutlined,
         onTap: () => Navigator.of(context).push(
           SmoothPageRoute<void>(
             builder: (_) => const QiblaCompassScreen(),
@@ -586,13 +587,10 @@ class OperationsHomeScreen extends StatelessWidget {
         ),
       ),
       QuickActionItem(
-        icon: Icons.mosque_rounded,
+        icon: Icons.mosque_outlined,
         label: 'Waktu Azan',
-        accentColor: const Color(0xFFE11D48),
-        secondaryColor: const Color(0xFFF43F5E),
-        style: QuickActionStyle.solidGradient,
-        badgeText: '5 WAKTU',
-        badgeColor: const Color(0xFF881337),
+        accentColor: AppColors.brandAccentGoldText,
+        style: QuickActionStyle.cleanOutlined,
         onTap: () => Navigator.of(context).push(
           SmoothPageRoute<void>(
             builder: (_) => const AdzanScheduleScreen(),
@@ -613,6 +611,7 @@ class _OpsKpiCard extends StatelessWidget {
     required this.icon,
     required this.accent,
     required this.isDark,
+    this.emphasizeNotice = false,
   });
 
   final String label;
@@ -621,16 +620,19 @@ class _OpsKpiCard extends StatelessWidget {
   final IconData icon;
   final Color accent;
   final bool isDark;
+  final bool emphasizeNotice;
 
   @override
   Widget build(BuildContext context) {
     final resolvedAccent = isDark ? AppColors.brandAccentYellow : accent;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s16),
-      decoration: AppDecorations.softTintedCard(
-        accent: accent,
-        isDark: isDark,
-      ),
+      decoration: emphasizeNotice
+          ? AppDecorations.softTintedCard(
+              accent: accent,
+              isDark: isDark,
+            )
+          : AppDecorations.cleanCard(isDark: isDark),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -638,19 +640,18 @@ class _OpsKpiCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.s8),
           Text(
             value,
-            style: AppTypography.h2.copyWith(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
+            style: AppTypography.metricValue.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
               color:
                   isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
-              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
             style: AppTypography.label.copyWith(
-              fontSize: 12,
+              fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: isDark
                   ? AppColors.textDarkPrimary
