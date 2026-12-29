@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
@@ -23,6 +25,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _fade;
   late final Animation<double> _scale;
+  Timer? _finishTimer;
 
   @override
   void initState() {
@@ -39,13 +42,14 @@ class _SplashScreenState extends State<SplashScreen>
     _scale = Tween<double>(begin: 0.92, end: 1.0).animate(curved);
     _controller.forward();
 
-    Future<void>.delayed(widget.duration, () {
+    _finishTimer = Timer(widget.duration, () {
       if (mounted) widget.onFinished();
     });
   }
 
   @override
   void dispose() {
+    _finishTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

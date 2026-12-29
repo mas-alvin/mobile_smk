@@ -61,6 +61,10 @@ void main() {
       expect(prefs.getBool('smk_onboarding_seen_v1'), isTrue);
 
       expect(find.text('Masuk Akun'), findsOneWidget);
+      expect(
+        find.text('Masuk satu pintu • Siswa, Guru, Staf & Admin'),
+        findsOneWidget,
+      );
       expect(find.text('NISN / NIP / Email'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.text('Tema'), findsOneWidget);
@@ -237,6 +241,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Tanggal Lahir (YYYY-MM-DD)'),
         100,
+        scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
       final tempatLahirY = tester.getTopLeft(find.text('Tempat Lahir')).dy;
@@ -309,7 +314,7 @@ void main() {
 
       await tester.tap(find.text('Keamanan Akun & Kata Sandi'));
       await tester.pumpAndSettle();
-      expect(find.text('Keamanan Akun'), findsOneWidget);
+      expect(find.text('Keamanan Akun'), findsWidgets);
       expect(find.text('Identitas Masuk'), findsOneWidget);
       await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
@@ -353,4 +358,79 @@ void main() {
 
     state.dispose();
   });
+
+  testWidgets(
+    'Single-door dynamic UI untuk peran Staf & Tendik (tab Beranda, Pantau, Presensi, Akun)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({
+        'smk_onboarding_seen_v1': true,
+        'smk_auth_token': 'tok_staff_demo',
+        'smk_user_role': 'staff',
+        'smk_last_synced_at': '07:15 WIB',
+      });
+
+      await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      // Tab dinamis untuk Staf: Beranda, Pantau, Presensi, Akun (tanpa Jurnal)
+      expect(find.byTooltip('Beranda'), findsOneWidget);
+      expect(find.byTooltip('Pantau'), findsOneWidget);
+      expect(find.byTooltip('Presensi'), findsOneWidget);
+      expect(find.byTooltip('Akun'), findsOneWidget);
+      expect(find.byTooltip('Jurnal'), findsNothing);
+
+      await tester.tap(find.byTooltip('Pantau'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pantau Sekolah'), findsOneWidget);
+      expect(find.text('Feed Gerbang'), findsWidgets);
+      expect(find.text('Persetujuan Izin'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Presensi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Presensi Gerbang Staf'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Akun Staf'), findsOneWidget);
+      expect(find.text('Keamanan Akun & Kata Sandi'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Single-door dynamic UI untuk peran Administrator (tab Beranda, Jurnal, Pantau, Akun)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({
+        'smk_onboarding_seen_v1': true,
+        'smk_auth_token': 'tok_admin_demo',
+        'smk_user_role': 'admin',
+        'smk_last_synced_at': '07:20 WIB',
+      });
+
+      await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      // Tab dinamis untuk Admin user-only: Beranda, Jurnal, Pantau, Akun (tanpa Presensi pribadi)
+      expect(find.byTooltip('Beranda'), findsOneWidget);
+      expect(find.byTooltip('Jurnal'), findsOneWidget);
+      expect(find.byTooltip('Pantau'), findsOneWidget);
+      expect(find.byTooltip('Akun'), findsOneWidget);
+      expect(find.byTooltip('Presensi'), findsNothing);
+
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Akun Admin'), findsOneWidget);
+    },
+  );
 }

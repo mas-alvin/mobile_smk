@@ -46,16 +46,26 @@ class _TeacherBiodataScreenState extends State<TeacherBiodataScreen> {
   @override
   void initState() {
     super.initState();
+    final isOps = widget.state.isOperationsRole;
+    final op = widget.state.activeOperationsProfile;
     final t = widget.state.activeTeacher;
-    _fullNameCtrl = TextEditingController(text: t.name == '-' ? '' : t.name);
-    _birthPlaceCtrl = TextEditingController(text: t.birthPlace);
-    _birthDateCtrl = TextEditingController(text: _cleanIsoDate(t.birthDate));
-    _phoneCtrl = TextEditingController(text: t.phone);
+    final initName = isOps ? op.name : t.name;
+    final initBirthPlace = isOps ? op.birthPlace : t.birthPlace;
+    final initBirthDate = isOps ? op.birthDate : t.birthDate;
+    final initPhone = isOps ? op.phone : t.phone;
+    final initEducation = isOps ? op.education : t.education;
+    final initAddress = isOps ? op.address : t.address;
+    final initGender = isOps ? op.gender : t.gender;
+    _fullNameCtrl =
+        TextEditingController(text: initName == '-' ? '' : initName);
+    _birthPlaceCtrl = TextEditingController(text: initBirthPlace);
+    _birthDateCtrl = TextEditingController(text: _cleanIsoDate(initBirthDate));
+    _phoneCtrl = TextEditingController(text: initPhone);
     _educationCtrl = TextEditingController(
-      text: t.education == '-' ? '' : t.education,
+      text: initEducation == '-' ? '' : initEducation,
     );
-    _addressCtrl = TextEditingController(text: t.address);
-    _gender = _normalizeGender(t.gender);
+    _addressCtrl = TextEditingController(text: initAddress);
+    _gender = _normalizeGender(initGender);
     _syncFromBackend();
   }
 
@@ -177,8 +187,10 @@ class _TeacherBiodataScreenState extends State<TeacherBiodataScreen> {
 
     await showSuccessLottieDialog(
       context,
-      title: 'Profil Guru Disimpan',
-      subtitle: 'Biodata & foto profil guru berhasil disinkronkan ke server.',
+      title: widget.state.isOperationsRole
+          ? 'Profil Akun Disimpan'
+          : 'Profil Guru Disimpan',
+      subtitle: 'Biodata & foto profil berhasil disinkronkan ke server.',
     );
     if (mounted) Navigator.pop(context);
   }
@@ -186,7 +198,16 @@ class _TeacherBiodataScreenState extends State<TeacherBiodataScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isOps = widget.state.isOperationsRole;
+    final op = widget.state.activeOperationsProfile;
     final t = widget.state.activeTeacher;
+    final displayName = isOps ? op.name : t.name;
+    final displayPhoto = isOps ? op.photoUrl : t.photoUrl;
+    final displayNip = isOps ? op.nip : t.nip;
+    final displayUnit = isOps ? op.unit : t.unit;
+    final subIdentityLabel = isOps && !op.hasPersonRecord
+        ? '${op.username.isNotEmpty ? op.username : op.email} • $displayUnit'
+        : 'NIP $displayNip • $displayUnit';
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
@@ -211,8 +232,8 @@ class _TeacherBiodataScreenState extends State<TeacherBiodataScreen> {
                   children: [
                     ProfileCoverAvatarHeader(
                       heroTag: widget.heroTag,
-                      displayName: t.name,
-                      photoUrl: _photoBase64 ?? t.photoUrl,
+                      displayName: displayName,
+                      photoUrl: _photoBase64 ?? displayPhoto,
                       isFullBleed: false,
                       showBackOnCover: false,
                       onTapEditPhoto: _isSaving ? null : _pickPhoto,
@@ -222,7 +243,7 @@ class _TeacherBiodataScreenState extends State<TeacherBiodataScreen> {
                       padding:
                           const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
                       child: Text(
-                        'NIP ${t.nip} • ${t.unit}',
+                        subIdentityLabel,
                         textAlign: TextAlign.center,
                         style: AppTypography.caption.copyWith(
                           color: isDark
@@ -353,48 +374,98 @@ class _TeacherBiodataScreenState extends State<TeacherBiodataScreen> {
                             const SizedBox(height: AppSpacing.s16),
                             StandardFormSectionCard(
                               title: 'Data Kepegawaian & Sistem',
-                              subtitle:
-                                  'Informasi jabatan dan akun guru dari database.',
+                              subtitle: isOps
+                                  ? 'Informasi peran dan akun dari database.'
+                                  : 'Informasi jabatan dan akun guru dari database.',
                               icon: Icons.work_history_outlined,
                               children: [
                                 StandardReadOnlyInfoList(
-                                  rows: [
-                                    (
-                                      label: 'NIP / NIY',
-                                      value: t.nip,
-                                      mono: true,
-                                    ),
-                                    (
-                                      label: 'Jabatan',
-                                      value: t.roleTitle,
-                                      mono: false,
-                                    ),
-                                    (
-                                      label: 'Mata Pelajaran Utama',
-                                      value: t.mainSubject,
-                                      mono: false,
-                                    ),
-                                    (
-                                      label: 'Unit Tugas',
-                                      value: t.unit,
-                                      mono: false,
-                                    ),
-                                    (
-                                      label: 'Status Kepegawaian',
-                                      value: t.employmentStatus,
-                                      mono: false,
-                                    ),
-                                    (
-                                      label: 'UID Kartu RFID',
-                                      value: t.rfidUid,
-                                      mono: true,
-                                    ),
-                                    (
-                                      label: 'Akun SSO',
-                                      value: t.ssoAccount,
-                                      mono: false,
-                                    ),
-                                  ],
+                                  rows: isOps
+                                      ? [
+                                          (
+                                            label: op.hasPersonRecord
+                                                ? 'NIP / NIY'
+                                                : 'Username',
+                                            value: op.hasPersonRecord
+                                                ? op.nip
+                                                : (op.username.isNotEmpty
+                                                    ? op.username
+                                                    : '-'),
+                                            mono: true,
+                                          ),
+                                          (
+                                            label: 'Peran Portal',
+                                            value: op.roleLabel,
+                                            mono: false,
+                                          ),
+                                          (
+                                            label: 'Jabatan / Posisi',
+                                            value: op.positionTitle,
+                                            mono: false,
+                                          ),
+                                          (
+                                            label: 'Unit Kerja',
+                                            value: op.workUnit,
+                                            mono: false,
+                                          ),
+                                          (
+                                            label: 'Penempatan Kampus',
+                                            value: op.campusLocation,
+                                            mono: false,
+                                          ),
+                                          if (op.hasPersonRecord)
+                                            (
+                                              label: 'UID Kartu RFID',
+                                              value: op.rfidUid,
+                                              mono: true,
+                                            ),
+                                          (
+                                            label: 'Akun SSO / Email',
+                                            value: op.email.isNotEmpty
+                                                ? op.email
+                                                : (op.username.isNotEmpty
+                                                    ? op.username
+                                                    : '-'),
+                                            mono: false,
+                                          ),
+                                        ]
+                                      : [
+                                          (
+                                            label: 'NIP / NIY',
+                                            value: t.nip,
+                                            mono: true,
+                                          ),
+                                          (
+                                            label: 'Jabatan',
+                                            value: t.roleTitle,
+                                            mono: false,
+                                          ),
+                                          (
+                                            label: 'Mata Pelajaran Utama',
+                                            value: t.mainSubject,
+                                            mono: false,
+                                          ),
+                                          (
+                                            label: 'Unit Tugas',
+                                            value: t.unit,
+                                            mono: false,
+                                          ),
+                                          (
+                                            label: 'Status Kepegawaian',
+                                            value: t.employmentStatus,
+                                            mono: false,
+                                          ),
+                                          (
+                                            label: 'UID Kartu RFID',
+                                            value: t.rfidUid,
+                                            mono: true,
+                                          ),
+                                          (
+                                            label: 'Akun SSO',
+                                            value: t.ssoAccount,
+                                            mono: false,
+                                          ),
+                                        ],
                                 ),
                               ],
                             ).animateStaggered(3),

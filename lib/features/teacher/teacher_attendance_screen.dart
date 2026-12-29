@@ -25,7 +25,14 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isOps = widget.state.isOperationsRole;
+    final op = widget.state.activeOperationsProfile;
     final teacher = widget.state.activeTeacher;
+    final personName = isOps ? op.name : teacher.name;
+    final personUnit = isOps ? op.unit : teacher.unit;
+    final personRfid = isOps ? op.rfidUid : teacher.rfidUid;
+    final todayStatus = isOps ? op.todayStatus : teacher.todayStatus;
+    final todayTimeWib = isOps ? op.todayTimeWib : teacher.todayTimeWib;
     final logs = widget.state.teacherGateLogs;
     final isInitialLoading = widget.state.isLoading && logs.isEmpty;
     final hasError = widget.state.lastSyncError != null && logs.isEmpty;
@@ -68,9 +75,11 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Presensi Gerbang Guru',
-                            style: TextStyle(
+                          Text(
+                            isOps
+                                ? 'Presensi Gerbang Staf'
+                                : 'Presensi Gerbang Guru',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
@@ -78,7 +87,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${teacher.name} • ${teacher.unit}',
+                            '$personName • $personUnit',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -116,7 +125,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              teacher.todayStatus,
+                              todayStatus,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -125,7 +134,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'UID RFID: ${teacher.rfidUid}',
+                              'UID RFID: $personRfid',
                               style: TextStyle(
                                 color: AppColors.brandAccentYellow
                                     .withValues(alpha: 0.92),
@@ -139,7 +148,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                         ),
                       ),
                       StatusBadge(
-                        label: teacher.todayTimeWib,
+                        label: todayTimeWib,
                         textColor: AppColors.brandDarkPine,
                         backgroundColor: AppColors.brandAccentYellow,
                         isMono: true,
@@ -161,7 +170,9 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SectionHeader(
-                  title: 'Riwayat Tap Gerbang Guru',
+                  title: isOps
+                      ? 'Riwayat Tap Gerbang'
+                      : 'Riwayat Tap Gerbang Guru',
                   actionLabel: 'Segarkan',
                   onActionTap: widget.state.syncFromServer,
                 ),

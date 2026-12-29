@@ -140,6 +140,31 @@ class SmkApiService {
     );
   }
 
+  Future<Map<String, dynamic>> fetchOperationsOverview({required String token}) {
+    return _request(
+      method: 'GET',
+      path: '/api/mobile/v1/operations/overview',
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> decidePermission({
+    required String token,
+    required int permissionId,
+    required String status,
+    String? notes,
+  }) {
+    return _request(
+      method: 'POST',
+      path: '/api/mobile/v1/permissions/$permissionId/decide',
+      token: token,
+      body: {
+        'status': status,
+        'notes': ?(notes != null && notes.trim().isNotEmpty ? notes.trim() : null),
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> fetchTeacherSchedules({required String token}) {
     return _request(
       method: 'GET',

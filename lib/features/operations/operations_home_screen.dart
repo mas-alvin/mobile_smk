@@ -1,0 +1,675 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
+import 'package:mobile_smk/core/theme/app_spacing.dart';
+import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/colorful_quick_actions_card.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
+import 'package:mobile_smk/core/widgets/motion_helpers.dart';
+import 'package:mobile_smk/core/widgets/section_header.dart';
+import 'package:mobile_smk/core/widgets/state_views.dart';
+import 'package:mobile_smk/core/widgets/status_badge.dart';
+import 'package:mobile_smk/features/teacher/teacher_biodata_screen.dart';
+import 'package:mobile_smk/features/teacher/teacher_meeting_detail_screen.dart';
+import 'package:mobile_smk/features/wali/adzan_schedule_screen.dart';
+import 'package:mobile_smk/features/wali/qibla_compass_screen.dart';
+import 'package:mobile_smk/models/school_models.dart';
+import 'package:mobile_smk/state/app_state.dart';
+
+/// Beranda Dinamis untuk Peran Staf / Tendik, Operator, Pimpinan, dan Administrator Pusat.
+/// Seluruh statistik KPI, menu Akses Cepat, dan pratinjau aktivitas beradaptasi otomatis dari `capabilities`.
+class OperationsHomeScreen extends StatelessWidget {
+  const OperationsHomeScreen({
+    super.key,
+    required this.state,
+    this.onOpenJournals,
+    this.onOpenMonitor,
+    this.onOpenPersonalAttendance,
+    this.onOpenProfile,
+  });
+
+  final AppState state;
+  final VoidCallback? onOpenJournals;
+  final void Function(int subTab)? onOpenMonitor;
+  final VoidCallback? onOpenPersonalAttendance;
+  final VoidCallback? onOpenProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final profile = state.activeOperationsProfile;
+    final caps = state.capabilities;
+    final summary = state.schoolSummary;
+    final feed = state.liveGateFeed.take(4).toList();
+    final permits = state.staffPermitQueue
+        .where((e) => e.status == 'SUBMITTED')
+        .take(3)
+        .toList();
+
+    final isInitialLoading = state.isLoading &&
+        !state.isConnectedToBackend &&
+        profile.name == '-';
+    final hasError = state.lastSyncError != null &&
+        !state.isConnectedToBackend &&
+        profile.name == '-';
+
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+
+    return RefreshIndicator(
+      color: AppColors.brandPrimary,
+      onRefresh: () async {
+        await state.syncFromServer();
+        await state.refreshOperationsOverview();
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        children: [
+          SmkRoundedHeader(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Hero(
+                      tag: 'ops-home-avatar',
+                      child: Container(
+                        width: 48,
+                        height: 64,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.brandAccentYellow,
+                            width: 1.4,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: StudentPhotoImage(
+                            photoUrl: profile.photoUrl,
+                            cacheWidth: 160,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Assalamualaikum,',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.78),
+                              fontSize: 11.5,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            profile.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              for (final badge in caps.roleBadges)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.brandAccentYellow
+                                        .withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: AppColors.brandAccentYellow
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    badge,
+                                    style: const TextStyle(
+                                      color: AppColors.brandAccentYellow,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Keluar Akun',
+                      onPressed: state.signOut,
+                      icon: const Icon(
+                        Icons.logout_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.22),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        profile.hasPersonRecord
+                            ? Icons.qr_code_scanner_rounded
+                            : Icons.admin_panel_settings_rounded,
+                        color: AppColors.brandAccentYellow,
+                        size: 20,
+                      ),
+                      const SizedBox(width: AppSpacing.s12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              profile.hasPersonRecord
+                                  ? 'Tap Gerbang: ${profile.todayStatus}'
+                                  : '${caps.roleLabel} • ${summary?.institutionName ?? 'SMK Pro'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              '${state.academicYearLabel} • Semester ${state.semesterLabel}',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.78),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      StatusBadge(
+                        label: profile.todayTimeWib,
+                        textColor: AppColors.brandDarkPine,
+                        backgroundColor: AppColors.brandAccentYellow,
+                        isMono: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s16,
+              AppSpacing.s16,
+              116,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isInitialLoading)
+                  const SkeletonListView(itemCount: 3)
+                else if (hasError)
+                  ErrorStateCard(
+                    message: state.lastSyncError!,
+                    onRetry: state.syncFromServer,
+                  )
+                else ...[
+                  if (caps.canViewSchoolAnalytics && summary != null) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _OpsKpiCard(
+                            label: 'Siswa Hadir',
+                            value:
+                                '${summary.presentStudentsToday}/${summary.totalStudents}',
+                            subLabel:
+                                '${summary.lateStudentsToday} terlambat • ${summary.activeClasses} rombel',
+                            icon: Icons.groups_rounded,
+                            accent: AppColors.brandPrimary,
+                            isDark: isDark,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s12),
+                        Expanded(
+                          child: _OpsKpiCard(
+                            label: 'Tap Gerbang',
+                            value: '${summary.totalTapsToday} Tap',
+                            subLabel:
+                                '${summary.activeGates} terminal • ${summary.checkInWindow}',
+                            icon: Icons.sensors_rounded,
+                            accent: AppColors.info,
+                            isDark: isDark,
+                          ),
+                        ),
+                      ],
+                    ).animateStaggered(0),
+                    const SizedBox(height: AppSpacing.s12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _OpsKpiCard(
+                            label: 'Kehadiran GTK',
+                            value:
+                                '${summary.presentTeachersToday}/${summary.totalTeachers}',
+                            subLabel:
+                                '${summary.totalStaff} staf kependidikan aktif',
+                            icon: Icons.co_present_rounded,
+                            accent: const Color(0xFF0D9488),
+                            isDark: isDark,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.s12),
+                        Expanded(
+                          child: _OpsKpiCard(
+                            label: 'Antrean Izin',
+                            value: '${summary.pendingPermits} Baru',
+                            subLabel:
+                                '${summary.approvedPermits} izin sudah disetujui',
+                            icon: Icons.assignment_turned_in_rounded,
+                            accent: summary.pendingPermits > 0
+                                ? AppColors.warning
+                                : AppColors.success,
+                            isDark: isDark,
+                          ),
+                        ),
+                      ],
+                    ).animateStaggered(1),
+                    const SizedBox(height: AppSpacing.s12),
+                  ],
+
+                  // Menu Akses Cepat Dinamis sesuai izin role
+                  ColorfulQuickActionsCard(
+                    items: _buildDynamicQuickActions(context, caps, summary),
+                  ).animateStaggered(2),
+                  const SizedBox(height: AppSpacing.s20),
+
+                  if (caps.canManagePermits) ...[
+                    SectionHeader(
+                      title: 'Pengajuan Izin Menunggu Persetujuan',
+                      actionLabel: 'Kelola',
+                      onActionTap: () => onOpenMonitor?.call(1),
+                    ).animateStaggered(3),
+                    const SizedBox(height: AppSpacing.s8),
+                    if (permits.isEmpty)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.s16),
+                        decoration: AppDecorations.softTintedCard(
+                          accent: AppColors.success,
+                          isDark: isDark,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_rounded,
+                              color: AppColors.success,
+                              size: 22,
+                            ),
+                            const SizedBox(width: AppSpacing.s12),
+                            Expanded(
+                              child: Text(
+                                'Semua pengajuan izin siswa sudah diproses.',
+                                style: AppTypography.body.copyWith(
+                                  color: titleColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ).animateStaggered(4)
+                    else
+                      for (var i = 0; i < permits.length; i++) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                          child: TactilePress(
+                            onTap: () => onOpenMonitor?.call(1),
+                            borderRadius: 18,
+                            child: Container(
+                              padding: const EdgeInsets.all(AppSpacing.s16),
+                              decoration: AppDecorations.softTintedCard(
+                                accent: AppColors.warning,
+                                isDark: isDark,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${permits[i].studentName} • ${permits[i].className}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.title.copyWith(
+                                            color: titleColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${permits[i].typeName} (${permits[i].dateRange})',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.caption.copyWith(
+                                            color: subColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const StatusBadge(
+                                    label: 'Tinjau',
+                                    textColor: AppColors.warning,
+                                    backgroundColor: AppColors.warningBg,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ).animateStaggered(4 + i),
+                        ),
+                      ],
+                    const SizedBox(height: AppSpacing.s16),
+                  ],
+
+                  if (caps.canViewLiveGateFeed) ...[
+                    SectionHeader(
+                      title: 'Tap Gerbang Terbaru',
+                      actionLabel: 'Lihat Semua',
+                      onActionTap: () => onOpenMonitor?.call(0),
+                    ),
+                    const SizedBox(height: AppSpacing.s8),
+                    if (feed.isEmpty)
+                      EmptyStateCard(
+                        title: 'Belum Ada Tap Gerbang Hari Ini',
+                        description:
+                            'Aktivitas kartu RFID siswa, guru, dan staf di gerbang akan muncul di sini.',
+                        actionLabel: 'Segarkan',
+                        onActionTap: state.refreshOperationsOverview,
+                      )
+                    else
+                      for (var i = 0; i < feed.length; i++) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSpacing.s12),
+                            decoration: AppDecorations.softTintedCard(
+                              accent: AppColors.info,
+                              isDark: isDark,
+                              radius: 16,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  feed[i].eventType == 'Masuk'
+                                      ? Icons.login_rounded
+                                      : Icons.logout_rounded,
+                                  color: AppColors.info,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: AppSpacing.s12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        feed[i].personName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.title.copyWith(
+                                          color: titleColor,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${feed[i].personTypeLabel} • ${feed[i].unitOrClass} • ${feed[i].deviceName}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.caption.copyWith(
+                                          color: subColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                StatusBadge(
+                                  label: feed[i].timeWib,
+                                  textColor: AppColors.success,
+                                  backgroundColor: AppColors.successBg,
+                                  isMono: true,
+                                ),
+                              ],
+                            ),
+                          ).animateStaggered(5 + i),
+                        ),
+                      ],
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<QuickActionItem> _buildDynamicQuickActions(
+    BuildContext context,
+    PortalCapabilities caps,
+    SchoolOperationsSummary? summary,
+  ) {
+    final actions = <QuickActionItem>[];
+
+    if (caps.canManagePermits) {
+      final pending = summary?.pendingPermits ?? 0;
+      actions.add(
+        QuickActionItem(
+          icon: Icons.assignment_turned_in_rounded,
+          label: 'Setujui Izin',
+          accentColor: const Color(0xFFEE4D2D),
+          secondaryColor: const Color(0xFFFF7337),
+          style: QuickActionStyle.solidGradient,
+          badgeText: pending > 0 ? '$pending BARU' : null,
+          badgeColor: const Color(0xFFB91C1C),
+          onTap: () => onOpenMonitor?.call(1),
+        ),
+      );
+    }
+
+    if (caps.canViewLiveGateFeed) {
+      actions.add(
+        QuickActionItem(
+          icon: Icons.sensors_rounded,
+          label: 'Feed Gerbang',
+          accentColor: const Color(0xFF00897B),
+          style: QuickActionStyle.cleanOutlined,
+          topRightDotColor: const Color(0xFF10B981),
+          onTap: () => onOpenMonitor?.call(0),
+        ),
+      );
+    }
+
+    if (caps.canViewTeachingJournals) {
+      actions.add(
+        QuickActionItem(
+          icon: Icons.fact_check_rounded,
+          label: 'Jurnal KBM',
+          accentColor: const Color(0xFF2563EB),
+          style: QuickActionStyle.softTinted,
+          onTap: () => onOpenJournals?.call(),
+        ),
+      );
+    }
+
+    if (caps.canViewLabelRecap) {
+      actions.add(
+        QuickActionItem(
+          icon: Icons.label_important_rounded,
+          label: 'Rekap Label',
+          accentColor: const Color(0xFF7C3AED),
+          style: QuickActionStyle.softTinted,
+          onTap: () => Navigator.of(context).push(
+            SmoothPageRoute<void>(
+              builder: (_) => TeacherLabelRecapScreen(state: state),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (caps.canViewGateAttendance && onOpenPersonalAttendance != null) {
+      actions.add(
+        QuickActionItem(
+          icon: Icons.fingerprint_rounded,
+          label: 'Tap Saya',
+          accentColor: const Color(0xFF0D9488),
+          style: QuickActionStyle.cleanOutlined,
+          onTap: onOpenPersonalAttendance!,
+        ),
+      );
+    }
+
+    actions.addAll([
+      QuickActionItem(
+        icon: Icons.edit_note_rounded,
+        label: 'Edit Biodata',
+        accentColor: const Color(0xFFD97706),
+        secondaryColor: const Color(0xFFF59E0B),
+        style: QuickActionStyle.solidGradient,
+        onTap: () => Navigator.of(context).push(
+          SmoothPageRoute<void>(
+            builder: (_) => TeacherBiodataScreen(
+              state: state,
+              heroTag: 'ops-home-avatar',
+            ),
+          ),
+        ),
+      ),
+      QuickActionItem(
+        icon: Icons.explore_rounded,
+        label: 'Kompas Kiblat',
+        accentColor: const Color(0xFF7C3AED),
+        style: QuickActionStyle.softTinted,
+        onTap: () => Navigator.of(context).push(
+          SmoothPageRoute<void>(
+            builder: (_) => const QiblaCompassScreen(),
+          ),
+        ),
+      ),
+      QuickActionItem(
+        icon: Icons.mosque_rounded,
+        label: 'Waktu Azan',
+        accentColor: const Color(0xFFE11D48),
+        secondaryColor: const Color(0xFFF43F5E),
+        style: QuickActionStyle.solidGradient,
+        badgeText: '5 WAKTU',
+        badgeColor: const Color(0xFF881337),
+        onTap: () => Navigator.of(context).push(
+          SmoothPageRoute<void>(
+            builder: (_) => const AdzanScheduleScreen(),
+          ),
+        ),
+      ),
+    ]);
+
+    return actions;
+  }
+}
+
+class _OpsKpiCard extends StatelessWidget {
+  const _OpsKpiCard({
+    required this.label,
+    required this.value,
+    required this.subLabel,
+    required this.icon,
+    required this.accent,
+    required this.isDark,
+  });
+
+  final String label;
+  final String value;
+  final String subLabel;
+  final IconData icon;
+  final Color accent;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedAccent = isDark ? AppColors.brandAccentYellow : accent;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      decoration: AppDecorations.softTintedCard(
+        accent: accent,
+        isDark: isDark,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: resolvedAccent, size: 20),
+          const SizedBox(height: AppSpacing.s8),
+          Text(
+            value,
+            style: AppTypography.h2.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color:
+                  isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: AppTypography.label.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: isDark
+                  ? AppColors.textDarkPrimary
+                  : AppColors.neutral700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.minLabel.copyWith(
+              color: isDark
+                  ? AppColors.textDarkSecondary
+                  : AppColors.neutral500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

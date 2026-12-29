@@ -20,15 +20,32 @@ class AccountSecurityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isTeacher = state.isTeacher;
-    final accountName =
-        isTeacher ? state.activeTeacher.name : state.activeStudent.name;
-    final identityLabel = isTeacher ? 'NIP / NIY' : 'NISN';
-    final identityValue =
-        isTeacher ? state.activeTeacher.nip : state.activeStudent.nisn;
-    final ssoAccount = isTeacher
-        ? state.activeTeacher.ssoAccount
-        : state.activeStudent.ssoAccount;
+    final caps = state.capabilities;
+    late final String accountName;
+    late final String identityLabel;
+    late final String identityValue;
+    late final String ssoAccount;
+    if (state.isStudent) {
+      accountName = state.activeStudent.name;
+      identityLabel = 'NISN';
+      identityValue = state.activeStudent.nisn;
+      ssoAccount = state.activeStudent.ssoAccount;
+    } else if (state.isTeacher) {
+      accountName = state.activeTeacher.name;
+      identityLabel = 'NIP / NIY';
+      identityValue = state.activeTeacher.nip;
+      ssoAccount = state.activeTeacher.ssoAccount;
+    } else {
+      final op = state.activeOperationsProfile;
+      accountName = op.name;
+      identityLabel = op.hasPersonRecord ? 'NIP / NIY' : 'Username';
+      identityValue = (op.nip.trim().isNotEmpty && op.nip != '-')
+          ? op.nip
+          : (op.username.trim().isNotEmpty ? op.username : '-');
+      ssoAccount = op.email.trim().isNotEmpty
+          ? op.email
+          : (op.username.trim().isNotEmpty ? op.username : '-');
+    }
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
@@ -71,7 +88,7 @@ class AccountSecurityScreen extends StatelessWidget {
                           ),
                           (
                             label: 'Peran Portal',
-                            value: isTeacher ? 'Guru / Pendidik' : 'Siswa / Wali',
+                            value: caps.roleLabel,
                             mono: false,
                           ),
                         ],

@@ -4,6 +4,9 @@ import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/features/auth/login_screen.dart';
+import 'package:mobile_smk/features/operations/operations_home_screen.dart';
+import 'package:mobile_smk/features/operations/operations_monitor_screen.dart';
+import 'package:mobile_smk/features/operations/operations_profile_screen.dart';
 import 'package:mobile_smk/features/teacher/teacher_attendance_screen.dart';
 import 'package:mobile_smk/features/teacher/teacher_home_screen.dart';
 import 'package:mobile_smk/features/teacher/teacher_journal_screen.dart';
@@ -75,33 +78,6 @@ class AppShell extends StatelessWidget {
     ),
   ];
 
-  static const List<_NavTabSpec> _teacherNavItems = [
-    _NavTabSpec(
-      index: 0,
-      icon: Icons.dashboard_outlined,
-      activeIcon: Icons.dashboard_rounded,
-      label: 'Beranda',
-    ),
-    _NavTabSpec(
-      index: 1,
-      icon: Icons.assignment_turned_in_outlined,
-      activeIcon: Icons.assignment_turned_in_rounded,
-      label: 'Jurnal',
-    ),
-    _NavTabSpec(
-      index: 2,
-      icon: Icons.fingerprint_outlined,
-      activeIcon: Icons.fingerprint_rounded,
-      label: 'Presensi',
-    ),
-    _NavTabSpec(
-      index: 3,
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
-      label: 'Profil',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -109,13 +85,144 @@ class AppShell extends StatelessWidget {
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) {
-        final bool isTeacher = state.isTeacher;
+        final bool isStudent = state.isStudent;
+        final caps = state.capabilities;
         final bool isChatbotActive =
-            !isTeacher && state.waliTabIndex == 2 && state.agentSubTab == 1;
+            isStudent && state.waliTabIndex == 2 && state.agentSubTab == 1;
 
-        final int activeIndex = isTeacher
-            ? state.teacherTabIndex.clamp(0, _teacherNavItems.length - 1)
-            : state.waliTabIndex.clamp(0, _waliNavItems.length - 1);
+        final List<_NavTabSpec> dynamicNavItems = [];
+        final List<Widget> dynamicPages = [];
+        int monitorTabIdx = -1;
+
+        if (!isStudent) {
+          void setNonStudentTab(int idx) {
+            if (state.isOperationsRole) {
+              state.setOpsTabIndex(idx);
+            } else {
+              state.setTeacherTabIndex(idx);
+            }
+          }
+
+          final bool showJournals = caps.canViewTeachingJournals;
+          final bool showMonitor = state.isOperationsRole &&
+              (caps.canViewLiveGateFeed || caps.canManagePermits);
+          final bool showAttendance =
+              caps.canViewGateAttendance && !state.isStudent;
+
+          var nextIdx = 1;
+          final int journalTabIdx = showJournals ? nextIdx++ : -1;
+          if (showMonitor) {
+            monitorTabIdx = nextIdx++;
+          }
+          final int attendanceTabIdx = showAttendance ? nextIdx++ : -1;
+          final int profileTabIdx = nextIdx;
+
+          dynamicNavItems.add(
+            const _NavTabSpec(
+              index: 0,
+              icon: Icons.dashboard_outlined,
+              activeIcon: Icons.dashboard_rounded,
+              label: 'Beranda',
+            ),
+          );
+          dynamicPages.add(
+            RepaintBoundary(
+              child: state.isTeacher
+                  ? TeacherHomeScreen(
+                      state: state,
+                      onOpenJournal: () => setNonStudentTab(
+                        journalTabIdx >= 0 ? journalTabIdx : profileTabIdx,
+                      ),
+                      onOpenProfile: () => setNonStudentTab(profileTabIdx),
+                    )
+                  : OperationsHomeScreen(
+                      state: state,
+                      onOpenJournals: journalTabIdx >= 0
+                          ? () => setNonStudentTab(journalTabIdx)
+                          : null,
+                      onOpenMonitor: monitorTabIdx >= 0
+                          ? (subTab) =>
+                              state.openOperationsMonitor(subTab: subTab)
+                          : null,
+                      onOpenPersonalAttendance: attendanceTabIdx >= 0
+                          ? () => setNonStudentTab(attendanceTabIdx)
+                          : null,
+                      onOpenProfile: () => setNonStudentTab(profileTabIdx),
+                    ),
+            ),
+          );
+
+          if (showJournals) {
+            dynamicNavItems.add(
+              _NavTabSpec(
+                index: dynamicNavItems.length,
+                icon: Icons.assignment_turned_in_outlined,
+                activeIcon: Icons.assignment_turned_in_rounded,
+                label: 'Jurnal',
+              ),
+            );
+            dynamicPages.add(
+              RepaintBoundary(
+                child: TeacherJournalScreen(state: state),
+              ),
+            );
+          }
+
+          if (showMonitor) {
+            dynamicNavItems.add(
+              _NavTabSpec(
+                index: dynamicNavItems.length,
+                icon: Icons.sensors_outlined,
+                activeIcon: Icons.sensors_rounded,
+                label: 'Pantau',
+              ),
+            );
+            dynamicPages.add(
+              RepaintBoundary(
+                child: OperationsMonitorScreen(state: state),
+              ),
+            );
+          }
+
+          if (showAttendance) {
+            dynamicNavItems.add(
+              _NavTabSpec(
+                index: dynamicNavItems.length,
+                icon: Icons.fingerprint_outlined,
+                activeIcon: Icons.fingerprint_rounded,
+                label: 'Presensi',
+              ),
+            );
+            dynamicPages.add(
+              RepaintBoundary(
+                child: TeacherAttendanceScreen(state: state),
+              ),
+            );
+          }
+
+          dynamicNavItems.add(
+            _NavTabSpec(
+              index: dynamicNavItems.length,
+              icon: Icons.person_outline_rounded,
+              activeIcon: Icons.person_rounded,
+              label: state.isOperationsRole ? 'Akun' : 'Profil',
+            ),
+          );
+          dynamicPages.add(
+            RepaintBoundary(
+              child: state.isTeacher
+                  ? TeacherProfileScreen(state: state)
+                  : OperationsProfileScreen(state: state),
+            ),
+          );
+        }
+
+        final int activeIndex = isStudent
+            ? state.waliTabIndex.clamp(0, _waliNavItems.length - 1)
+            : (state.isOperationsRole
+                    ? state.opsTabIndex
+                    : state.teacherTabIndex)
+                .clamp(0, dynamicNavItems.length - 1);
 
         final Widget rootScreen = !state.isAuthenticated
             ? LoginScreen(state: state, onBackToWelcome: onShowWelcome)
@@ -137,29 +244,8 @@ class AppShell extends StatelessWidget {
                       Expanded(
                         child: IndexedStack(
                           index: activeIndex,
-                          children: isTeacher
-                              ? [
-                                  RepaintBoundary(
-                                    child: TeacherHomeScreen(
-                                      state: state,
-                                      onOpenJournal: () =>
-                                          state.setTeacherTabIndex(1),
-                                      onOpenProfile: () =>
-                                          state.setTeacherTabIndex(3),
-                                    ),
-                                  ),
-                                  RepaintBoundary(
-                                    child: TeacherJournalScreen(state: state),
-                                  ),
-                                  RepaintBoundary(
-                                    child: TeacherAttendanceScreen(
-                                      state: state,
-                                    ),
-                                  ),
-                                  RepaintBoundary(
-                                    child: TeacherProfileScreen(state: state),
-                                  ),
-                                ]
+                          children: !isStudent
+                              ? dynamicPages
                               : [
                                   RepaintBoundary(
                                     child: WaliHomeScreen(state: state),
@@ -186,14 +272,17 @@ class AppShell extends StatelessWidget {
                 bottomNavigationBar: isChatbotActive
                     ? null
                     : _FloatingPillBottomNavBar(
-                        items: isTeacher ? _teacherNavItems : _waliNavItems,
+                        items: isStudent ? _waliNavItems : dynamicNavItems,
                         currentIndex: activeIndex,
-                        unreadCount:
-                            isTeacher ? 0 : state.unreadNotificationsCount,
-                        unreadTabIndex: isTeacher ? -1 : 2,
-                        onTap: isTeacher
-                            ? state.setTeacherTabIndex
-                            : state.setWaliTabIndex,
+                        unreadCount: isStudent
+                            ? state.unreadNotificationsCount
+                            : (state.schoolSummary?.pendingPermits ?? 0),
+                        unreadTabIndex: isStudent ? 2 : monitorTabIdx,
+                        onTap: isStudent
+                            ? state.setWaliTabIndex
+                            : (state.isOperationsRole
+                                ? state.setOpsTabIndex
+                                : state.setTeacherTabIndex),
                       ),
               );
 

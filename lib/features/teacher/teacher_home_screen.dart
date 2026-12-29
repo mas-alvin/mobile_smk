@@ -8,6 +8,7 @@ import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
+import 'package:mobile_smk/features/operations/operations_monitor_screen.dart';
 import 'package:mobile_smk/features/teacher/teacher_biodata_screen.dart';
 import 'package:mobile_smk/features/teacher/teacher_meeting_detail_screen.dart';
 import 'package:mobile_smk/features/wali/adzan_schedule_screen.dart';
@@ -119,6 +120,42 @@ class TeacherHomeScreen extends StatelessWidget {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
+                          if (state.capabilities.roleBadges.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: state.capabilities.roleBadges
+                                  .take(3)
+                                  .map(
+                                    (badge) => Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.14),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.24),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        badge,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -252,12 +289,56 @@ class TeacherHomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (state.capabilities.canManagePermits)
+                        QuickActionItem(
+                          icon: Icons.verified_user_rounded,
+                          label: 'Setujui Izin',
+                          accentColor: const Color(0xFF0D9488),
+                          secondaryColor: const Color(0xFF14B8A6),
+                          style: QuickActionStyle.solidGradient,
+                          badgeText:
+                              (state.schoolSummary?.pendingPermits ?? 0) > 0
+                                  ? '${state.schoolSummary!.pendingPermits}'
+                                  : null,
+                          badgeColor: const Color(0xFFDC2626),
+                          onTap: () {
+                            state.setOpsMonitorSubTab(
+                              state.capabilities.canViewLiveGateFeed ? 1 : 0,
+                            );
+                            Navigator.of(context).push(
+                              SmoothPageRoute<void>(
+                                builder: (_) => OperationsMonitorScreen(
+                                  state: state,
+                                  showBackButton: true,
+                                ),
+                              ),
+                            );
+                          },
+                        )
+                      else if (state.capabilities.canViewLiveGateFeed)
+                        QuickActionItem(
+                          icon: Icons.sensors_rounded,
+                          label: 'Feed Gerbang',
+                          accentColor: const Color(0xFF0284C7),
+                          style: QuickActionStyle.softTinted,
+                          onTap: () {
+                            state.setOpsMonitorSubTab(0);
+                            Navigator.of(context).push(
+                              SmoothPageRoute<void>(
+                                builder: (_) => OperationsMonitorScreen(
+                                  state: state,
+                                  showBackButton: true,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       QuickActionItem(
                         icon: Icons.person_outline_rounded,
                         label: 'Profil Guru',
                         accentColor: const Color(0xFF2563EB),
                         style: QuickActionStyle.softTinted,
-                        onTap: onOpenProfile ?? () => state.setTeacherTabIndex(2),
+                        onTap: onOpenProfile ?? () => state.setTeacherTabIndex(3),
                       ),
                       QuickActionItem(
                         icon: Icons.edit_note_rounded,

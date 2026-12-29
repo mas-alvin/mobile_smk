@@ -872,3 +872,424 @@ class TeacherScheduleRecord {
   final String roomName;
   final int meetingsCount;
 }
+
+class PortalCapabilities {
+  const PortalCapabilities({
+    required this.role,
+    required this.roleLabel,
+    required this.roleBadges,
+    required this.canViewTeachingJournals,
+    required this.canViewLabelRecap,
+    required this.canViewGateAttendance,
+    required this.canViewSchoolAnalytics,
+    required this.canViewLiveGateFeed,
+    required this.canManagePermits,
+    required this.canEditBiodata,
+  });
+
+  factory PortalCapabilities.studentDefault() => const PortalCapabilities(
+        role: 'student',
+        roleLabel: 'Siswa / Wali Santri',
+        roleBadges: ['Siswa / Wali'],
+        canViewTeachingJournals: false,
+        canViewLabelRecap: false,
+        canViewGateAttendance: true,
+        canViewSchoolAnalytics: false,
+        canViewLiveGateFeed: false,
+        canManagePermits: false,
+        canEditBiodata: true,
+      );
+
+  factory PortalCapabilities.forRole(String role) {
+    final clean = role.trim().toLowerCase();
+    return switch (clean) {
+      'teacher' => const PortalCapabilities(
+          role: 'teacher',
+          roleLabel: 'Guru & Pendidik',
+          roleBadges: ['Guru Pengampu'],
+          canViewTeachingJournals: true,
+          canViewLabelRecap: true,
+          canViewGateAttendance: true,
+          canViewSchoolAnalytics: false,
+          canViewLiveGateFeed: false,
+          canManagePermits: false,
+          canEditBiodata: true,
+        ),
+      'staff' => const PortalCapabilities(
+          role: 'staff',
+          roleLabel: 'Staf & Tendik',
+          roleBadges: ['Staf Kependidikan'],
+          canViewTeachingJournals: false,
+          canViewLabelRecap: false,
+          canViewGateAttendance: true,
+          canViewSchoolAnalytics: true,
+          canViewLiveGateFeed: true,
+          canManagePermits: true,
+          canEditBiodata: true,
+        ),
+      'admin' => const PortalCapabilities(
+          role: 'admin',
+          roleLabel: 'Administrator Pusat',
+          roleBadges: ['Administrator Pusat'],
+          canViewTeachingJournals: true,
+          canViewLabelRecap: true,
+          canViewGateAttendance: false,
+          canViewSchoolAnalytics: true,
+          canViewLiveGateFeed: true,
+          canManagePermits: true,
+          canEditBiodata: true,
+        ),
+      _ => PortalCapabilities.studentDefault(),
+    };
+  }
+
+  factory PortalCapabilities.fromJson(
+    Map<String, dynamic> json, {
+    String fallbackRole = 'student',
+  }) {
+    final resolvedRole =
+        (json['role'] ?? fallbackRole).toString().trim().toLowerCase();
+    final defaults = PortalCapabilities.forRole(resolvedRole);
+    final rawBadges = (json['role_badges'] as List? ?? const [])
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    bool flag(String key, bool fallback) {
+      if (!json.containsKey(key)) return fallback;
+      return json[key] == true;
+    }
+
+    final rawLabel = (json['role_label'] ?? '').toString().trim();
+
+    return PortalCapabilities(
+      role: resolvedRole,
+      roleLabel: rawLabel.isNotEmpty ? rawLabel : defaults.roleLabel,
+      roleBadges: rawBadges.isNotEmpty ? rawBadges : defaults.roleBadges,
+      canViewTeachingJournals: flag(
+        'can_view_teaching_journals',
+        defaults.canViewTeachingJournals,
+      ),
+      canViewLabelRecap: flag(
+        'can_view_label_recap',
+        defaults.canViewLabelRecap,
+      ),
+      canViewGateAttendance: flag(
+        'can_view_gate_attendance',
+        defaults.canViewGateAttendance,
+      ),
+      canViewSchoolAnalytics: flag(
+        'can_view_school_analytics',
+        defaults.canViewSchoolAnalytics,
+      ),
+      canViewLiveGateFeed: flag(
+        'can_view_live_gate_feed',
+        defaults.canViewLiveGateFeed,
+      ),
+      canManagePermits: flag(
+        'can_manage_permits',
+        defaults.canManagePermits,
+      ),
+      canEditBiodata: flag(
+        'can_edit_biodata',
+        defaults.canEditBiodata,
+      ),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'role': role,
+        'role_label': roleLabel,
+        'role_badges': roleBadges,
+        'can_view_teaching_journals': canViewTeachingJournals,
+        'can_view_label_recap': canViewLabelRecap,
+        'can_view_gate_attendance': canViewGateAttendance,
+        'can_view_school_analytics': canViewSchoolAnalytics,
+        'can_view_live_gate_feed': canViewLiveGateFeed,
+        'can_manage_permits': canManagePermits,
+        'can_edit_biodata': canEditBiodata,
+      };
+
+  final String role;
+  final String roleLabel;
+  final List<String> roleBadges;
+  final bool canViewTeachingJournals;
+  final bool canViewLabelRecap;
+  final bool canViewGateAttendance;
+  final bool canViewSchoolAnalytics;
+  final bool canViewLiveGateFeed;
+  final bool canManagePermits;
+  final bool canEditBiodata;
+}
+
+class SchoolOperationsSummary {
+  const SchoolOperationsSummary({
+    required this.totalStudents,
+    required this.presentStudentsToday,
+    required this.lateStudentsToday,
+    required this.totalTeachers,
+    required this.presentTeachersToday,
+    required this.totalStaff,
+    required this.activeClasses,
+    required this.pendingPermits,
+    required this.approvedPermits,
+    required this.totalTapsToday,
+    required this.activeGates,
+    required this.checkInWindow,
+    required this.academicYear,
+    required this.semester,
+    required this.institutionName,
+  });
+
+  factory SchoolOperationsSummary.fromJson(Map<String, dynamic> json) {
+    return SchoolOperationsSummary(
+      totalStudents: _asInt(json['total_students']),
+      presentStudentsToday: _asInt(json['present_students_today']),
+      lateStudentsToday: _asInt(json['late_students_today']),
+      totalTeachers: _asInt(json['total_teachers']),
+      presentTeachersToday: _asInt(json['present_teachers_today']),
+      totalStaff: _asInt(json['total_staff']),
+      activeClasses: _asInt(json['active_classes']),
+      pendingPermits: _asInt(json['pending_permits']),
+      approvedPermits: _asInt(json['approved_permits']),
+      totalTapsToday: _asInt(json['total_taps_today']),
+      activeGates: _asInt(json['active_gates']),
+      checkInWindow: (json['check_in_window'] ?? '06:30 – 07:15 WIB').toString(),
+      academicYear: (json['academic_year'] ?? '2026/2027').toString(),
+      semester: (json['semester'] ?? 'Ganjil').toString(),
+      institutionName:
+          (json['institution_name'] ?? 'SMK Al-Mujtama\'').toString(),
+    );
+  }
+
+  final int totalStudents;
+  final int presentStudentsToday;
+  final int lateStudentsToday;
+  final int totalTeachers;
+  final int presentTeachersToday;
+  final int totalStaff;
+  final int activeClasses;
+  final int pendingPermits;
+  final int approvedPermits;
+  final int totalTapsToday;
+  final int activeGates;
+  final String checkInWindow;
+  final String academicYear;
+  final String semester;
+  final String institutionName;
+}
+
+class LiveGateEventItem {
+  const LiveGateEventItem({
+    required this.id,
+    required this.personName,
+    required this.personTypeLabel,
+    required this.unitOrClass,
+    required this.deviceName,
+    required this.eventType,
+    required this.validationStatus,
+    required this.timeWib,
+    required this.dateLabel,
+  });
+
+  factory LiveGateEventItem.fromJson(Map<String, dynamic> json) {
+    return LiveGateEventItem(
+      id: _asInt(json['id']),
+      personName: (json['person_name'] ?? 'Civitas SMK').toString(),
+      personTypeLabel: (json['person_type_label'] ?? 'Civitas').toString(),
+      unitOrClass: (json['unit_or_class'] ?? '-').toString(),
+      deviceName: (json['device_name'] ?? 'Gerbang Utama').toString(),
+      eventType: (json['event_type'] ?? 'Masuk').toString(),
+      validationStatus: (json['validation_status'] ?? 'VALID').toString(),
+      timeWib: (json['time_wib'] ?? '--:-- WIB').toString(),
+      dateLabel: (json['date_label'] ?? '-').toString(),
+    );
+  }
+
+  final int id;
+  final String personName;
+  final String personTypeLabel;
+  final String unitOrClass;
+  final String deviceName;
+  final String eventType;
+  final String validationStatus;
+  final String timeWib;
+  final String dateLabel;
+}
+
+class StaffPermitQueueItem {
+  const StaffPermitQueueItem({
+    required this.id,
+    required this.code,
+    required this.studentName,
+    required this.className,
+    required this.typeName,
+    required this.dateRange,
+    required this.reason,
+    required this.status,
+    required this.attachmentName,
+    this.attachmentUrl,
+    this.attachmentIsImage = false,
+  });
+
+  factory StaffPermitQueueItem.fromJson(Map<String, dynamic> json) {
+    final rawUrl = json['attachment_url']?.toString().trim();
+    return StaffPermitQueueItem(
+      id: _asInt(json['id']),
+      code: (json['code'] ?? 'PRZ').toString(),
+      studentName: (json['student_name'] ?? 'Siswa').toString(),
+      className: (json['class_name'] ?? '-').toString(),
+      typeName: (json['type_name'] ?? 'Izin').toString(),
+      dateRange: (json['date_range'] ?? '-').toString(),
+      reason: (json['reason'] ?? '-').toString(),
+      status: (json['status'] ?? 'SUBMITTED').toString().toUpperCase(),
+      attachmentName: (json['attachment_name'] ?? '').toString().trim(),
+      attachmentUrl: (rawUrl != null && rawUrl.isNotEmpty) ? rawUrl : null,
+      attachmentIsImage: json['attachment_is_image'] == true,
+    );
+  }
+
+  final int id;
+  final String code;
+  final String studentName;
+  final String className;
+  final String typeName;
+  final String dateRange;
+  final String reason;
+  final String status;
+  final String attachmentName;
+  final String? attachmentUrl;
+  final bool attachmentIsImage;
+}
+
+class OperationsProfile {
+  const OperationsProfile({
+    required this.id,
+    required this.nip,
+    required this.name,
+    required this.email,
+    required this.username,
+    required this.gender,
+    required this.unit,
+    required this.roleLabel,
+    required this.positionTitle,
+    required this.workUnit,
+    required this.campusLocation,
+    required this.phone,
+    required this.address,
+    required this.birthPlace,
+    required this.birthDate,
+    required this.education,
+    required this.rfidUid,
+    required this.todayStatus,
+    required this.todayTimeWib,
+    required this.hasPersonRecord,
+    this.photoUrl,
+  });
+
+  factory OperationsProfile.empty() => const OperationsProfile(
+        id: 0,
+        nip: '-',
+        name: '-',
+        email: '',
+        username: '',
+        gender: 'L',
+        unit: 'Semua Unit',
+        roleLabel: 'Operasional Sekolah',
+        positionTitle: 'Administrator',
+        workUnit: 'Manajemen Pusat',
+        campusLocation: 'SMK Al-Mujtama\'',
+        phone: '',
+        address: '',
+        birthPlace: '',
+        birthDate: '',
+        education: '',
+        rfidUid: '-',
+        todayStatus: 'Aktif Online',
+        todayTimeWib: '--:--:-- WIB',
+        hasPersonRecord: false,
+      );
+
+  factory OperationsProfile.fromJson(Map<String, dynamic> json) {
+    final rawPhoto = json['photo_url']?.toString().trim();
+    return OperationsProfile(
+      id: _asInt(json['id']),
+      nip: (json['nip'] ?? '-').toString(),
+      name: (json['name'] ?? '-').toString(),
+      email: (json['email'] ?? '').toString(),
+      username: (json['username'] ?? '').toString(),
+      gender: _normalizeGender(json['gender'], unit: json['unit']),
+      unit: (json['unit'] ?? 'Semua Unit').toString(),
+      roleLabel: (json['role_label'] ?? 'Operasional Sekolah').toString(),
+      positionTitle: (json['position_title'] ?? 'Staf / Admin').toString(),
+      workUnit: (json['work_unit'] ?? 'Tata Usaha & Manajemen').toString(),
+      campusLocation: (json['campus_location'] ?? 'Semua Unit SMK').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      address: (json['address'] ?? '').toString(),
+      birthPlace: (json['birth_place'] ?? '').toString(),
+      birthDate: _normalizeIsoDate(json['birth_date']),
+      education: (json['education'] ?? '').toString(),
+      rfidUid: (json['rfid_uid'] ?? '-').toString(),
+      todayStatus: (json['today_status'] ?? 'Aktif Online').toString(),
+      todayTimeWib: (json['today_time_wib'] ?? '--:--:-- WIB').toString(),
+      hasPersonRecord: json['has_person_record'] == true,
+      photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : null,
+    );
+  }
+
+  OperationsProfile copyWithBiodata(Map<String, dynamic> profile) {
+    final rawPhoto = profile['photo_url']?.toString().trim();
+    final fullName = (profile['full_name'] ?? '').toString().trim();
+    return OperationsProfile(
+      id: id,
+      nip: (profile['identity_number'] ?? nip).toString(),
+      name: fullName.isNotEmpty ? fullName : name,
+      email: (profile['sso_account'] ?? email).toString(),
+      username: username,
+      gender: _normalizeGender(profile['gender'], unit: profile['unit_placement']),
+      unit: (profile['unit_placement'] ?? '').toString().trim().isNotEmpty
+          ? profile['unit_placement'].toString().trim()
+          : unit,
+      roleLabel: (profile['role_label'] ?? roleLabel).toString(),
+      positionTitle: (profile['role_title'] ?? '').toString().trim().isNotEmpty
+          ? profile['role_title'].toString().trim()
+          : positionTitle,
+      workUnit: (profile['main_subject'] ?? '').toString().trim().isNotEmpty
+          ? profile['main_subject'].toString().trim()
+          : workUnit,
+      campusLocation: campusLocation,
+      phone: (profile['phone'] ?? '').toString(),
+      address: (profile['address'] ?? '').toString(),
+      birthPlace: (profile['birth_place'] ?? '').toString(),
+      birthDate: _normalizeIsoDate(profile['birth_date']),
+      education: (profile['education'] ?? '').toString(),
+      rfidUid: (profile['rfid_uid'] ?? rfidUid).toString(),
+      todayStatus: todayStatus,
+      todayTimeWib: todayTimeWib,
+      hasPersonRecord: hasPersonRecord,
+      photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : photoUrl,
+    );
+  }
+
+  final int id;
+  final String nip;
+  final String name;
+  final String email;
+  final String username;
+  final String gender;
+  final String unit;
+  final String roleLabel;
+  final String positionTitle;
+  final String workUnit;
+  final String campusLocation;
+  final String phone;
+  final String address;
+  final String birthPlace;
+  final String birthDate;
+  final String education;
+  final String rfidUid;
+  final String todayStatus;
+  final String todayTimeWib;
+  final bool hasPersonRecord;
+  final String? photoUrl;
+}

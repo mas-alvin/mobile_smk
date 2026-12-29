@@ -22,7 +22,8 @@ class AppState extends ChangeNotifier {
 
   final SmkApiService _apiService;
   String? _authToken;
-  String _userRole = 'student'; // 'student' | 'teacher'
+  String _userRole = 'student'; // 'student' | 'teacher' | 'staff' | 'admin'
+  PortalCapabilities capabilities = PortalCapabilities.studentDefault();
   bool _isConnectedToBackend = false;
   String? _lastSyncError;
 
@@ -30,6 +31,8 @@ class AppState extends ChangeNotifier {
   bool _isSigningIn = false;
   int _waliTabIndex = 0;
   int _teacherTabIndex = 0;
+  int _opsTabIndex = 0;
+  int _opsMonitorSubTab = 0;
   int _agentSubTab = 0;
   int _tabBeforeChatbot = 2;
   int _academicSubTab = 0;
@@ -67,19 +70,33 @@ class AppState extends ChangeNotifier {
   String _academicYearLabel = '-';
   String _semesterLabel = '-';
 
+  // Data Staf / Admin / Multi-role Operasional nyata dari server
+  OperationsProfile operationsProfile = OperationsProfile.empty();
+  SchoolOperationsSummary? schoolSummary;
+  List<LiveGateEventItem> liveGateFeed = [];
+  List<StaffPermitQueueItem> staffPermitQueue = [];
+  bool _loadingOperations = false;
+
   // Getters
   SmkApiService get apiService => _apiService;
   String? get authToken => _authToken;
   String get userRole => _userRole;
+  bool get isStudent => _userRole == 'student';
   bool get isTeacher => _userRole == 'teacher';
+  bool get isStaff => _userRole == 'staff';
+  bool get isAdmin => _userRole == 'admin';
+  bool get isOperationsRole => _userRole == 'staff' || _userRole == 'admin';
   bool get isAuthenticated => _isAuthenticated;
   bool get isSigningIn => _isSigningIn;
   int get waliTabIndex => _waliTabIndex;
   int get teacherTabIndex => _teacherTabIndex;
+  int get opsTabIndex => _opsTabIndex;
+  int get opsMonitorSubTab => _opsMonitorSubTab;
   int get agentSubTab => _agentSubTab;
   int get academicSubTab => _academicSubTab;
   ThemeMode get themeMode => _themeMode;
   bool get isLoading => _isLoading;
+  bool get loadingOperations => _loadingOperations;
   bool get isOffline => _isOffline;
   bool get isConnectedToBackend => _isConnectedToBackend;
   String get apiBaseUrl => _apiService.baseUrl;
@@ -97,11 +114,13 @@ class AppState extends ChangeNotifier {
 
   StudentProfile get activeStudent => student;
   TeacherProfile get activeTeacher => teacher;
+  OperationsProfile get activeOperationsProfile => operationsProfile;
 
   int get unreadNotificationsCount =>
       notifications.where((n) => n.isUnread).length;
 
   void _clearInMemoryData() {
+    capabilities = PortalCapabilities.forRole(_userRole);
     student = StudentProfile.empty();
     notifications = [];
     agentMessages = [];
@@ -119,6 +138,11 @@ class AppState extends ChangeNotifier {
     teacherGateLogs = [];
     teacherSchedules = [];
     _teacherSchedulesError = null;
+
+    operationsProfile = OperationsProfile.empty();
+    schoolSummary = null;
+    liveGateFeed = [];
+    staffPermitQueue = [];
     _lastSyncedAt = '';
   }
 
@@ -161,6 +185,7 @@ class AppState extends ChangeNotifier {
 
     _authToken = savedToken.trim();
     _userRole = prefs.getString(_prefRoleKey) ?? 'student';
+    capabilities = PortalCapabilities.forRole(_userRole);
     _isAuthenticated = true;
 
     final savedSyncedAt = prefs.getString(_prefSyncedAtKey);
@@ -173,8 +198,17 @@ class AppState extends ChangeNotifier {
       try {
         final decoded = jsonDecode(cachedPortal);
         if (decoded is Map<String, dynamic>) {
+          final capMap = decoded['capabilities'];
+          if (capMap is Map<String, dynamic>) {
+            capabilities = PortalCapabilities.fromJson(
+              capMap,
+              fallbackRole: _userRole,
+            );
+          }
           if (_userRole == 'teacher') {
             applyTeacherPortalPayload(decoded, syncedAt: _lastSyncedAt);
+          } else if (_userRole == 'staff' || _userRole == 'admin') {
+            applyOperationsPortalPayload(decoded, syncedAt: _lastSyncedAt);
           } else {
             applyPortalPayload(decoded, syncedAt: _lastSyncedAt);
             await _restoreAgentChatHistory(prefs);
@@ -281,32 +315,7 @@ class AppState extends ChangeNotifier {
         password: cleanPw,
       );
       _authToken = res['token']?.toString();
-      _userRole = (res['role'] ?? 'student').toString().toLowerCase();
-      final portal = res['portal'];
-      if (portal is Map<String, dynamic>) {
-        if (_userRole == 'teacher') {
-          applyTeacherPortalPayload(
-            portal,
-            syncedAt: res['synced_at']?.toString(),
-          );
-        } else {
-          applyPortalPayload(portal, syncedAt: res['synced_at']?.toString());
-          await _restoreAgentChatHistory();
-        }
-      }
-      _isOffline = false;
-      _isConnectedToBackend = true;
-      _isSigningIn = false;
-      _isAuthenticated = true;
-      _waliTabIndex = 0;
-      _teacherTabIndex = 0;
-      await _persistSession(
-        portal: portal is Map<String, dynamic> ? portal : null,
-      );
-      notifyListeners();
-      if (_userRole == 'teacher') {
-        loadTeacherSchedules();
-      }
+      await _applyServerAuthResponse(res, resetTabs: true);
       return null;
     } on SmkApiResponseException catch (e) {
       _isSigningIn = false;
@@ -332,32 +341,7 @@ class AppState extends ChangeNotifier {
     try {
       final res = await _apiService.loginWithGoogle(email: email);
       _authToken = res['token']?.toString();
-      _userRole = (res['role'] ?? 'student').toString().toLowerCase();
-      final portal = res['portal'];
-      if (portal is Map<String, dynamic>) {
-        if (_userRole == 'teacher') {
-          applyTeacherPortalPayload(
-            portal,
-            syncedAt: res['synced_at']?.toString(),
-          );
-        } else {
-          applyPortalPayload(portal, syncedAt: res['synced_at']?.toString());
-          await _restoreAgentChatHistory();
-        }
-      }
-      _isOffline = false;
-      _isConnectedToBackend = true;
-      _isSigningIn = false;
-      _isAuthenticated = true;
-      _waliTabIndex = 0;
-      _teacherTabIndex = 0;
-      await _persistSession(
-        portal: portal is Map<String, dynamic> ? portal : null,
-      );
-      notifyListeners();
-      if (_userRole == 'teacher') {
-        loadTeacherSchedules();
-      }
+      await _applyServerAuthResponse(res, resetTabs: true);
       return null;
     } on SmkApiResponseException catch (e) {
       _isSigningIn = false;
@@ -374,6 +358,60 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> _applyServerAuthResponse(
+    Map<String, dynamic> res, {
+    bool resetTabs = false,
+  }) async {
+    _userRole = (res['role'] ?? 'student').toString().toLowerCase();
+    final capMap = res['capabilities'];
+    if (capMap is Map<String, dynamic>) {
+      capabilities = PortalCapabilities.fromJson(
+        capMap,
+        fallbackRole: _userRole,
+      );
+    } else {
+      capabilities = PortalCapabilities.forRole(_userRole);
+    }
+
+    final portal = res['portal'];
+    if (portal is Map<String, dynamic>) {
+      final portalCapMap = portal['capabilities'];
+      if (portalCapMap is Map<String, dynamic>) {
+        capabilities = PortalCapabilities.fromJson(
+          portalCapMap,
+          fallbackRole: _userRole,
+        );
+      }
+      final syncedAt = res['synced_at']?.toString();
+      if (_userRole == 'teacher') {
+        applyTeacherPortalPayload(portal, syncedAt: syncedAt);
+      } else if (_userRole == 'staff' || _userRole == 'admin') {
+        applyOperationsPortalPayload(portal, syncedAt: syncedAt);
+      } else {
+        applyPortalPayload(portal, syncedAt: syncedAt);
+        await _restoreAgentChatHistory();
+      }
+    }
+
+    _isOffline = false;
+    _isConnectedToBackend = true;
+    _isSigningIn = false;
+    _isAuthenticated = true;
+    if (resetTabs) {
+      _waliTabIndex = 0;
+      _teacherTabIndex = 0;
+      _opsTabIndex = 0;
+      _opsMonitorSubTab = 0;
+    }
+    await _persistSession(
+      portal: portal is Map<String, dynamic> ? portal : null,
+    );
+    notifyListeners();
+    if (capabilities.canViewTeachingJournals) {
+      unawaited(loadTeacherSchedules());
+    }
+  }
+
   void signOut() {
     _authToken = null;
     _userRole = 'student';
@@ -385,6 +423,8 @@ class AppState extends ChangeNotifier {
     _isAuthenticated = false;
     _waliTabIndex = 0;
     _teacherTabIndex = 0;
+    _opsTabIndex = 0;
+    _opsMonitorSubTab = 0;
     notifyListeners();
   }
 
@@ -498,6 +538,14 @@ class AppState extends ChangeNotifier {
     Map<String, dynamic> portal, {
     String? syncedAt,
   }) {
+    final capMap = portal['capabilities'];
+    if (capMap is Map<String, dynamic>) {
+      capabilities = PortalCapabilities.fromJson(
+        capMap,
+        fallbackRole: _userRole,
+      );
+    }
+
     final teacherMap = portal['teacher'];
     if (teacherMap is Map<String, dynamic>) {
       teacher = TeacherProfile.fromJson(teacherMap);
@@ -519,6 +567,11 @@ class AppState extends ChangeNotifier {
           .toList();
     }
 
+    final rawOps = portal['operations'];
+    if (rawOps is Map<String, dynamic>) {
+      _parseOperationsCollections(rawOps);
+    }
+
     _academicYearLabel = (portal['academic_year'] ?? '-').toString();
     _semesterLabel = (portal['semester'] ?? '-').toString();
 
@@ -526,6 +579,65 @@ class AppState extends ChangeNotifier {
       _lastSyncedAt = syncedAt.trim();
     }
     notifyListeners();
+  }
+
+  void applyOperationsPortalPayload(
+    Map<String, dynamic> portal, {
+    String? syncedAt,
+  }) {
+    final capMap = portal['capabilities'];
+    if (capMap is Map<String, dynamic>) {
+      capabilities = PortalCapabilities.fromJson(
+        capMap,
+        fallbackRole: _userRole,
+      );
+    }
+
+    final profileMap = portal['profile'];
+    if (profileMap is Map<String, dynamic>) {
+      operationsProfile = OperationsProfile.fromJson(profileMap);
+    }
+
+    final rawGateLogs = portal['gate_logs'];
+    if (rawGateLogs is List) {
+      teacherGateLogs = rawGateLogs
+          .whereType<Map<String, dynamic>>()
+          .map(GateAttendanceLog.fromJson)
+          .toList();
+    }
+
+    _parseOperationsCollections(portal);
+
+    _academicYearLabel = (portal['academic_year'] ?? '-').toString();
+    _semesterLabel = (portal['semester'] ?? '-').toString();
+
+    if (syncedAt != null && syncedAt.trim().isNotEmpty) {
+      _lastSyncedAt = syncedAt.trim();
+    }
+    notifyListeners();
+  }
+
+  void _parseOperationsCollections(Map<String, dynamic> source) {
+    final summaryMap = source['school_summary'];
+    if (summaryMap is Map<String, dynamic>) {
+      schoolSummary = SchoolOperationsSummary.fromJson(summaryMap);
+    }
+
+    final rawFeed = source['live_gate_feed'];
+    if (rawFeed is List) {
+      liveGateFeed = rawFeed
+          .whereType<Map<String, dynamic>>()
+          .map(LiveGateEventItem.fromJson)
+          .toList();
+    }
+
+    final rawPerms = source['pending_permissions'];
+    if (rawPerms is List) {
+      staffPermitQueue = rawPerms
+          .whereType<Map<String, dynamic>>()
+          .map(StaffPermitQueueItem.fromJson)
+          .toList();
+    }
   }
 
   Future<bool> syncFromServer() async {
@@ -536,28 +648,9 @@ class AppState extends ChangeNotifier {
 
     try {
       final res = await _apiService.fetchPortal(token: _authToken!);
-      _userRole = (res['role'] ?? _userRole).toString().toLowerCase();
-      final portal = res['portal'];
-      if (portal is Map<String, dynamic>) {
-        if (_userRole == 'teacher') {
-          applyTeacherPortalPayload(
-            portal,
-            syncedAt: res['synced_at']?.toString(),
-          );
-        } else {
-          applyPortalPayload(portal, syncedAt: res['synced_at']?.toString());
-          await _restoreAgentChatHistory();
-        }
-        await _persistSession(portal: portal);
-      }
-      _isOffline = false;
-      _isConnectedToBackend = true;
-      _lastSyncError = null;
+      await _applyServerAuthResponse(res);
       _isLoading = false;
       notifyListeners();
-      if (_userRole == 'teacher') {
-        loadTeacherSchedules();
-      }
       return true;
     } on SmkApiResponseException catch (e) {
       _isLoading = false;
@@ -574,6 +667,73 @@ class AppState extends ChangeNotifier {
       _lastSyncError = e.message;
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<bool> refreshOperationsOverview() async {
+    if (_authToken == null) return false;
+    _loadingOperations = true;
+    notifyListeners();
+    try {
+      final res = await _apiService.fetchOperationsOverview(token: _authToken!);
+      final ops = res['operations'];
+      if (ops is Map<String, dynamic>) {
+        applyOperationsPortalPayload(
+          ops,
+          syncedAt: res['synced_at']?.toString(),
+        );
+      }
+      _isOffline = false;
+      _isConnectedToBackend = true;
+      return true;
+    } on SmkApiResponseException catch (e) {
+      _lastSyncError = e.message;
+      return false;
+    } on SmkApiConnectionException catch (e) {
+      _isOffline = true;
+      _lastSyncError = e.message;
+      return false;
+    } finally {
+      _loadingOperations = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> decideStudentPermission({
+    required int permissionId,
+    required String status,
+    String? notes,
+  }) async {
+    if (_authToken == null) return 'Sesi tidak valid. Silakan login kembali.';
+    try {
+      final res = await _apiService.decidePermission(
+        token: _authToken!,
+        permissionId: permissionId,
+        status: status,
+        notes: notes,
+      );
+      final ops = res['operations'];
+      if (ops is Map<String, dynamic>) {
+        _parseOperationsCollections(ops);
+        if (ops['school_summary'] is Map<String, dynamic>) {
+          schoolSummary = SchoolOperationsSummary.fromJson(
+            ops['school_summary'] as Map<String, dynamic>,
+          );
+        }
+      }
+      final syncedAt = res['synced_at']?.toString();
+      if (syncedAt != null && syncedAt.isNotEmpty) {
+        _lastSyncedAt = syncedAt;
+      }
+      _isOffline = false;
+      notifyListeners();
+      return null;
+    } on SmkApiResponseException catch (e) {
+      return e.message;
+    } on SmkApiConnectionException catch (e) {
+      _isOffline = true;
+      notifyListeners();
+      return e.message;
     }
   }
 
@@ -609,6 +769,8 @@ class AppState extends ChangeNotifier {
       if (rawProfile is Map<String, dynamic>) {
         if (_userRole == 'teacher') {
           teacher = teacher.copyWithBiodata(rawProfile);
+        } else if (_userRole == 'staff' || _userRole == 'admin') {
+          operationsProfile = operationsProfile.copyWithBiodata(rawProfile);
         } else {
           student = student.copyWithBiodata(rawProfile);
         }
@@ -635,6 +797,11 @@ class AppState extends ChangeNotifier {
       if (portal is Map<String, dynamic>) {
         if (_userRole == 'teacher') {
           applyTeacherPortalPayload(
+            portal,
+            syncedAt: res['synced_at']?.toString(),
+          );
+        } else if (_userRole == 'staff' || _userRole == 'admin') {
+          applyOperationsPortalPayload(
             portal,
             syncedAt: res['synced_at']?.toString(),
           );
@@ -684,6 +851,22 @@ class AppState extends ChangeNotifier {
 
   void setTeacherTabIndex(int index) {
     _teacherTabIndex = index;
+    notifyListeners();
+  }
+
+  void setOpsTabIndex(int index) {
+    _opsTabIndex = index;
+    notifyListeners();
+  }
+
+  void openOperationsMonitor({int subTab = 0}) {
+    _opsMonitorSubTab = subTab;
+    _opsTabIndex = capabilities.canViewTeachingJournals ? 2 : 1;
+    notifyListeners();
+  }
+
+  void setOpsMonitorSubTab(int subTab) {
+    _opsMonitorSubTab = subTab;
     notifyListeners();
   }
 

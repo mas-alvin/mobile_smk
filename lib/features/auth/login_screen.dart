@@ -225,7 +225,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         content: Text(
-          'Kata sandi awal siswa memakai tanggal lahir atau kata sandi akun SSO (accounts.sobatpermata.my.id). Hubungi Operator Sekolah / Admin SMK Pro jika perlu reset kata sandi.',
+          'Masuk satu pintu untuk Siswa, Guru, Staf & Admin:\n'
+          '• Siswa: gunakan NISN / email + tanggal lahir atau sandi SSO.\n'
+          '• Guru, Staf & Admin: gunakan email, username Backoffice, atau NIP + sandi SIMPONI/SSO.\n\n'
+          'Hubungi Operator Sekolah / Admin SMK Pro jika perlu reset kata sandi.',
           style: AppTypography.body.copyWith(
             color: isDark ? AppColors.textDarkSecondary : AppColors.neutral700,
           ),
@@ -588,7 +591,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Masuk untuk melanjutkan • Smart SMK',
+                                  'Masuk satu pintu • Siswa, Guru, Staf & Admin',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.86),
@@ -634,7 +637,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: TextStyle(color: textColor),
                                 decoration: _buildFieldDecoration(
                                   label: 'NISN / NIP / Email',
-                                  hint: '',
+                                  hint: 'Email, username, NISN, atau NIP',
                                   icon: Icons.person_rounded,
                                   accentColor: accentColor,
                                   subColor: subColor,
@@ -720,21 +723,25 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: isBusy
-                                        ? null
-                                        : () => setState(
-                                              () => _rememberMe = !_rememberMe,
-                                            ),
-                                    child: Text(
-                                      'Ingat saya',
-                                      style: AppTypography.caption.copyWith(
-                                        color: labelColor,
-                                        fontWeight: FontWeight.w500,
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: isBusy
+                                          ? null
+                                          : () => setState(
+                                                () => _rememberMe = !_rememberMe,
+                                              ),
+                                      child: Text(
+                                        'Ingat saya',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.caption.copyWith(
+                                          color: labelColor,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: 8),
                                   TextButton(
                                     onPressed: isBusy
                                         ? null

@@ -109,10 +109,15 @@ class _ESmkAmtAppState extends State<ESmkAmtApp> {
   @override
   Widget build(BuildContext context) {
     final Widget activeChild;
-    if (!_splashTimerDone || !_sessionRestored) {
+    if (widget.showSplash && (!_splashTimerDone || !_sessionRestored)) {
       activeChild = SplashScreen(
         key: const ValueKey<String>('splash'),
         onFinished: () => setState(() => _splashTimerDone = true),
+      );
+    } else if (!_sessionRestored) {
+      activeChild = const Scaffold(
+        key: ValueKey<String>('boot-restore'),
+        backgroundColor: Color(0xFF062C1E),
       );
     } else if (!_welcomeDone) {
       activeChild = WelcomeScreen(
