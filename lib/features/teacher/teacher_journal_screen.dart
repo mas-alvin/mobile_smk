@@ -49,53 +49,7 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
   Future<void> _openLabelManagerSheet(TeacherScheduleRecord sch) async {
     final token = widget.state.authToken;
     if (token == null) return;
-    final labelNameCtrl = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    String selectedSeverity = 'warning';
-    bool isLoading = true;
-    bool isSaving = false;
-    String? errorMsg;
-    List<JournalLabelItem> labels = [];
 
-    Future<void> loadLabels(StateSetter setModalState) async {
-      setModalState(() {
-        isLoading = true;
-        errorMsg = null;
-      });
-      try {
-        final matrix = await widget.state.apiService.fetchTeacherSubjectMatrix(
-          token: token,
-          code: sch.subjectCode,
-          scheduleId: sch.id,
-        );
-        final rawLabels = (matrix['available_labels'] as List? ?? [])
-            .whereType<Map<String, dynamic>>()
-            .map(JournalLabelItem.fromJson)
-            .toList();
-        if (mounted) {
-          setModalState(() {
-            labels = rawLabels;
-            isLoading = false;
-          });
-        }
-      } on SmkApiResponseException catch (e) {
-        if (mounted) {
-          setModalState(() {
-            errorMsg = e.message;
-            isLoading = false;
-          });
-        }
-      } on SmkApiConnectionException catch (e) {
-        if (mounted) {
-          setModalState(() {
-            errorMsg = e.message;
-            isLoading = false;
-          });
-        }
-      }
-    }
-
-    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -104,232 +58,12 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (ctx) {
-        bool initialized = false;
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            if (!initialized) {
-              initialized = true;
-              Future.microtask(() => loadLabels(setModalState));
-            }
-            final isDark = Theme.of(ctx).brightness == Brightness.dark;
-            final sheetBg = isDark
-                ? AppColors.surfaceDark.withValues(alpha: 0.98)
-                : Colors.white.withValues(alpha: 0.98);
-            final titleColor =
-                isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-            final subColor =
-                isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              ),
-              child: ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(28)),
-                child: Container(
-                  width: double.infinity,
-                  color: sheetBg,
-                  child: SafeArea(
-                    top: false,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.s20,
-                        AppSpacing.s12,
-                        AppSpacing.s20,
-                        AppSpacing.s24,
-                      ),
-                      child: Form(
-                        key: formKey,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Center(
-                              child: Container(
-                                width: 40,
-                                height: 4,
-                                margin: const EdgeInsets.only(
-                                  bottom: AppSpacing.s12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.hairlineDark
-                                      : AppColors.neutral200,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                            ),
-                            Text(
-                              'Label Siswa — ${sch.subjectName}',
-                              style: AppTypography.h2.copyWith(color: titleColor),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${sch.className} • Label bersifat privat untuk guru & jadwal ini.',
-                              style: AppTypography.caption.copyWith(
-                                color: subColor,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s16),
-                            TextFormField(
-                              controller: labelNameCtrl,
-                              enabled: !isSaving,
-                              decoration: SmkInputDecoration.outlined(
-                                context: ctx,
-                                label: 'Nama Label Baru (mis. Aktif / Telat)',
-                                prefixIcon: Icons.label_outline_rounded,
-                              ),
-                              validator: (val) => (val ?? '').trim().length < 2
-                                  ? 'Nama label minimal 2 karakter.'
-                                  : null,
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            Wrap(
-                              spacing: AppSpacing.s8,
-                              runSpacing: AppSpacing.s8,
-                              children: const [
-                                ('warning', 'Peringatan'),
-                                ('danger', 'Prioritas'),
-                                ('info', 'Catatan'),
-                                ('success', 'Apresiasi'),
-                                ('neutral', 'Netral'),
-                              ].map((pair) {
-                                final selected = selectedSeverity == pair.$1;
-                                return ChoiceChip(
-                                  label: Text(pair.$2),
-                                  selected: selected,
-                                  onSelected: isSaving
-                                      ? null
-                                      : (_) => setModalState(
-                                            () => selectedSeverity = pair.$1,
-                                          ),
-                                );
-                              }).toList(),
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            TactilePress(
-                              enabled: !isSaving,
-                              onTap: isSaving
-                                  ? null
-                                  : () async {
-                                      if (!(formKey.currentState?.validate() ??
-                                          false)) {
-                                        return;
-                                      }
-                                      setModalState(() {
-                                        isSaving = true;
-                                        errorMsg = null;
-                                      });
-                                      try {
-                                        await widget.state.apiService
-                                            .createTeacherLabel(
-                                          token: token,
-                                          scheduleId: sch.id,
-                                          name: labelNameCtrl.text.trim(),
-                                          severity: selectedSeverity,
-                                        );
-                                        labelNameCtrl.clear();
-                                        await loadLabels(setModalState);
-                                      } on SmkApiResponseException catch (e) {
-                                        setModalState(() => errorMsg = e.message);
-                                      } on SmkApiConnectionException catch (e) {
-                                        setModalState(() => errorMsg = e.message);
-                                      } finally {
-                                        if (ctx.mounted) {
-                                          setModalState(() => isSaving = false);
-                                        }
-                                      }
-                                    },
-                              borderRadius: AppSpacing.radiusButton,
-                              child: Container(
-                                height: AppSpacing.minTouchTarget,
-                                decoration: BoxDecoration(
-                                  gradient: AppColors.headerEmeraldGradient,
-                                  borderRadius: BorderRadius.circular(
-                                    AppSpacing.radiusButton,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.add_rounded,
-                                      size: 18,
-                                      color: Colors.white,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      isSaving ? 'Menyimpan...' : 'Tambah Label',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13.5,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (errorMsg != null) ...[
-                              const SizedBox(height: AppSpacing.s8),
-                              Text(
-                                errorMsg!,
-                                style: AppTypography.caption.copyWith(
-                                  color: AppColors.danger,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: AppSpacing.s16),
-                            Text(
-                              'Daftar Label Tersedia',
-                              style: AppTypography.label.copyWith(
-                                color: titleColor,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s8),
-                            if (isLoading)
-                              const SkeletonListView(itemCount: 2)
-                            else if (labels.isEmpty)
-                              Text(
-                                'Belum ada label khusus pada jadwal ini.',
-                                style: AppTypography.caption.copyWith(
-                                  color: subColor,
-                                ),
-                              )
-                            else
-                              Wrap(
-                                spacing: AppSpacing.s8,
-                                runSpacing: AppSpacing.s8,
-                                children: labels.map((lbl) {
-                                  return Chip(
-                                    label: Text(lbl.name),
-                                    onDeleted: () async {
-                                      try {
-                                        await widget.state.apiService
-                                            .deleteTeacherLabel(
-                                          token: token,
-                                          labelId: lbl.id,
-                                        );
-                                        await loadLabels(setModalState);
-                                      } catch (_) {}
-                                    },
-                                  );
-                                }).toList(),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    ).whenComplete(labelNameCtrl.dispose);
+      builder: (_) => _LabelManagerSheetBody(
+        apiService: widget.state.apiService,
+        token: token,
+        schedule: sch,
+      ),
+    );
   }
 
   @override
@@ -604,6 +338,281 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LabelManagerSheetBody extends StatefulWidget {
+  const _LabelManagerSheetBody({
+    required this.apiService,
+    required this.token,
+    required this.schedule,
+  });
+
+  final SmkApiService apiService;
+  final String token;
+  final TeacherScheduleRecord schedule;
+
+  @override
+  State<_LabelManagerSheetBody> createState() => _LabelManagerSheetBodyState();
+}
+
+class _LabelManagerSheetBodyState extends State<_LabelManagerSheetBody> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _labelNameCtrl = TextEditingController();
+  String _selectedSeverity = 'warning';
+  bool _isLoading = true;
+  bool _isSaving = false;
+  String? _errorMsg;
+  List<JournalLabelItem> _labels = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLabels();
+  }
+
+  @override
+  void dispose() {
+    _labelNameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadLabels() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _errorMsg = null;
+    });
+    try {
+      final matrix = await widget.apiService.fetchTeacherSubjectMatrix(
+        token: widget.token,
+        code: widget.schedule.subjectCode,
+        scheduleId: widget.schedule.id,
+      );
+      final rawLabels = (matrix['available_labels'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(JournalLabelItem.fromJson)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _labels = rawLabels;
+        _isLoading = false;
+      });
+    } on SmkApiResponseException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMsg = e.message;
+        _isLoading = false;
+      });
+    } on SmkApiConnectionException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMsg = e.message;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _addLabel() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _isSaving = true;
+      _errorMsg = null;
+    });
+    try {
+      await widget.apiService.createTeacherLabel(
+        token: widget.token,
+        scheduleId: widget.schedule.id,
+        name: _labelNameCtrl.text.trim(),
+        severity: _selectedSeverity,
+      );
+      if (!mounted) return;
+      _labelNameCtrl.clear();
+      await _loadLabels();
+    } on SmkApiResponseException catch (e) {
+      if (mounted) setState(() => _errorMsg = e.message);
+    } on SmkApiConnectionException catch (e) {
+      if (mounted) setState(() => _errorMsg = e.message);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _deleteLabel(int labelId) async {
+    try {
+      await widget.apiService.deleteTeacherLabel(
+        token: widget.token,
+        labelId: labelId,
+      );
+      if (!mounted) return;
+      await _loadLabels();
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final titleColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
+    final subColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        child: Container(
+          width: double.infinity,
+          color: sheetBg,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s20,
+                AppSpacing.s12,
+                AppSpacing.s20,
+                AppSpacing.s24,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: AppSpacing.s12),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.hairlineDark
+                              : AppColors.neutral200,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Label Siswa — ${widget.schedule.subjectName}',
+                      style: AppTypography.h2.copyWith(color: titleColor),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${widget.schedule.className} • Label bersifat privat untuk guru & jadwal ini.',
+                      style: AppTypography.caption.copyWith(color: subColor),
+                    ),
+                    const SizedBox(height: AppSpacing.s16),
+                    TextFormField(
+                      controller: _labelNameCtrl,
+                      enabled: !_isSaving,
+                      decoration: SmkInputDecoration.outlined(
+                        context: context,
+                        label: 'Nama Label Baru (mis. Aktif / Telat)',
+                        prefixIcon: Icons.label_outline_rounded,
+                      ),
+                      validator: (val) => (val ?? '').trim().length < 2
+                          ? 'Nama label minimal 2 karakter.'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
+                    Wrap(
+                      spacing: AppSpacing.s8,
+                      runSpacing: AppSpacing.s8,
+                      children: const [
+                        ('warning', 'Peringatan'),
+                        ('danger', 'Prioritas'),
+                        ('info', 'Catatan'),
+                        ('success', 'Apresiasi'),
+                        ('neutral', 'Netral'),
+                      ].map((pair) {
+                        final selected = _selectedSeverity == pair.$1;
+                        return ChoiceChip(
+                          label: Text(pair.$2),
+                          selected: selected,
+                          onSelected: _isSaving
+                              ? null
+                              : (_) => setState(
+                                    () => _selectedSeverity = pair.$1,
+                                  ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
+                    TactilePress(
+                      enabled: !_isSaving,
+                      onTap: _isSaving ? null : _addLabel,
+                      borderRadius: AppSpacing.radiusButton,
+                      child: Container(
+                        height: AppSpacing.minTouchTarget,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.headerEmeraldGradient,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusButton,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.add_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _isSaving ? 'Menyimpan...' : 'Tambah Label',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (_errorMsg != null) ...[
+                      const SizedBox(height: AppSpacing.s8),
+                      Text(
+                        _errorMsg!,
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.s16),
+                    Text(
+                      'Daftar Label Tersedia',
+                      style: AppTypography.label.copyWith(color: titleColor),
+                    ),
+                    const SizedBox(height: AppSpacing.s8),
+                    if (_isLoading)
+                      const SkeletonListView(itemCount: 2)
+                    else if (_labels.isEmpty)
+                      Text(
+                        'Belum ada label khusus pada jadwal ini.',
+                        style: AppTypography.caption.copyWith(color: subColor),
+                      )
+                    else
+                      Wrap(
+                        spacing: AppSpacing.s8,
+                        runSpacing: AppSpacing.s8,
+                        children: _labels.map((lbl) {
+                          return Chip(
+                            label: Text(lbl.name),
+                            onDeleted: () => _deleteLabel(lbl.id),
+                          );
+                        }).toList(),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -404,6 +404,34 @@ void main() {
         'smk_auth_token': 'tok_staff_demo',
         'smk_user_role': 'staff',
         'smk_last_synced_at': '07:15 WIB',
+        'smk_portal_cache_json': jsonEncode({
+          'profile': {
+            'id': 12,
+            'name': 'Hendra Wijaya, A.Md.',
+            'nip': '19920410',
+            'unit': 'TU Putra',
+            'role_label': 'Staf Tata Usaha',
+            'position_title': 'Staf Administrasi',
+            'work_unit': 'Tata Usaha',
+            'campus_location': 'Kampus Utama',
+            'rfid_uid': 'STF-001',
+            'has_person_record': true,
+          },
+          'school_summary': {
+            'total_students': 240,
+            'present_students_today': 230,
+            'late_students_today': 4,
+            'total_teachers': 24,
+            'present_teachers_today': 23,
+            'total_staff': 8,
+            'active_classes': 10,
+            'pending_permits': 2,
+            'approved_permits': 5,
+            'total_taps_today': 253,
+            'active_gates': 2,
+            'institution_name': "SMK Al-Mujtama'",
+          },
+        }),
       });
 
       await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
@@ -433,6 +461,8 @@ void main() {
       expect(find.text('Akun Staf'), findsOneWidget);
       expect(find.text('Keamanan Akun & Kata Sandi'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Detail Profil Akun'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Detail Profil Akun'));
       await tester.pumpAndSettle();
       expect(find.text('Edit Profil'), findsOneWidget);
@@ -454,6 +484,33 @@ void main() {
         'smk_auth_token': 'tok_admin_demo',
         'smk_user_role': 'admin',
         'smk_last_synced_at': '07:20 WIB',
+        'smk_portal_cache_json': jsonEncode({
+          'profile': {
+            'id': 2,
+            'name': 'Administrator Pusat',
+            'username': 'admin',
+            'unit': 'Semua Unit',
+            'role_label': 'Administrator Pusat',
+            'position_title': 'Administrator',
+            'work_unit': 'Manajemen Pusat',
+            'campus_location': 'SMKS Al-Mujtama',
+            'has_person_record': false,
+          },
+          'school_summary': {
+            'total_students': 240,
+            'present_students_today': 230,
+            'late_students_today': 4,
+            'total_teachers': 24,
+            'present_teachers_today': 23,
+            'total_staff': 8,
+            'active_classes': 10,
+            'pending_permits': 0,
+            'approved_permits': 5,
+            'total_taps_today': 253,
+            'active_gates': 2,
+            'institution_name': "SMK Al-Mujtama'",
+          },
+        }),
       });
 
       await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
@@ -487,6 +544,17 @@ void main() {
         'smk_auth_token': 'tok_teacher_demo',
         'smk_user_role': 'teacher',
         'smk_last_synced_at': '07:25 WIB',
+        'smk_portal_cache_json': jsonEncode({
+          'teacher': {
+            'name': 'Ust. Ahmad Fauzi, S.Pd.',
+            'nip': '19880512',
+            'unit': 'Putra',
+            'main_subject': 'Matematika',
+            'role_title': 'Guru Pengampu',
+            'employment_status': 'GTY',
+            'rfid_uid': 'GRU-019',
+          },
+        }),
       });
 
       await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
@@ -509,6 +577,8 @@ void main() {
       expect(find.text('Detail Profil Guru'), findsOneWidget);
       expect(find.text('Keamanan Akun & Kata Sandi'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Detail Profil Guru'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Detail Profil Guru'));
       await tester.pumpAndSettle();
       expect(find.text('Edit Profil'), findsOneWidget);

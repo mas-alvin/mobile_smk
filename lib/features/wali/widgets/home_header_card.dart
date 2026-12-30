@@ -254,27 +254,34 @@ class PortalHomeHeaderSection extends StatelessWidget {
               ),
               if (roleBadges.isNotEmpty) ...[
                 const SizedBox(width: AppSpacing.s8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusChip),
-                    border: Border.all(
-                      color:
-                          AppColors.brandAccentYellow.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Text(
-                    roleBadges.first,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.brandAccentYellow,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
+                Flexible(
+                  flex: 0,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 112),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusChip),
+                        border: Border.all(
+                          color: AppColors.brandAccentYellow
+                              .withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        roleBadges.first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.brandAccentYellow,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -585,7 +592,8 @@ class _SmkIdCardFrame extends StatelessWidget {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(6),
                             child: StudentPhotoImage(
-                              photoAsset: photoAsset,
+                              photoAsset: photoAsset ??
+                                  'assets/images/santri_abdullah.jpg',
                               photoUrl: photoUrl,
                               cacheWidth: 240,
                             ),
@@ -651,13 +659,19 @@ class _SmkIdCardFrame extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        footerRight,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      const SizedBox(width: AppSpacing.s8),
+                      Flexible(
+                        child: Text(
+                          footerRight,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ],

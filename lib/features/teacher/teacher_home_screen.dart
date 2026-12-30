@@ -39,19 +39,26 @@ class TeacherHomeScreen extends StatelessWidget {
     final schedules = state.teacherSchedules;
     final isInitialLoading =
         (state.isLoading || state.loadingTeacherSchedules) &&
-            schedules.isEmpty &&
-            teacher.name == '-';
-    final hasError = state.teacherSchedulesError != null && schedules.isEmpty;
-    final isPresentToday = teacher.todayTimeWib.trim().isNotEmpty &&
+        schedules.isEmpty &&
+        teacher.name == '-';
+    final hasError =
+        state.teacherSchedulesError != null &&
+        schedules.isEmpty &&
+        teacher.name == '-';
+    final isPresentToday =
+        teacher.todayTimeWib.trim().isNotEmpty &&
         teacher.todayTimeWib != '--:--:-- WIB' &&
         !teacher.todayStatus.toLowerCase().contains('belum');
 
-    final titleColor =
-        isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
-    final subColor =
-        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
-    final accentColor =
-        isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+    final titleColor = isDark
+        ? AppColors.textDarkPrimary
+        : AppColors.neutral900;
+    final subColor = isDark
+        ? AppColors.textDarkSecondary
+        : AppColors.neutral500;
+    final accentColor = isDark
+        ? AppColors.brandAccentYellow
+        : AppColors.brandPrimary;
 
     void openTeacherBiodata() {
       Navigator.of(context).push(
@@ -83,17 +90,19 @@ class TeacherHomeScreen extends StatelessWidget {
             primaryActionIcon: Icons.fact_check_outlined,
             onTapPrimaryAction:
                 onOpenJournal ?? () => state.setTeacherTabIndex(1),
-            secondaryActionLabel:
-                onOpenAttendance != null ? 'Tap Saya' : 'Rekap Label',
+            secondaryActionLabel: onOpenAttendance != null
+                ? 'Tap Saya'
+                : 'Rekap Label',
             secondaryActionIcon: onOpenAttendance != null
                 ? Icons.fingerprint_rounded
                 : Icons.label_important_outlined,
-            onTapSecondaryAction: onOpenAttendance ??
+            onTapSecondaryAction:
+                onOpenAttendance ??
                 () => Navigator.of(context).push(
-                      SmoothPageRoute<void>(
-                        builder: (_) => TeacherLabelRecapScreen(state: state),
-                      ),
-                    ),
+                  SmoothPageRoute<void>(
+                    builder: (_) => TeacherLabelRecapScreen(state: state),
+                  ),
+                ),
           ),
           Transform.translate(
             offset: const Offset(0, -88),
@@ -155,339 +164,357 @@ class TeacherHomeScreen extends StatelessWidget {
                           onTap: openTeacherBiodata,
                         ).animateStaggered(0),
                         const SizedBox(height: AppSpacing.s12),
-                  ColorfulQuickActionsCard(
-                    items: [
-                      QuickActionItem(
-                        icon: Icons.fact_check_outlined,
-                        label: 'Isi Jurnal',
-                        accentColor: AppColors.brandPrimary,
-                        style: QuickActionStyle.solidGradient,
-                        onTap:
-                            onOpenJournal ?? () => state.setTeacherTabIndex(1),
-                      ),
-                      QuickActionItem(
-                        icon: Icons.label_important_outlined,
-                        label: 'Rekap Label',
-                        accentColor: AppColors.accentSapphire,
-                        style: QuickActionStyle.softTinted,
-                        onTap: () => Navigator.of(context).push(
-                          SmoothPageRoute<void>(
-                            builder: (_) =>
-                                TeacherLabelRecapScreen(state: state),
-                          ),
-                        ),
-                      ),
-                      if (state.capabilities.canManagePermits)
-                        QuickActionItem(
-                          icon: Icons.verified_user_outlined,
-                          label: 'Setujui Izin',
-                          accentColor: AppColors.brandEmerald,
-                          style: QuickActionStyle.softTinted,
-                          badgeText:
-                              (state.schoolSummary?.pendingPermits ?? 0) > 0
-                                  ? '${state.schoolSummary!.pendingPermits}'
-                                  : null,
-                          badgeColor: AppColors.accentTerracotta,
-                          onTap: () {
-                            state.setOpsMonitorSubTab(
-                              state.capabilities.canViewLiveGateFeed ? 1 : 0,
-                            );
-                            Navigator.of(context).push(
-                              SmoothPageRoute<void>(
-                                builder: (_) => OperationsMonitorScreen(
-                                  state: state,
-                                  showBackButton: true,
+                        ColorfulQuickActionsCard(
+                          items: [
+                            QuickActionItem(
+                              icon: Icons.fact_check_outlined,
+                              label: 'Isi Jurnal',
+                              accentColor: AppColors.brandPrimary,
+                              style: QuickActionStyle.solidGradient,
+                              onTap:
+                                  onOpenJournal ??
+                                  () => state.setTeacherTabIndex(1),
+                            ),
+                            QuickActionItem(
+                              icon: Icons.label_important_outlined,
+                              label: 'Rekap Label',
+                              accentColor: AppColors.accentSapphire,
+                              style: QuickActionStyle.softTinted,
+                              onTap: () => Navigator.of(context).push(
+                                SmoothPageRoute<void>(
+                                  builder: (_) =>
+                                      TeacherLabelRecapScreen(state: state),
                                 ),
                               ),
-                            );
-                          },
-                        )
-                      else if (state.capabilities.canViewLiveGateFeed)
-                        QuickActionItem(
-                          icon: Icons.sensors_outlined,
-                          label: 'Feed Gerbang',
-                          accentColor: AppColors.accentSapphire,
-                          style: QuickActionStyle.softTinted,
-                          onTap: () {
-                            state.setOpsMonitorSubTab(0);
-                            Navigator.of(context).push(
-                              SmoothPageRoute<void>(
-                                builder: (_) => OperationsMonitorScreen(
-                                  state: state,
-                                  showBackButton: true,
+                            ),
+                            if (state.capabilities.canManagePermits)
+                              QuickActionItem(
+                                icon: Icons.verified_user_outlined,
+                                label: 'Setujui Izin',
+                                accentColor: AppColors.brandEmerald,
+                                style: QuickActionStyle.softTinted,
+                                badgeText:
+                                    (state.schoolSummary?.pendingPermits ?? 0) >
+                                        0
+                                    ? '${state.schoolSummary!.pendingPermits}'
+                                    : null,
+                                badgeColor: AppColors.accentTerracotta,
+                                onTap: () {
+                                  state.setOpsMonitorSubTab(
+                                    state.capabilities.canViewLiveGateFeed
+                                        ? 1
+                                        : 0,
+                                  );
+                                  Navigator.of(context).push(
+                                    SmoothPageRoute<void>(
+                                      builder: (_) => OperationsMonitorScreen(
+                                        state: state,
+                                        showBackButton: true,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              )
+                            else if (state.capabilities.canViewLiveGateFeed)
+                              QuickActionItem(
+                                icon: Icons.sensors_outlined,
+                                label: 'Feed Gerbang',
+                                accentColor: AppColors.accentSapphire,
+                                style: QuickActionStyle.softTinted,
+                                onTap: () {
+                                  state.setOpsMonitorSubTab(0);
+                                  Navigator.of(context).push(
+                                    SmoothPageRoute<void>(
+                                      builder: (_) => OperationsMonitorScreen(
+                                        state: state,
+                                        showBackButton: true,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            QuickActionItem(
+                              icon: Icons.person_outline_rounded,
+                              label: 'Profil Guru',
+                              accentColor: AppColors.brandPrimary,
+                              style: QuickActionStyle.cleanOutlined,
+                              onTap:
+                                  onOpenProfile ??
+                                  () => state.setTeacherTabIndex(3),
+                            ),
+                            QuickActionItem(
+                              icon: Icons.edit_note_rounded,
+                              label: 'Edit Biodata',
+                              accentColor: AppColors.brandAccentGoldText,
+                              style: QuickActionStyle.softTinted,
+                              onTap: openTeacherBiodata,
+                            ),
+                            QuickActionItem(
+                              icon: Icons.explore_outlined,
+                              label: 'Kompas Kiblat',
+                              accentColor: AppColors.brandEmerald,
+                              style: QuickActionStyle.cleanOutlined,
+                              onTap: () => Navigator.of(context).push(
+                                SmoothPageRoute<void>(
+                                  builder: (_) => const QiblaCompassScreen(),
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      QuickActionItem(
-                        icon: Icons.person_outline_rounded,
-                        label: 'Profil Guru',
-                        accentColor: AppColors.brandPrimary,
-                        style: QuickActionStyle.cleanOutlined,
-                        onTap:
-                            onOpenProfile ?? () => state.setTeacherTabIndex(3),
-                      ),
-                      QuickActionItem(
-                        icon: Icons.edit_note_rounded,
-                        label: 'Edit Biodata',
-                        accentColor: AppColors.brandAccentGoldText,
-                        style: QuickActionStyle.softTinted,
-                        onTap: openTeacherBiodata,
-                      ),
-                      QuickActionItem(
-                        icon: Icons.explore_outlined,
-                        label: 'Kompas Kiblat',
-                        accentColor: AppColors.brandEmerald,
-                        style: QuickActionStyle.cleanOutlined,
-                        onTap: () => Navigator.of(context).push(
-                          SmoothPageRoute<void>(
-                            builder: (_) => const QiblaCompassScreen(),
-                          ),
-                        ),
-                      ),
-                      QuickActionItem(
-                        icon: Icons.mosque_outlined,
-                        label: 'Waktu Azan',
-                        accentColor: AppColors.brandAccentGoldText,
-                        style: QuickActionStyle.cleanOutlined,
-                        onTap: () => Navigator.of(context).push(
-                          SmoothPageRoute<void>(
-                            builder: (_) => const AdzanScheduleScreen(),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ).animateStaggered(1),
-                  const SizedBox(height: AppSpacing.s12),
-                  TodayGateStatusStrip(
-                    isPositive: isPresentToday,
-                    title: 'Kehadiran Hari Ini • ${teacher.todayStatus}',
-                    subtitle: isPresentToday
-                        ? 'Tercatat ${teacher.todayTimeWib} • ${teacher.unit}'
-                        : '${teacher.todayTimeWib} • Ketuk untuk lihat riwayat tap gerbang',
-                    actionLabel: 'Riwayat',
-                    isDark: isDark,
-                    onTap: onOpenAttendance ??
-                        onOpenProfile ??
-                        () => state.setTeacherTabIndex(2),
-                  ).animateStaggered(2),
-                  const SizedBox(height: AppSpacing.s12),
-                  TeacherBannerCarousel(
-                    state: state,
-                    onOpenJournal: onOpenJournal,
-                    onOpenProfile: onOpenProfile,
-                  ).animateStaggered(3),
-                  const SizedBox(height: AppSpacing.s16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _TeacherStatTile(
-                          label: 'Jadwal Diampu',
-                          value: '${schedules.length} Kelas',
-                          icon: Icons.calendar_today_rounded,
-                          color: accentColor,
+                            ),
+                            QuickActionItem(
+                              icon: Icons.mosque_outlined,
+                              label: 'Waktu Azan',
+                              accentColor: AppColors.brandAccentGoldText,
+                              style: QuickActionStyle.cleanOutlined,
+                              onTap: () => Navigator.of(context).push(
+                                SmoothPageRoute<void>(
+                                  builder: (_) => const AdzanScheduleScreen(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ).animateStaggered(1),
+                        const SizedBox(height: AppSpacing.s12),
+                        TodayGateStatusStrip(
+                          isPositive: isPresentToday,
+                          title: 'Kehadiran Hari Ini • ${teacher.todayStatus}',
+                          subtitle: isPresentToday
+                              ? 'Tercatat ${teacher.todayTimeWib} • ${teacher.unit}'
+                              : '${teacher.todayTimeWib} • Ketuk untuk lihat riwayat tap gerbang',
+                          actionLabel: 'Riwayat',
                           isDark: isDark,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s12),
-                      Expanded(
-                        child: _TeacherStatTile(
-                          label: 'Sinkron Terakhir',
-                          value: state.lastSyncedAt.isEmpty
-                              ? 'Belum'
-                              : state.lastSyncedAt,
-                          icon: Icons.sync_rounded,
-                          color: AppColors.info,
-                          isDark: isDark,
-                        ),
-                      ),
-                    ],
-                  ).animateStaggered(4),
-                  const SizedBox(height: AppSpacing.s12),
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.s16),
-                    decoration: AppDecorations.cleanCard(
-                      isDark: isDark,
-                      radius: AppSpacing.radiusCard,
-                    ),
-                    child: Row(
-                      children: [
+                          onTap:
+                              onOpenAttendance ??
+                              onOpenProfile ??
+                              () => state.setTeacherTabIndex(2),
+                        ).animateStaggered(2),
+                        const SizedBox(height: AppSpacing.s12),
+                        TeacherBannerCarousel(
+                          state: state,
+                          onOpenJournal: onOpenJournal,
+                          onOpenProfile: onOpenProfile,
+                        ).animateStaggered(3),
+                        const SizedBox(height: AppSpacing.s16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _TeacherStatTile(
+                                label: 'Jadwal Diampu',
+                                value: '${schedules.length} Kelas',
+                                icon: Icons.calendar_today_rounded,
+                                color: accentColor,
+                                isDark: isDark,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.s12),
+                            Expanded(
+                              child: _TeacherStatTile(
+                                label: 'Sinkron Terakhir',
+                                value: state.lastSyncedAt.isEmpty
+                                    ? 'Belum'
+                                    : state.lastSyncedAt,
+                                icon: Icons.sync_rounded,
+                                color: AppColors.info,
+                                isDark: isDark,
+                              ),
+                            ),
+                          ],
+                        ).animateStaggered(4),
+                        const SizedBox(height: AppSpacing.s12),
                         Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.brandPrimary.withValues(
-                              alpha: isDark ? 0.22 : 0.10,
-                            ),
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusButton,
-                            ),
+                          padding: const EdgeInsets.all(AppSpacing.s16),
+                          decoration: AppDecorations.cleanCard(
+                            isDark: isDark,
+                            radius: AppSpacing.radiusCard,
                           ),
-                          child: Icon(
-                            Icons.play_lesson_outlined,
-                            color: accentColor,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.s12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                schedules.isNotEmpty
-                                    ? 'Fokus Hari Ini: ${schedules.first.subjectName}'
-                                    : 'Pantau Jurnal Pertemuan',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.title.copyWith(
-                                  color: titleColor,
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AppColors.brandPrimary.withValues(
+                                    alpha: isDark ? 0.22 : 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusButton,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.play_lesson_outlined,
+                                  color: accentColor,
+                                  size: 20,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                schedules.isNotEmpty
-                                    ? '${schedules.first.className} • ${schedules.first.dayName} ${schedules.first.timeRange}'
-                                    : 'Buka tab Jurnal untuk memilih jadwal pengampu',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.caption.copyWith(
-                                  color: subColor,
+                              const SizedBox(width: AppSpacing.s12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      schedules.isNotEmpty
+                                          ? 'Fokus Hari Ini: ${schedules.first.subjectName}'
+                                          : 'Pantau Jurnal Pertemuan',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.title.copyWith(
+                                        color: titleColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      schedules.isNotEmpty
+                                          ? '${schedules.first.className} • ${schedules.first.dayName} ${schedules.first.timeRange}'
+                                          : 'Buka tab Jurnal untuk memilih jadwal pengampu',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.caption.copyWith(
+                                        color: subColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.s8),
+                              TextButton(
+                                onPressed: schedules.isNotEmpty
+                                    ? () => Navigator.of(context).push(
+                                        SmoothPageRoute<void>(
+                                          builder: (_) =>
+                                              TeacherSubjectMeetingsScreen(
+                                                state: state,
+                                                schedule: schedules.first,
+                                              ),
+                                        ),
+                                      )
+                                    : onOpenJournal,
+                                child: Text(
+                                  schedules.isNotEmpty ? 'Isi Jurnal' : 'Buka',
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.s8),
-                        TextButton(
-                          onPressed: schedules.isNotEmpty
-                              ? () => Navigator.of(context).push(
-                                    SmoothPageRoute<void>(
-                                      builder: (_) =>
-                                          TeacherSubjectMeetingsScreen(
-                                        state: state,
-                                        schedule: schedules.first,
-                                      ),
-                                    ),
-                                  )
-                              : onOpenJournal,
-                          child: Text(
-                            schedules.isNotEmpty ? 'Isi Jurnal' : 'Buka',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ).animateStaggered(4),
-                  const SizedBox(height: AppSpacing.s20),
-                  SectionHeader(
-                    title: 'Jadwal Mengajar Anda',
-                    actionLabel: 'Lihat Semua',
-                    onActionTap: onOpenJournal,
-                    leadingIcon: Icons.menu_book_rounded,
-                    iconAccent: AppColors.accentSapphire,
-                  ).animateStaggered(5),
-                  const SizedBox(height: AppSpacing.s8),
-                  if (schedules.isEmpty)
-                    EmptyStateCard(
-                      title: 'Belum Ada Jadwal Terdaftar',
-                      description:
-                          'Jadwal mengajar Anda belum ditemukan di SMK Pro. Ketuk muat ulang untuk menyinkronkan ulang.',
-                      actionLabel: 'Muat Ulang',
-                      onActionTap: state.loadTeacherSchedules,
-                    )
-                  else
-                    for (var i = 0; i < schedules.take(4).length; i++) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-                        child: TactilePress(
-                          onTap: () => Navigator.of(context).push(
-                            SmoothPageRoute<void>(
-                              builder: (_) => TeacherSubjectMeetingsScreen(
-                                state: state,
-                                schedule: schedules[i],
+                        ).animateStaggered(4),
+                        const SizedBox(height: AppSpacing.s20),
+                        SectionHeader(
+                          title: 'Jadwal Mengajar Anda',
+                          actionLabel: 'Lihat Semua',
+                          onActionTap: onOpenJournal,
+                          leadingIcon: Icons.menu_book_rounded,
+                          iconAccent: AppColors.accentSapphire,
+                        ).animateStaggered(5),
+                        const SizedBox(height: AppSpacing.s8),
+                        if (schedules.isEmpty &&
+                            state.teacherSchedulesError != null)
+                          ErrorStateCard(
+                            message: state.teacherSchedulesError!,
+                            onRetry: state.loadTeacherSchedules,
+                          )
+                        else if (schedules.isEmpty)
+                          EmptyStateCard(
+                            title: 'Belum Ada Jadwal Terdaftar',
+                            description: 'Jadwal mengajar Anda belum ditemukan di SMK Pro. Ketuk muat ulang untuk menyinkronkan ulang.',
+                            actionLabel: 'Muat Ulang',
+                            onActionTap: state.loadTeacherSchedules,
+                          )
+                        else
+                          for (
+                            var i = 0;
+                            i < schedules.take(4).length;
+                            i++
+                          ) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.s12,
                               ),
-                            ),
-                          ),
-                          borderRadius: AppSpacing.radiusCard,
-                          child: Container(
-                            padding: const EdgeInsets.all(AppSpacing.s16),
-                            decoration: AppDecorations.cleanCard(
-                              isDark: isDark,
-                              radius: AppSpacing.radiusCard,
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 42,
-                                  height: 42,
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColors.surfaceElevatedDark
-                                        : AppColors.brandSoft,
-                                    borderRadius: BorderRadius.circular(
-                                      AppSpacing.radiusButton,
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.menu_book_rounded,
-                                    color: accentColor,
-                                    size: 20,
+                              child: TactilePress(
+                                onTap: () => Navigator.of(context).push(
+                                  SmoothPageRoute<void>(
+                                    builder: (_) =>
+                                        TeacherSubjectMeetingsScreen(
+                                          state: state,
+                                          schedule: schedules[i],
+                                        ),
                                   ),
                                 ),
-                                const SizedBox(width: AppSpacing.s12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                borderRadius: AppSpacing.radiusCard,
+                                child: Container(
+                                  padding: const EdgeInsets.all(AppSpacing.s16),
+                                  decoration: AppDecorations.cleanCard(
+                                    isDark: isDark,
+                                    radius: AppSpacing.radiusCard,
+                                  ),
+                                  child: Row(
                                     children: [
-                                      Text(
-                                        schedules[i].subjectName,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.title.copyWith(
-                                          color: titleColor,
-                                          fontWeight: FontWeight.w600,
+                                      Container(
+                                        width: 42,
+                                        height: 42,
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? AppColors.surfaceElevatedDark
+                                              : AppColors.brandSoft,
+                                          borderRadius: BorderRadius.circular(
+                                            AppSpacing.radiusButton,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.menu_book_rounded,
+                                          color: accentColor,
+                                          size: 20,
                                         ),
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${schedules[i].className} • ${schedules[i].dayName} ${schedules[i].timeRange}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.caption.copyWith(
-                                          color: subColor,
+                                      const SizedBox(width: AppSpacing.s12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              schedules[i].subjectName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTypography.title
+                                                  .copyWith(
+                                                    color: titleColor,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '${schedules[i].className} • ${schedules[i].dayName} ${schedules[i].timeRange}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTypography.caption
+                                                  .copyWith(color: subColor),
+                                            ),
+                                          ],
                                         ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.s8),
+                                      StatusBadge(
+                                        label:
+                                            '${schedules[i].meetingsCount} Pertemuan',
+                                        textColor: accentColor,
+                                        backgroundColor: isDark
+                                            ? AppColors.surfaceElevatedDark
+                                            : AppColors.brandSoft,
+                                        isMono: true,
                                       ),
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: AppSpacing.s8),
-                                StatusBadge(
-                                  label:
-                                      '${schedules[i].meetingsCount} Pertemuan',
-                                  textColor: accentColor,
-                                  backgroundColor: isDark
-                                      ? AppColors.surfaceElevatedDark
-                                      : AppColors.brandSoft,
-                                  isMono: true,
-                                ),
-                              ],
+                              ).animateStaggered(4 + i),
                             ),
-                          ),
-                        ).animateStaggered(4 + i),
-                      ),
+                          ],
+                      ],
                     ],
-                  ],
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ],
-  ),
-  );
+    );
   }
 }
 
@@ -521,6 +548,8 @@ class _TeacherStatTile extends StatelessWidget {
           const SizedBox(height: AppSpacing.s8),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.h2.copyWith(
               fontSize: 16,
               color: isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
@@ -530,9 +559,12 @@ class _TeacherStatTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.caption.copyWith(
-              color:
-                  isDark ? AppColors.textDarkSecondary : AppColors.neutral500,
+              color: isDark
+                  ? AppColors.textDarkSecondary
+                  : AppColors.neutral500,
             ),
           ),
         ],

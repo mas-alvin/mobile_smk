@@ -661,6 +661,8 @@ class _OpsKpiCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.s8),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.metricValue.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -671,6 +673,8 @@ class _OpsKpiCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.label.copyWith(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,

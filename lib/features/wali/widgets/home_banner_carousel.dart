@@ -55,11 +55,27 @@ class _HomeBannerCarouselCardState extends State<HomeBannerCarouselCard> {
     _startAutoTimer();
   }
 
+  @override
+  void didUpdateWidget(covariant HomeBannerCarouselCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.slides.length != widget.slides.length ||
+        oldWidget.enableAutoScroll != widget.enableAutoScroll) {
+      if (_activeIndex >= widget.slides.length) {
+        _activeIndex = 0;
+      }
+      _startAutoTimer();
+    }
+  }
+
   void _startAutoTimer() {
     _autoTimer?.cancel();
     if (!widget.enableAutoScroll || widget.slides.length <= 1) return;
     _autoTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || !_pageController.hasClients) return;
+      if (!mounted ||
+          !_pageController.hasClients ||
+          widget.slides.length <= 1) {
+        return;
+      }
       final next = (_activeIndex + 1) % widget.slides.length;
       _pageController.animateToPage(
         next,

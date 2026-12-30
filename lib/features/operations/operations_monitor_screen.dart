@@ -50,6 +50,9 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
     if (tabs.isEmpty) {
       return Scaffold(
         backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
+        appBar: widget.showBackButton
+            ? AppBar(title: const Text('Pantau Sekolah'))
+            : null,
         body: const SafeArea(
           child: Center(
             child: EmptyStateCard(
@@ -559,62 +562,17 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
     StaffPermitQueueItem item,
     String targetStatus,
   ) async {
-    final noteCtrl = TextEditingController();
     final isApprove = targetStatus == 'APPROVED';
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final confirmed = await showDialog<bool>(
+    final notesResult = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
-        ),
-        title: Text(
-          isApprove ? 'Setujui Pengajuan Izin?' : 'Tolak Pengajuan Izin?',
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${item.studentName} (${item.className}) — ${item.typeName} (${item.dateRange})',
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            TextField(
-              controller: noteCtrl,
-              maxLines: 2,
-              decoration: SmkInputDecoration.outlined(
-                context: ctx,
-                label: 'Catatan Verifikator (opsional)',
-                hint: isApprove
-                    ? 'Contoh: Izin tercatat valid.'
-                    : 'Contoh: Mohon lampirkan surat resmi.',
-                prefixIcon: Icons.note_alt_outlined,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  isApprove ? AppColors.brandPrimary : AppColors.danger,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(isApprove ? 'Ya, Setujui' : 'Ya, Tolak'),
-          ),
-        ],
+      builder: (_) => _PermitDecisionDialog(
+        item: item,
+        isApprove: isApprove,
       ),
     );
 
-    final notes = noteCtrl.text.trim();
-    noteCtrl.dispose();
-    if (confirmed != true || !mounted) return;
+    if (notesResult == null || !mounted) return;
+    final notes = notesResult;
 
     setState(() => _processingPermitId = item.id);
     final err = await widget.state.decideStudentPermission(
@@ -647,9 +605,9 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
       builder: (ctx) => Dialog(
         backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
         ),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -771,6 +729,82 @@ class _FilterPillChip extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PermitDecisionDialog extends StatefulWidget {
+  const _PermitDecisionDialog({
+    required this.item,
+    required this.isApprove,
+  });
+
+  final StaffPermitQueueItem item;
+  final bool isApprove;
+
+  @override
+  State<_PermitDecisionDialog> createState() => _PermitDecisionDialogState();
+}
+
+class _PermitDecisionDialogState extends State<_PermitDecisionDialog> {
+  final TextEditingController _noteCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AlertDialog(
+      backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
+      ),
+      title: Text(
+        widget.isApprove ? 'Setujui Pengajuan Izin?' : 'Tolak Pengajuan Izin?',
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${widget.item.studentName} (${widget.item.className}) — '
+              '${widget.item.typeName} (${widget.item.dateRange})',
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            TextField(
+              controller: _noteCtrl,
+              maxLines: 2,
+              decoration: SmkInputDecoration.outlined(
+                context: context,
+                label: 'Catatan Verifikator (opsional)',
+                hint: widget.isApprove
+                    ? 'Contoh: Izin tercatat valid.'
+                    : 'Contoh: Mohon lampirkan surat resmi.',
+                prefixIcon: Icons.note_alt_outlined,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor:
+                widget.isApprove ? AppColors.brandPrimary : AppColors.danger,
+          ),
+          onPressed: () => Navigator.pop(context, _noteCtrl.text.trim()),
+          child: Text(widget.isApprove ? 'Ya, Setujui' : 'Ya, Tolak'),
+        ),
+      ],
     );
   }
 }

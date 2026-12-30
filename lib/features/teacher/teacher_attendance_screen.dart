@@ -226,22 +226,32 @@ class _MiniTimePill extends StatelessWidget {
           ),
         ),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: AppTypography.caption.copyWith(
-                color: isDark
-                    ? AppColors.textDarkSecondary
-                    : AppColors.neutral500,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(
+                  color: isDark
+                      ? AppColors.textDarkSecondary
+                      : AppColors.neutral500,
+                ),
               ),
             ),
-            const Spacer(),
-            Text(
-              value,
-              style: AppTypography.mono.copyWith(
-                color:
-                    isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
-                fontWeight: FontWeight.w600,
+            const SizedBox(width: AppSpacing.s8),
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: AppTypography.mono.copyWith(
+                  color:
+                      isDark ? AppColors.textDarkPrimary : AppColors.neutral900,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

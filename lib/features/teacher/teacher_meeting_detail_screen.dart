@@ -118,8 +118,10 @@ class _TeacherSubjectMeetingsScreenState
     final subColor =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
-    final utsNum = _subjectInfo['utsMeetingNumber'] as int?;
-    final uasNum = _subjectInfo['uasMeetingNumber'] as int?;
+    final utsRaw = _subjectInfo['utsMeetingNumber'];
+    final uasRaw = _subjectInfo['uasMeetingNumber'];
+    final utsNum = utsRaw == null ? null : _asIntSafe(utsRaw);
+    final uasNum = uasRaw == null ? null : _asIntSafe(uasRaw);
     final totalMeetings = _asIntSafe(_subjectInfo['totalMeetings'], 16);
 
     return Scaffold(
@@ -611,7 +613,7 @@ class _TeacherMeetingDetailScreenState
       );
       if (!mounted) return;
       await _loadDetail(clearStatusAfterReset: true);
-      if (mounted) {
+      if (mounted && _error == null) {
         await showSuccessLottieDialog(
           context,
           title: 'Absensi Di-reset',
