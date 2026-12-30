@@ -214,174 +214,164 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       backgroundColor: sheetBg,
-      body: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Lapisan Header bernuansa Islami (hijau zamrud pola geometris tenang di belakang panel form putih)
-                Stack(
-                  clipBehavior: Clip.none,
+      body: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Stack(
+          children: [
+            // Lapisan Latar Islami hijau zamrud di bagian atas & memanjang di belakang lengkungan panel putih
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 80,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.0, -0.15),
+                    radius: 1.05,
+                    colors: [
+                      Color(0xFF106845),
+                      Color(0xFF0B4F38),
+                      Color(0xFF063223),
+                    ],
+                    stops: [0.0, 0.55, 1.0],
+                  ),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          gradient: RadialGradient(
-                            center: Alignment(0.0, -0.15),
-                            radius: 1.05,
-                            colors: [
-                              Color(0xFF106845),
-                              Color(0xFF0B4F38),
-                              Color(0xFF063223),
-                            ],
-                            stops: [0.0, 0.55, 1.0],
-                          ),
-                        ),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              'assets/images/login_islamic_bg.jpg',
-                              fit: BoxFit.cover,
-                              alignment: Alignment.center,
-                              gaplessPlayback: true,
-                              opacity: AlwaysStoppedAnimation<double>(
-                                isDark ? 0.16 : 0.20,
-                              ),
-                              errorBuilder: (_, _, _) => const RepaintBoundary(
-                                child: CustomPaint(
-                                  painter: _CalmIslamicPatternPainter(),
-                                  size: Size.infinite,
-                                ),
-                              ),
-                            ),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    const Color(
-                                      0xFF073A28,
-                                    ).withValues(alpha: isDark ? 0.34 : 0.10),
-                                    const Color(
-                                      0xFF0B4F38,
-                                    ).withValues(alpha: isDark ? 0.26 : 0.06),
-                                    const Color(
-                                      0xFF063223,
-                                    ).withValues(alpha: isDark ? 0.42 : 0.20),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                    Image.asset(
+                      'assets/images/login_islamic_bg.jpg',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      gaplessPlayback: true,
+                      opacity: AlwaysStoppedAnimation<double>(
+                        isDark ? 0.16 : 0.20,
+                      ),
+                      errorBuilder: (_, _, _) => const RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _CalmIslamicPatternPainter(),
+                          size: Size.infinite,
                         ),
                       ),
                     ),
-                    SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.s12,
-                          AppSpacing.s12,
-                          AppSpacing.s12,
-                          92,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                if (widget.onBackToWelcome != null)
-                                  IconButton(
-                                    tooltip: 'Kembali ke panduan awal',
-                                    onPressed: widget.onBackToWelcome,
-                                    icon: const Icon(
-                                      Icons.arrow_back_rounded,
-                                      color: Colors.white,
-                                      size: 23,
-                                    ),
-                                  )
-                                else
-                                  const SizedBox(width: 48, height: 48),
-                                const Spacer(),
-                                ListenableBuilder(
-                                  listenable: widget.state,
-                                  builder: (ctx, _) => IconButton(
-                                    tooltip: 'Tema',
-                                    onPressed: () =>
-                                        showThemePickerSheet(ctx, widget.state),
-                                    icon: Icon(
-                                      _themeActionIcon(widget.state.themeMode),
-                                      size: 23,
-                                      color: AppColors.brandAccentYellow,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.s16),
-                            // Logo langsung di atas latar hijau Islami tanpa latar putih/bulat
-                            Image.asset(
-                              'assets/images/logo_al_mujtama.png',
-                              width: 64,
-                              height: 64,
-                              fit: BoxFit.contain,
-                              cacheWidth: 180,
-                              gaplessPlayback: true,
-                            ),
-                            const SizedBox(height: AppSpacing.s12),
-                            const Text(
-                              'Masuk Akun',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Masuk satu pintu • Siswa, Guru, Staf & Admin',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.88),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            const Color(
+                              0xFF073A28,
+                            ).withValues(alpha: isDark ? 0.34 : 0.10),
+                            const Color(
+                              0xFF0B4F38,
+                            ).withValues(alpha: isDark ? 0.26 : 0.06),
+                            const Color(
+                              0xFF063223,
+                            ).withValues(alpha: isDark ? 0.42 : 0.20),
                           ],
-                        ),
-                      ),
-                    ),
-                    // Panel putih (atas rounded, bawah datar) menutupi sisi bawah latar hijau Islami
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: -1,
-                      child: Container(
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: sheetBg,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
+              ),
+            ),
 
-                // Konten Form putih bersih di bawah lengkungan atas (sudut bawah datar)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s12,
+                      AppSpacing.s8,
+                      AppSpacing.s12,
+                      32,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            if (widget.onBackToWelcome != null)
+                              IconButton(
+                                tooltip: 'Kembali ke panduan awal',
+                                onPressed: widget.onBackToWelcome,
+                                icon: const Icon(
+                                  Icons.arrow_back_rounded,
+                                  color: Colors.white,
+                                  size: 23,
+                                ),
+                              )
+                            else
+                              const SizedBox(width: 48, height: 48),
+                            const Spacer(),
+                            ListenableBuilder(
+                              listenable: widget.state,
+                              builder: (ctx, _) => IconButton(
+                                tooltip: 'Tema',
+                                onPressed: () =>
+                                    showThemePickerSheet(ctx, widget.state),
+                                icon: Icon(
+                                  _themeActionIcon(widget.state.themeMode),
+                                  size: 23,
+                                  color: AppColors.brandAccentYellow,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.s8),
+                        // Logo langsung di atas latar hijau Islami tanpa latar putih/bulat
+                        Image.asset(
+                          'assets/images/logo_al_mujtama.png',
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.contain,
+                          cacheWidth: 180,
+                          gaplessPlayback: true,
+                        ),
+                        const SizedBox(height: AppSpacing.s12),
+                        const Text(
+                          'Masuk Akun',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Masuk satu pintu • Siswa, Guru, Staf & Admin',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.88),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Panel putih utuh (sudut atas rounded 28 mulus menumpang di atas latar hijau, sudut bawah datar)
                 Container(
-                  color: sheetBg,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: sheetBg,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                  ),
                   padding: EdgeInsets.fromLTRB(
                     AppSpacing.s24,
-                    AppSpacing.s12,
+                    32,
                     AppSpacing.s24,
                     MediaQuery.of(context).padding.bottom + AppSpacing.s24,
                   ),
@@ -710,7 +700,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
