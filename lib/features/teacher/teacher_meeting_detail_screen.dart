@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
 import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/models/school_models.dart';
@@ -202,13 +204,12 @@ class _TeacherSubjectMeetingsScreenState
                           onActionTap: _loadMatrix,
                         )
                       else ...[
-                        GlassContainer(
+                        Container(
                           padding: const EdgeInsets.all(AppSpacing.s16),
-                          borderRadius: 18,
-                          fillColor: isDark ? AppColors.surfaceDark : Colors.white,
-                          borderColor: isDark
-                              ? AppColors.hairlineDark
-                              : AppColors.neutral200,
+                          decoration: AppDecorations.cleanCard(
+                            isDark: isDark,
+                            radius: AppSpacing.radiusCard,
+                          ),
                           child: Row(
                             children: [
                               Expanded(
@@ -325,11 +326,13 @@ class _TeacherSubjectMeetingsScreenState
           );
           if (mounted) _loadMatrix();
         },
-        borderRadius: 18,
-        child: GlassContainer(
+        borderRadius: AppSpacing.radiusCard,
+        child: Container(
           padding: const EdgeInsets.all(AppSpacing.s16),
-          borderRadius: 18,
-          fillColor: Colors.white.withValues(alpha: 0.84),
+          decoration: AppDecorations.cleanCard(
+            isDark: isDark,
+            radius: AppSpacing.radiusCard,
+          ),
           child: Row(
             children: [
               Container(
@@ -933,13 +936,12 @@ class _TeacherMeetingDetailScreenState
                     else if (_error != null)
                       ErrorStateCard(message: _error!, onRetry: _loadDetail)
                     else ...[
-                      GlassContainer(
+                      Container(
                         padding: const EdgeInsets.all(AppSpacing.s16),
-                        borderRadius: 20,
-                        fillColor: isDark ? AppColors.surfaceDark : Colors.white,
-                        borderColor: isDark
-                            ? AppColors.hairlineDark
-                            : AppColors.neutral200,
+                        decoration: AppDecorations.cleanCard(
+                          isDark: isDark,
+                          radius: AppSpacing.radiusCard,
+                        ),
                         child: Form(
                           key: _journalFormKey,
                           child: Column(
@@ -955,12 +957,10 @@ class _TeacherMeetingDetailScreenState
                               TextFormField(
                                 controller: _topicCtrl,
                                 enabled: !isBusy,
-                                decoration: const InputDecoration(
-                                  labelText: 'Materi / Topik Pertemuan',
-                                  prefixIcon: Icon(
-                                    Icons.menu_book_outlined,
-                                    size: 18,
-                                  ),
+                                decoration: SmkInputDecoration.outlined(
+                                  context: context,
+                                  label: 'Materi / Topik Pertemuan',
+                                  prefixIcon: Icons.menu_book_outlined,
                                 ),
                                 validator: (val) => (val ?? '').trim().length < 3
                                     ? 'Topik pertemuan wajib diisi (min. 3 huruf).'
@@ -971,8 +971,10 @@ class _TeacherMeetingDetailScreenState
                                 controller: _objectiveCtrl,
                                 enabled: !isBusy,
                                 maxLines: 2,
-                                decoration: const InputDecoration(
-                                  labelText: 'Tujuan / Catatan Pembelajaran',
+                                decoration: SmkInputDecoration.outlined(
+                                  context: context,
+                                  label: 'Tujuan / Catatan Pembelajaran',
+                                  prefixIcon: Icons.notes_rounded,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.s12),
@@ -1105,10 +1107,12 @@ class _TeacherMeetingDetailScreenState
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-      child: GlassContainer(
+      child: Container(
         padding: const EdgeInsets.all(AppSpacing.s12),
-        borderRadius: 16,
-        fillColor: Colors.white.withValues(alpha: 0.84),
+        decoration: AppDecorations.cleanCard(
+          isDark: isDark,
+          radius: AppSpacing.radiusCard,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1177,14 +1181,15 @@ class _TeacherMeetingDetailScreenState
                       borderRadius: BorderRadius.circular(10),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 140),
-                        height: 36,
+                        height: 42,
                         decoration: BoxDecoration(
                           color: selected
                               ? c.$3
                               : (isDark
                                   ? AppColors.surfaceElevatedDark
                                   : AppColors.surfaceSubtle),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusButton),
                           border: Border.all(
                             color: selected
                                 ? c.$3
@@ -1360,6 +1365,20 @@ class _TeacherLabelRecapScreenState extends State<TeacherLabelRecapScreen> {
                             size: 18,
                           ),
                         ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusCard),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusCard),
+                          borderSide: const BorderSide(
+                            color: AppColors.brandAccentYellow,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1391,13 +1410,12 @@ class _TeacherLabelRecapScreenState extends State<TeacherLabelRecapScreen> {
                           onActionTap: _loadRecap,
                         )
                       else ...[
-                        GlassContainer(
+                        Container(
                           padding: const EdgeInsets.all(AppSpacing.s16),
-                          borderRadius: 18,
-                          fillColor: isDark ? AppColors.surfaceDark : Colors.white,
-                          borderColor: isDark
-                              ? AppColors.hairlineDark
-                              : AppColors.neutral200,
+                          decoration: AppDecorations.cleanCard(
+                            isDark: isDark,
+                            radius: AppSpacing.radiusCard,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
@@ -1459,70 +1477,80 @@ class _TeacherLabelRecapScreenState extends State<TeacherLabelRecapScreen> {
         .take(3)
         .toList();
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-      child: GlassContainer(
-        padding: const EdgeInsets.all(AppSpacing.s16),
-        borderRadius: 18,
-        fillColor: Colors.white.withValues(alpha: 0.84),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Builder(
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            decoration: AppDecorations.cleanCard(
+              isDark: isDark,
+              radius: AppSpacing.radiusCard,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        (st['student_name'] ?? 'Siswa').toString(),
-                        style: AppTypography.title.copyWith(
-                          color: titleColor,
-                          fontWeight: FontWeight.w600,
-                        ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (st['student_name'] ?? 'Siswa').toString(),
+                            style: AppTypography.title.copyWith(
+                              color: titleColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${st['class_name'] ?? '-'} • NISN ${st['nisn'] ?? '-'}',
+                            style: AppTypography.caption.copyWith(
+                              color: subColor,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        '${st['class_name'] ?? '-'} • NISN ${st['nisn'] ?? '-'}',
+                    ),
+                    StatusBadge(
+                      label: '${_asIntSafe(st['total_tags'])}x',
+                      textColor: AppColors.brandDarkPine,
+                      backgroundColor: AppColors.brandAccentYellow,
+                      isMono: true,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: labelsSummary.map((ls) {
+                    final sev =
+                        _severityColors((ls['severity'] ?? 'warning').toString());
+                    return StatusBadge(
+                      label: '${ls['name']} (${_asIntSafe(ls['count'])})',
+                      textColor: sev.fg,
+                      backgroundColor: sev.bg,
+                    );
+                  }).toList(),
+                ),
+                if (entries.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s12),
+                  for (final e in entries)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '• TM-${_asIntSafe(e['meeting_number'])} ${e['subject_name']} (${e['meeting_date']}) — ${e['label_name']}',
                         style: AppTypography.caption.copyWith(color: subColor),
                       ),
-                    ],
-                  ),
-                ),
-                StatusBadge(
-                  label: '${_asIntSafe(st['total_tags'])}x',
-                  textColor: AppColors.brandDarkPine,
-                  backgroundColor: AppColors.brandAccentYellow,
-                  isMono: true,
-                ),
+                    ),
+                ],
               ],
             ),
-            const SizedBox(height: AppSpacing.s8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: labelsSummary.map((ls) {
-                final sev = _severityColors((ls['severity'] ?? 'warning').toString());
-                return StatusBadge(
-                  label: '${ls['name']} (${_asIntSafe(ls['count'])})',
-                  textColor: sev.fg,
-                  backgroundColor: sev.bg,
-                );
-              }).toList(),
-            ),
-            if (entries.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.s12),
-              for (final e in entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    '• TM-${_asIntSafe(e['meeting_number'])} ${e['subject_name']} (${e['meeting_date']}) — ${e['label_name']}',
-                    style: AppTypography.caption.copyWith(color: subColor),
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ).animateStaggered(index + 1),
+          ).animateStaggered(index + 1),
+        );
+      },
     );
   }
 }

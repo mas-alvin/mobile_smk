@@ -3,11 +3,11 @@ import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
+import 'package:mobile_smk/features/wali/widgets/home_header_card.dart';
 import 'package:mobile_smk/models/school_models.dart';
 import 'package:mobile_smk/state/app_state.dart';
 
@@ -41,137 +41,72 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
         isDark ? AppColors.textDarkPrimary : AppColors.neutral900;
     final textMuted =
         isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
+    final isPresentToday = todayTimeWib.trim().isNotEmpty &&
+        todayTimeWib != '--:--:-- WIB' &&
+        !todayStatus.toLowerCase().contains('belum');
 
-    return RefreshIndicator(
-      color: AppColors.brandPrimary,
-      onRefresh: widget.state.syncFromServer,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        children: [
-          SmkRoundedHeader(
-            bottomRadius: 0,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return Column(
+      children: [
+        SmkRoundedHeader(
+          bottomRadius: 0,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.24),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.fingerprint_rounded,
-                        color: AppColors.brandAccentYellow,
-                        size: 22,
+                    Text(
+                      isOps ? 'Presensi Gerbang Staf' : 'Presensi Gerbang Guru',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.s12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isOps
-                                ? 'Presensi Gerbang Staf'
-                                : 'Presensi Gerbang Guru',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$personName • $personUnit',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+                    Text(
+                      '$personName • $personUnit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.s16),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.s16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusCardLarge),
-                    border: Border.all(
-                      color: AppColors.brandAccentYellow.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Status Kehadiran Hari Ini',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.78),
-                                fontSize: 11.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              todayStatus,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'UID RFID: $personRfid',
-                              style: TextStyle(
-                                color: AppColors.brandAccentYellow
-                                    .withValues(alpha: 0.92),
-                                fontSize: 11.5,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      StatusBadge(
-                        label: todayTimeWib,
-                        textColor: AppColors.brandDarkPine,
-                        backgroundColor: AppColors.brandAccentYellow,
-                        isMono: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              StatusBadge(
+                label: todayTimeWib,
+                textColor: AppColors.brandDarkPine,
+                backgroundColor: AppColors.brandAccentYellow,
+                isMono: true,
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s16,
-              AppSpacing.s16,
-              116,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.brandPrimary,
+            onRefresh: widget.state.syncFromServer,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s16,
+                116,
+              ),
               children: [
+                TodayGateStatusStrip(
+                  isPositive: isPresentToday,
+                  title: 'Kehadiran Hari Ini • $todayStatus',
+                  subtitle: 'UID RFID: $personRfid • Waktu: $todayTimeWib',
+                  actionLabel: 'Segarkan',
+                  isDark: isDark,
+                  onTap: widget.state.syncFromServer,
+                ).animateStaggered(0),
+                const SizedBox(height: AppSpacing.s16),
                 SectionHeader(
                   title: isOps
                       ? 'Riwayat Tap Gerbang'
@@ -251,13 +186,13 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                             ),
                           ],
                         ),
-                      ).animateStaggered(i),
+                      ).animateStaggered(i + 1),
                     ),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

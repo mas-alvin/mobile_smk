@@ -333,7 +333,9 @@ class OperationsHomeScreen extends StatelessWidget {
                       title: 'Pengajuan Izin Menunggu Persetujuan',
                       actionLabel: 'Kelola',
                       onActionTap: () => onOpenMonitor?.call(1),
-                    ).animateStaggered(3),
+                      leadingIcon: Icons.assignment_turned_in_outlined,
+                      iconAccent: AppColors.warning,
+                    ).animateStaggered(5),
                     const SizedBox(height: AppSpacing.s8),
                     if (permits.isEmpty)
                       Container(
@@ -423,6 +425,8 @@ class OperationsHomeScreen extends StatelessWidget {
                       title: 'Tap Gerbang Terbaru',
                       actionLabel: 'Lihat Semua',
                       onActionTap: () => onOpenMonitor?.call(0),
+                      leadingIcon: Icons.sensors_rounded,
+                      iconAccent: AppColors.accentSapphire,
                     ),
                     const SizedBox(height: AppSpacing.s8),
                     if (feed.isEmpty)

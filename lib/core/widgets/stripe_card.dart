@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
+import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 
-/// Kartu dasar Glassmorphism transparan (frosted backdrop + specular hairline + optional accent stripe).
+/// Kartu permukaan bersih (#FFFFFF / surfaceDark) standar Smart SMK tanpa border kiri.
 class StripeCard extends StatelessWidget {
   const StripeCard({
     super.key,
@@ -25,17 +25,19 @@ class StripeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GlassContainer(
+    final box = Container(
       padding: padding,
-      borderRadius: borderRadius,
-      blurSigma: elevated ? 16 : 12,
-      fillColor: isDark
-          ? (elevated ? AppColors.surfaceElevatedDark : AppColors.surfaceDark)
-          : (elevated ? Colors.white.withValues(alpha: 0.80) : AppColors.glassFillLight),
-      borderColor: isDark ? AppColors.glassBorderDarkCard : AppColors.glassBorderLight,
-      stripeColor: stripeColor,
-      onTap: onTap,
+      decoration: AppDecorations.cleanCard(
+        isDark: isDark,
+        radius: borderRadius,
+      ),
       child: child,
+    );
+    if (onTap == null) return box;
+    return TactilePress(
+      onTap: onTap,
+      borderRadius: borderRadius,
+      child: box,
     );
   }
 }

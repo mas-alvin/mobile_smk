@@ -88,17 +88,16 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Onboarding hanya tampil sekali saat pertama kali dibuka',
-    (WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({'smk_onboarding_seen_v1': true});
-      await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
-      await tester.pumpAndSettle();
+  testWidgets('Onboarding hanya tampil sekali saat pertama kali dibuka', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'smk_onboarding_seen_v1': true});
+    await tester.pumpWidget(const ESmkAmtApp(showSplash: false));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Pantau kehadiran anak'), findsNothing);
-      expect(find.text('Masuk Akun'), findsOneWidget);
-    },
-  );
+    expect(find.text('Pantau kehadiran anak'), findsNothing);
+    expect(find.text('Masuk Akun'), findsOneWidget);
+  });
 
   testWidgets(
     'Sesi aktif tersimpan: Splash -> langsung ke Dashboard tanpa onboarding/login',
@@ -230,7 +229,10 @@ void main() {
       expect(find.byType(ColorfulQuickActionsCard), findsOneWidget);
       expect(find.byType(HomeBannerCarousel), findsOneWidget);
       expect(find.text('Ajukan Izin'), findsWidgets);
-      expect(find.text('Kehadiran Hari Ini • Hadir Tepat Waktu'), findsOneWidget);
+      expect(
+        find.text('Kehadiran Hari Ini • Hadir Tepat Waktu'),
+        findsOneWidget,
+      );
       expect(find.text('Cek Presensi'), findsOneWidget);
       expect(find.text('Jadwal Pelajaran Pekan Ini'), findsOneWidget);
       expect(find.text('Pembimbing & Info Kelas'), findsOneWidget);
@@ -247,8 +249,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       final tempatLahirY = tester.getTopLeft(find.text('Tempat Lahir')).dy;
-      final tanggalLahirY =
-          tester.getTopLeft(find.text('Tanggal Lahir (YYYY-MM-DD)')).dy;
+      final tanggalLahirY = tester
+          .getTopLeft(find.text('Tanggal Lahir (YYYY-MM-DD)'))
+          .dy;
       expect(tanggalLahirY, greaterThan(tempatLahirY + 40));
       await tester.tap(find.byTooltip('Kembali'));
       await tester.pumpAndSettle();
@@ -429,6 +432,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Akun Staf'), findsOneWidget);
       expect(find.text('Keamanan Akun & Kata Sandi'), findsOneWidget);
+
+      await tester.tap(find.text('Detail Profil Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Profil'), findsOneWidget);
+      expect(find.text('Biodata'), findsOneWidget);
+      expect(find.text('Penugasan & Unit'), findsOneWidget);
     },
   );
 

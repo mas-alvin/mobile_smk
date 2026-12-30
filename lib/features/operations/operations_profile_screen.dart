@@ -404,6 +404,8 @@ class OperationsProfileOverviewScreen extends StatefulWidget {
 
 class _OperationsProfileOverviewScreenState
     extends State<OperationsProfileOverviewScreen> {
+  int _tabIndex = 0;
+
   @override
   void initState() {
     super.initState();
@@ -417,6 +419,8 @@ class _OperationsProfileOverviewScreenState
     final borderColor = isDark ? AppColors.hairlineDark : AppColors.hairline;
     final activeColor =
         isDark ? AppColors.brandAccentYellow : AppColors.brandPrimary;
+    final mutedColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.neutral500;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
@@ -426,6 +430,8 @@ class _OperationsProfileOverviewScreenState
           final p = widget.state.activeOperationsProfile;
           final caps = widget.state.capabilities;
           final summary = widget.state.schoolSummary;
+          final genderLabel =
+              p.gender.toUpperCase() == 'P' ? 'Perempuan' : 'Laki-laki';
 
           return RefreshIndicator(
             color: AppColors.brandPrimary,
@@ -553,24 +559,117 @@ class _OperationsProfileOverviewScreenState
                 const SizedBox(height: AppSpacing.s20),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-                  child: StandardFormSectionCard(
-                    title: 'Informasi Akun & Penugasan',
-                    subtitle: 'Data aktif dari server SMK Pro & SSO.',
-                    icon: Icons.verified_user_outlined,
+                  child: Row(
                     children: [
-                      StandardReadOnlyInfoList(
-                        rows: [
-                          (label: 'Nama', value: p.name, mono: false),
-                          (label: 'NIP / Identitas', value: p.nip, mono: true),
-                          (label: 'Peran', value: caps.roleLabel, mono: false),
-                          (label: 'Unit Kerja', value: p.workUnit, mono: false),
-                          (label: 'Lokasi', value: p.campusLocation, mono: false),
-                          (label: 'Email SSO', value: p.email, mono: false),
-                          (label: 'Nomor HP', value: p.phone, mono: true),
-                          (label: 'Alamat', value: p.address, mono: false),
-                        ],
-                      ),
+                      for (var i = 0; i < 2; i++)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _tabIndex = i),
+                            child: Column(
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                  ),
+                                  child: Text(
+                                    const ['Biodata', 'Penugasan & Unit'][i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: _tabIndex == i
+                                          ? activeColor
+                                          : mutedColor,
+                                      fontSize: 13,
+                                      fontWeight: _tabIndex == i
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  height: 2.5,
+                                  decoration: BoxDecoration(
+                                    color: _tabIndex == i
+                                        ? activeColor
+                                        : borderColor,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.s20),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius:
+                          BorderRadius.circular(AppSpacing.radiusCard),
+                      border: Border.all(color: borderColor),
+                      boxShadow: isDark ? const [] : AppSpacing.elevation1,
+                    ),
+                    child: StandardReadOnlyInfoList(
+                      rows: switch (_tabIndex) {
+                        0 => [
+                            (label: 'Nama Lengkap', value: p.name, mono: false),
+                            (
+                              label: 'NIP / Identitas',
+                              value: p.nip,
+                              mono: true,
+                            ),
+                            (
+                              label: 'Jenis Kelamin',
+                              value: genderLabel,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Tempat Lahir',
+                              value: p.birthPlace,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Tanggal Lahir',
+                              value: p.birthDate,
+                              mono: true,
+                            ),
+                            (
+                              label: 'Pendidikan',
+                              value: p.education,
+                              mono: false,
+                            ),
+                            (label: 'No. HP / WA', value: p.phone, mono: true),
+                            (label: 'Alamat', value: p.address, mono: false),
+                          ],
+                        _ => [
+                            (label: 'Peran', value: caps.roleLabel, mono: false),
+                            (
+                              label: 'Jabatan',
+                              value: p.positionTitle,
+                              mono: false,
+                            ),
+                            (
+                              label: 'Unit Kerja',
+                              value: p.workUnit,
+                              mono: false,
+                            ),
+                            (label: 'Unit Tugas', value: p.unit, mono: false),
+                            (
+                              label: 'Lokasi',
+                              value: p.campusLocation,
+                              mono: false,
+                            ),
+                            (label: 'Email SSO', value: p.email, mono: false),
+                            (label: 'Username', value: p.username, mono: true),
+                            (label: 'UID RFID', value: p.rfidUid, mono: true),
+                          ],
+                      },
+                    ),
                   ),
                 ),
               ],

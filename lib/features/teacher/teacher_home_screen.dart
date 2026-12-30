@@ -384,7 +384,9 @@ class TeacherHomeScreen extends StatelessWidget {
                     title: 'Jadwal Mengajar Anda',
                     actionLabel: 'Lihat Semua',
                     onActionTap: onOpenJournal,
-                  ).animateStaggered(3),
+                    leadingIcon: Icons.menu_book_rounded,
+                    iconAccent: AppColors.accentSapphire,
+                  ).animateStaggered(5),
                   const SizedBox(height: AppSpacing.s8),
                   if (schedules.isEmpty)
                     EmptyStateCard(
@@ -476,14 +478,16 @@ class TeacherHomeScreen extends StatelessWidget {
                         ).animateStaggered(4 + i),
                       ),
                     ],
-                ],
+                  ],
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    );
+    ],
+  ),
+  );
   }
 }
 

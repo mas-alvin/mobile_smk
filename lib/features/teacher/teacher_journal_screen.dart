@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
+import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
-import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
@@ -357,139 +357,138 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
     final hasError =
         widget.state.teacherSchedulesError != null && allSchedules.isEmpty;
 
-    return RefreshIndicator(
-      color: AppColors.brandPrimary,
-      onRefresh: widget.state.loadTeacherSchedules,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        children: [
-          SmkRoundedHeader(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Absensi & Jurnal Mapel',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                            ),
+    return Column(
+      children: [
+        SmkRoundedHeader(
+          bottomRadius: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Absensi & Jurnal Mapel',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
                           ),
-                          SizedBox(height: 2),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Pilih mapel untuk mengisi pertemuan, H/I/S/A, reset, dan label.',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  TactilePress(
+                    onTap: () => Navigator.of(context).push(
+                      SmoothPageRoute<void>(
+                        builder: (_) =>
+                            TeacherLabelRecapScreen(state: widget.state),
+                      ),
+                    ),
+                    borderRadius: 999,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: AppColors.amtYellowGradient,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.label_important_outline_rounded,
+                            size: 16,
+                            color: AppColors.brandDarkPine,
+                          ),
+                          SizedBox(width: 4),
                           Text(
-                            'Pilih mapel untuk mengisi pertemuan, H/I/S/A, reset, dan label.',
+                            'Rekap Label',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: AppColors.brandDarkPine,
                               fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.s8),
-                    TactilePress(
-                      onTap: () => Navigator.of(context).push(
-                        SmoothPageRoute<void>(
-                          builder: (_) =>
-                              TeacherLabelRecapScreen(state: widget.state),
-                        ),
-                      ),
-                      borderRadius: 999,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: AppColors.amtYellowGradient,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.label_important_outline_rounded,
-                              size: 16,
-                              color: AppColors.brandDarkPine,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Rekap Label',
-                              style: TextStyle(
-                                color: AppColors.brandDarkPine,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (v) => setState(() => _searchQuery = v),
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: 'Cari mapel, kode, kelas, atau hari...',
+                  hintStyle: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.65),
+                  ),
+                  filled: true,
+                  fillColor: Colors.white.withValues(alpha: 0.14),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: AppColors.brandAccentYellow,
+                    size: 20,
+                  ),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
+                        )
+                      : null,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+                    borderSide: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.22),
                     ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.s12),
-                TextField(
-                  controller: _searchCtrl,
-                  onChanged: (v) => setState(() => _searchQuery = v),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: 'Cari mapel, kode, kelas, atau hari...',
-                    hintStyle: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.65),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.14),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+                    borderSide: const BorderSide(
                       color: AppColors.brandAccentYellow,
-                      size: 20,
-                    ),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              _searchCtrl.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: Colors.white70,
-                              size: 18,
-                            ),
-                          )
-                        : null,
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.22),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: AppColors.brandAccentYellow,
-                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s16,
-              AppSpacing.s16,
-              116,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.brandPrimary,
+            onRefresh: widget.state.loadTeacherSchedules,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s16,
+                AppSpacing.s16,
+                116,
+              ),
               children: [
                 if (isInitialLoading)
                   const SkeletonListView(itemCount: 4)
@@ -517,10 +516,12 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
                   for (var i = 0; i < filtered.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-                      child: GlassContainer(
+                      child: Container(
                         padding: const EdgeInsets.all(AppSpacing.s16),
-                        borderRadius: 18,
-                        fillColor: Colors.white.withValues(alpha: 0.84),
+                        decoration: AppDecorations.cleanCard(
+                          isDark: isDark,
+                          radius: AppSpacing.radiusCard,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -563,25 +564,20 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: TactilePress(
-                                    onTap: () =>
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
                                         _openLabelManagerSheet(filtered[i]),
-                                    borderRadius: AppSpacing.radiusButton,
-                                    child: OutlinedButton.icon(
-                                      onPressed: () =>
-                                          _openLabelManagerSheet(filtered[i]),
-                                      icon: const Icon(
-                                        Icons.label_outline_rounded,
-                                        size: 16,
-                                      ),
-                                      label: const Text('Kelola Label'),
+                                    icon: const Icon(
+                                      Icons.label_outline_rounded,
+                                      size: 16,
                                     ),
+                                    label: const Text('Kelola Label'),
                                   ),
                                 ),
                                 const SizedBox(width: AppSpacing.s8),
                                 Expanded(
-                                  child: TactilePress(
-                                    onTap: () => Navigator.of(context).push(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => Navigator.of(context).push(
                                       SmoothPageRoute<void>(
                                         builder: (_) =>
                                             TeacherSubjectMeetingsScreen(
@@ -590,23 +586,11 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
                                         ),
                                       ),
                                     ),
-                                    borderRadius: AppSpacing.radiusButton,
-                                    child: ElevatedButton.icon(
-                                      onPressed: () => Navigator.of(context).push(
-                                        SmoothPageRoute<void>(
-                                          builder: (_) =>
-                                              TeacherSubjectMeetingsScreen(
-                                            state: widget.state,
-                                            schedule: filtered[i],
-                                          ),
-                                        ),
-                                      ),
-                                      icon: const Icon(
-                                        Icons.fact_check_outlined,
-                                        size: 16,
-                                      ),
-                                      label: const Text('Isi Absensi'),
+                                    icon: const Icon(
+                                      Icons.fact_check_outlined,
+                                      size: 16,
                                     ),
+                                    label: const Text('Isi Absensi'),
                                   ),
                                 ),
                               ],
@@ -618,8 +602,8 @@ class _TeacherJournalScreenState extends State<TeacherJournalScreen> {
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

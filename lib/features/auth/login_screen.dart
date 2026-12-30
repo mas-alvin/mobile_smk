@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
@@ -418,14 +420,23 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Lapisan Header bernuansa Islami (berada di belakang panel form putih)
+                // Lapisan Header bernuansa Islami (hijau zamrud pola geometris tenang di belakang panel form putih)
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
                     Positioned.fill(
                       child: DecoratedBox(
                         decoration: const BoxDecoration(
-                          gradient: AppColors.headerEmeraldGradient,
+                          gradient: RadialGradient(
+                            center: Alignment(0.0, -0.15),
+                            radius: 1.05,
+                            colors: [
+                              Color(0xFF106845),
+                              Color(0xFF0B4F38),
+                              Color(0xFF063223),
+                            ],
+                            stops: [0.0, 0.55, 1.0],
+                          ),
                         ),
                         child: Stack(
                           fit: StackFit.expand,
@@ -435,13 +446,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               fit: BoxFit.cover,
                               alignment: Alignment.center,
                               gaplessPlayback: true,
-                              errorBuilder: (_, _, _) => Image.asset(
-                                'assets/images/school_cover_banner.jpg',
-                                fit: BoxFit.cover,
-                                alignment: Alignment.center,
-                                gaplessPlayback: true,
-                                errorBuilder: (_, _, _) =>
-                                    const SizedBox.shrink(),
+                              errorBuilder: (_, _, _) => const RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _CalmIslamicPatternPainter(),
+                                  size: Size.infinite,
+                                ),
                               ),
                             ),
                             DecoratedBox(
@@ -450,12 +459,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    AppColors.brandDarkPine
-                                        .withValues(alpha: isDark ? 0.58 : 0.34),
-                                    AppColors.brandPrimary
-                                        .withValues(alpha: isDark ? 0.66 : 0.42),
-                                    AppColors.brandDarkPine
-                                        .withValues(alpha: isDark ? 0.78 : 0.58),
+                                    const Color(0xFF073A28)
+                                        .withValues(alpha: isDark ? 0.42 : 0.14),
+                                    const Color(0xFF0B4F38)
+                                        .withValues(alpha: isDark ? 0.34 : 0.08),
+                                    const Color(0xFF063223)
+                                        .withValues(alpha: isDark ? 0.52 : 0.24),
                                   ],
                                 ),
                               ),
@@ -943,6 +952,74 @@ class _GoogleLogoPainter extends CustomPainter {
       Offset(center.dx + radius, center.dy + stroke * 0.05),
       barPaint,
     );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Pola geometris bintang Islami tone-on-tone hijau zamrud tenang sebagai cadangan
+/// saat berkas gambar `login_islamic_bg.jpg` belum dibundel atau gagal dimuat.
+class _CalmIslamicPatternPainter extends CustomPainter {
+  const _CalmIslamicPatternPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokePaint = Paint()
+      ..color = const Color(0xFF208A5E).withValues(alpha: 0.24)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..isAntiAlias = true;
+
+    const double cell = 84.0;
+    final cols = (size.width / cell).ceil() + 1;
+    final rows = (size.height / cell).ceil() + 1;
+
+    for (var r = -1; r <= rows; r++) {
+      for (var c = -1; c <= cols; c++) {
+        final offsetX = (r.isOdd ? cell * 0.5 : 0.0) + c * cell;
+        final center = Offset(offsetX, r * cell);
+        _drawEightPointStar(canvas, center, cell * 0.36, strokePaint);
+      }
+    }
+  }
+
+  void _drawEightPointStar(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Paint paint,
+  ) {
+    final squareA = Path();
+    final squareB = Path();
+    for (var i = 0; i < 4; i++) {
+      final a1 = (math.pi / 4) + i * (math.pi / 2);
+      final p1 = Offset(
+        center.dx + radius * math.cos(a1),
+        center.dy + radius * math.sin(a1),
+      );
+      if (i == 0) {
+        squareA.moveTo(p1.dx, p1.dy);
+      } else {
+        squareA.lineTo(p1.dx, p1.dy);
+      }
+
+      final a2 = i * (math.pi / 2);
+      final p2 = Offset(
+        center.dx + radius * math.cos(a2),
+        center.dy + radius * math.sin(a2),
+      );
+      if (i == 0) {
+        squareB.moveTo(p2.dx, p2.dy);
+      } else {
+        squareB.lineTo(p2.dx, p2.dy);
+      }
+    }
+    squareA.close();
+    squareB.close();
+    canvas.drawPath(squareA, paint);
+    canvas.drawPath(squareB, paint);
+    canvas.drawCircle(center, radius * 0.42, paint);
   }
 
   @override

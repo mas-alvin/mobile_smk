@@ -3,9 +3,11 @@ import 'package:mobile_smk/core/theme/app_colors.dart';
 import 'package:mobile_smk/core/theme/app_decorations.dart';
 import 'package:mobile_smk/core/theme/app_spacing.dart';
 import 'package:mobile_smk/core/theme/app_typography.dart';
+import 'package:mobile_smk/core/widgets/glass_surface.dart';
 import 'package:mobile_smk/core/widgets/motion_helpers.dart';
 import 'package:mobile_smk/core/widgets/section_header.dart';
 import 'package:mobile_smk/core/widgets/smk_underline_tab_bar.dart';
+import 'package:mobile_smk/core/widgets/standard_form_fields.dart';
 import 'package:mobile_smk/core/widgets/state_views.dart';
 import 'package:mobile_smk/core/widgets/status_badge.dart';
 import 'package:mobile_smk/models/school_models.dart';
@@ -67,11 +69,12 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
     final content = Column(
       children: [
         SmkRoundedHeader(
+          bottomRadius: 0,
           padding: EdgeInsets.fromLTRB(
             AppSpacing.s16,
             MediaQuery.of(context).padding.top + AppSpacing.s12,
             AppSpacing.s16,
-            0,
+            tabs.length > 1 ? 0 : AppSpacing.s12,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,40 +82,17 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
               Row(
                 children: [
                   if (widget.showBackButton) ...[
-                    Material(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: 'Kembali',
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(
-                          Icons.arrow_back_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
+                    IconButton(
+                      tooltip: 'Kembali',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 22,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.s12),
+                    const SizedBox(width: AppSpacing.s4),
                   ],
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.24),
-                      ),
-                    ),
-                    child: Icon(
-                      activeLabel == 'Feed Gerbang'
-                          ? Icons.sensors_rounded
-                          : Icons.assignment_turned_in_rounded,
-                      color: AppColors.brandAccentYellow,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +101,7 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
                           'Pantau Sekolah',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -132,9 +112,8 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
                               : '${caps.roleLabel} • Pemantauan Real-time',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.82),
-                            fontSize: 12,
+                          style: AppTypography.caption.copyWith(
+                            color: Colors.white.withValues(alpha: 0.85),
                           ),
                         ),
                       ],
@@ -161,16 +140,15 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.s12),
-              if (tabs.length > 1)
+              if (tabs.length > 1) ...[
+                const SizedBox(height: AppSpacing.s8),
                 SmkUnderlineTabBar(
                   labels: tabs,
                   selectedIndex: activeTabIdx,
                   onChanged: widget.state.setOpsMonitorSubTab,
                   onDarkHeader: true,
-                )
-              else
-                const SizedBox(height: AppSpacing.s12),
+                ),
+              ],
             ],
           ),
         ),
@@ -198,7 +176,7 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
     if (widget.showBackButton) {
       return Scaffold(
         backgroundColor: isDark ? AppColors.canvasDark : AppColors.canvasMobile,
-        body: content,
+        body: GlassMeshBackdrop(child: content),
       );
     }
 
@@ -584,9 +562,14 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
     final noteCtrl = TextEditingController();
     final isApprove = targetStatus == 'APPROVED';
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusModal),
+        ),
         title: Text(
           isApprove ? 'Setujui Pengajuan Izin?' : 'Tolak Pengajuan Izin?',
         ),
@@ -601,11 +584,13 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
             TextField(
               controller: noteCtrl,
               maxLines: 2,
-              decoration: InputDecoration(
-                labelText: 'Catatan Verifikator (opsional)',
-                hintText: isApprove
+              decoration: SmkInputDecoration.outlined(
+                context: ctx,
+                label: 'Catatan Verifikator (opsional)',
+                hint: isApprove
                     ? 'Contoh: Izin tercatat valid.'
                     : 'Contoh: Mohon lampirkan surat resmi.',
+                prefixIcon: Icons.note_alt_outlined,
               ),
             ),
           ],
@@ -697,15 +682,19 @@ class _OperationsMonitorScreenState extends State<OperationsMonitorScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 360),
-                    child: Image.network(
-                      item.attachmentUrl!,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'Gagal memuat gambar lampiran.',
-                          textAlign: TextAlign.center,
+                    constraints: const BoxConstraints(maxHeight: 380),
+                    child: InteractiveViewer(
+                      minScale: 0.8,
+                      maxScale: 3.5,
+                      child: Image.network(
+                        item.attachmentUrl!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Gagal memuat gambar lampiran.',
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ),
                     ),
@@ -751,35 +740,34 @@ class _FilterPillChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: selected
-          ? AppColors.brandPrimary
-          : (isDark ? AppColors.surfaceDark : Colors.white),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected
-                  ? AppColors.brandPrimary
-                  : (isDark ? AppColors.hairlineDark : AppColors.neutral200),
-            ),
+    return TactilePress(
+      onTap: onTap,
+      borderRadius: 999,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: selected ? AppColors.headerEmeraldGradient : null,
+          color: selected
+              ? null
+              : (isDark ? AppColors.surfaceElevatedDark : Colors.white),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected
+                ? AppColors.brandAccentYellow.withValues(alpha: 0.45)
+                : (isDark ? AppColors.hairlineDark : AppColors.glassBorderLight),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected
-                  ? Colors.white
-                  : (isDark
-                      ? AppColors.textDarkSecondary
-                      : AppColors.neutral700),
-            ),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.label.copyWith(
+            fontSize: 12,
+            color: selected
+                ? Colors.white
+                : (isDark
+                    ? AppColors.textDarkSecondary
+                    : AppColors.neutral700),
           ),
         ),
       ),
